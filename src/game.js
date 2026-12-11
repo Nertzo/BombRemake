@@ -10,6 +10,11 @@ const MAP_ENERGY_PER_MINUTE = 0.5;
 function hasEnergyForBomb(hero) {
   return hero.energy + 1e-9 >= heroBombCost(hero);
 }
+
+// Bateria 100% cheia: um herói que esgotou a Energia só volta a trabalhar assim.
+function isBatteryFull(hero) {
+  return hero.energy + 1e-9 >= heroMaxEnergy(hero);
+}
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const MAP_RESET_DELAY_SECONDS = 2;   // espera após limpar o mapa antes de gerar outro
 const COIN_POPUP_SECONDS = 1.2;
@@ -17,10 +22,12 @@ const COIN_POPUP_SECONDS = 1.2;
 const HeroLocation = Object.freeze({
   MAPA: 'mapa',         // trabalhando no mapa
   CASA: 'casa',         // descansando na casa (taxa do tier)
+  RESERVA: 'reserva',   // no Banco de Heróis, fora do mapa (recarrega 0,5/min)
   DEPOSITO: 'deposito', // guardado no Depósito (não trabalha nem recarrega a Bateria)
 });
 
-const HERO_LIMIT = 15;                     // máximo de heróis na aba Heróis
+const HERO_LIMIT = 15;                     // máximo de heróis no Banco de Heróis
+const MAP_ACTIVE_LIMIT = 10;               // máximo de heróis ativos no mapa
 const DEPOT_LIMIT = 300;                   // máximo de heróis no Depósito
 
 // Onde um herói novo foi parar.
@@ -98,17 +105,57 @@ class Game {
     }
   }
 
+  get reserveHeroes() {
+    return this.heroes.filter((h) => h.location === HeroLocation.RESERVA);
+  }
+
+  get isMapFull() {
+    return this.mapHeroes.length >= MAP_ACTIVE_LIMIT;
+  }
+
   get isHeroLimitReached() {
     return this.heroes.length >= HERO_LIMIT;
   }
 
-  // Adiciona um herói trabalhando no mapa. Retorna null se já tiver 15.
+  // Adiciona um herói ao Banco de Heróis: vai trabalhar no mapa se houver
+  // vaga entre os 10 ativos, senão fica na Reserva. Retorna null se o Banco
+  // já tiver 15.
   addHero(hero) {
     if (this.isHeroLimitReached) return null;
+    const toMap = !this.isMapFull;
     this.heroes.push(hero);
-    hero.location = HeroLocation.MAPA;
-    this.placeHeroRandomly(hero);
+    hero.location = toMap ? HeroLocation.MAPA : HeroLocation.RESERVA;
+    if (toMap) this.placeHeroRandomly(hero);
     return hero;
+  }
+
+  // Tira o herói do mapa (ou da casa) e deixa na Reserva do Banco.
+  sendToReserve(hero) {
+    if (!this.heroes.includes(hero) || hero.location === HeroLocation.RESERVA) return false;
+    if (hero.focus) releaseFocus(hero);
+    Object.assign(hero, { location: HeroLocation.RESERVA, moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
+    return true;
+  }
+
+  // Troca automática: um herói ativo que esgotou a Bateria sai do mapa e um
+  // herói do Banco (Reserva ou Casa) com a Bateria 100% cheia entra no lugar
+  // dele, na mesma célula. O que saiu vai para a Casa (se o jogador tiver
+  // uma, recarrega mais rápido) ou para a Reserva.
+  autoSwapExhausted() {
+    for (const tired of this.mapHeroes) {
+      if (tired.state !== 'descansando') continue;
+      const fresh = this.heroes.find((h) =>
+        (h.location === HeroLocation.RESERVA || h.location === HeroLocation.CASA) && isBatteryFull(h));
+      if (!fresh) return;
+      const { x, y } = tired;
+      const freshWasHome = fresh.location === HeroLocation.CASA;
+      if (tired.focus) releaseFocus(tired);
+      Object.assign(tired, { location: freshWasHome || this.house.owned ? HeroLocation.CASA : HeroLocation.RESERVA,
+        moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
+      Object.assign(fresh, { location: HeroLocation.MAPA, state: 'trabalhando', x, y,
+        moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false, thinkCooldown: 0 });
+      if (!this.map.isEmpty(x, y) && !this.canHeroEnter(fresh, x, y)) this.placeHeroRandomly(fresh);
+    }
   }
 
   // Liberta o próximo herói das jaulas quebradas: ele entra na lista de
@@ -182,14 +229,15 @@ class Game {
     return keep.map((data) => this.grantHero(data));
   }
 
-  // Alocar num espaço vazio: o herói sai do Depósito e vai trabalhar no
-  // mapa. Só quando a aba Heróis tem vaga.
+  // Alocar num espaço vazio: o herói sai do Depósito e entra no Banco de
+  // Heróis (no mapa se houver vaga entre os 10, senão na Reserva).
+  // Só quando o Banco tem vaga.
   allocateFromDepot(hero) {
     const idx = this.depot.indexOf(hero);
     if (idx === -1 || this.isHeroLimitReached) return false;
     this.depot.splice(idx, 1);
     hero.thinkCooldown = 0;
-    hero.state = hasEnergyForBomb(hero) ? 'trabalhando' : 'descansando';
+    hero.state = isBatteryFull(hero) ? 'trabalhando' : 'descansando';
     this.addHero(hero);
     return true;
   }
@@ -206,7 +254,7 @@ class Game {
     this.depot[di] = activeHero;
     this.heroes[ai] = depotHero;
     Object.assign(depotHero, { location, moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false, thinkCooldown: 0 });
-    depotHero.state = hasEnergyForBomb(depotHero) ? 'trabalhando' : 'descansando';
+    depotHero.state = isBatteryFull(depotHero) ? 'trabalhando' : 'descansando';
     if (location === HeroLocation.MAPA) {
       depotHero.x = x;
       depotHero.y = y;
@@ -307,21 +355,23 @@ class Game {
   // Só é possível alocar heróis na casa depois de comprá-la.
   sendToHouse(hero) {
     if (!this.house.owned || hero.location === HeroLocation.CASA) return false;
+    if (hero.focus) releaseFocus(hero);
     hero.location = HeroLocation.CASA;
     Object.assign(hero, { moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
     return true;
   }
 
   sendToMap(hero) {
-    if (hero.location === HeroLocation.MAPA) return false;
+    if (hero.location === HeroLocation.MAPA || this.isMapFull) return false;
     hero.location = HeroLocation.MAPA;
-    // Com Energia para ao menos 1 bomba, volta trabalhando; senão descansa no mapa.
-    hero.state = hasEnergyForBomb(hero) ? 'trabalhando' : 'descansando';
+    // Com a Bateria cheia volta trabalhando; senão recarrega no mapa até 100%.
+    hero.state = isBatteryFull(hero) ? 'trabalhando' : 'descansando';
+    hero.thinkCooldown = 0;
     this.placeHeroRandomly(hero);
     return true;
   }
 
-  // Energia recarregada por minuto: no mapa 0,5 (padrão), na casa a taxa
+  // Energia recarregada por minuto: no mapa e na Reserva 0,5 (padrão), na casa a taxa
   // do tier. Soma a habilidade Restauração.
   energyPerMinute(hero) {
     const base = hero.location === HeroLocation.CASA ? this.house.energyPerMinute : MAP_ENERGY_PER_MINUTE;
@@ -573,8 +623,8 @@ class Game {
     this.regenEnergy(hero, dt); // 0,5 de Energia/min no mapa, sempre
 
     if (hero.state === 'descansando') {
-      // Volta a agir assim que tiver Energia para 1 bomba (não espera encher).
-      if (!hasEnergyForBomb(hero)) return;
+      // Esgotou a Bateria: só volta a trabalhar com ela 100% cheia.
+      if (!isBatteryFull(hero)) return;
       hero.state = 'trabalhando';
     }
 
@@ -604,6 +654,8 @@ class Game {
     this.popups = this.popups.filter((p) => p.timer > 0);
     for (const hero of this.mapHeroes) this.updateHero(hero, dt);
     for (const hero of this.houseHeroes) this.regenEnergy(hero, dt);
+    for (const hero of this.reserveHeroes) this.regenEnergy(hero, dt);
+    this.autoSwapExhausted();
 
     // Todos os baús e jaulas destruídos: mapa concluído. Gera um novo sozinho
     // (depois das últimas bombas explodirem).

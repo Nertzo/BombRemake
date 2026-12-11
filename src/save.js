@@ -98,9 +98,11 @@ function restoreGame(data) {
   game.heroes = data.heroes.map((d) => {
     const h = restoreHero(d);
     // O local "descanso" não existe mais: esses heróis voltam para o mapa.
-    if (h.location !== HeroLocation.CASA) h.location = HeroLocation.MAPA;
+    if (h.location !== HeroLocation.CASA && h.location !== HeroLocation.RESERVA) h.location = HeroLocation.MAPA;
     return h;
   });
+  // Máximo de 10 heróis ativos no mapa (saves antigos tinham até 15): o resto vai para a Reserva.
+  for (const h of game.mapHeroes.slice(MAP_ACTIVE_LIMIT)) h.location = HeroLocation.RESERVA;
   game.depot = (data.depot || []).map((d) => Object.assign(restoreHero(d), { location: HeroLocation.DEPOSITO }));
   game.pendingPurchase = data.pendingPurchase || null;
   nextHeroId = data.nextHeroId;
