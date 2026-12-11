@@ -13,6 +13,17 @@ const SAVE_VERSION = 2;
 const SUPPORTED_SAVE_VERSIONS = [1, 2];
 const AUTOSAVE_SECONDS = 5;
 
+// Saves antigos: "Herói #12" ganha um dos nomes novos ("Ninja #12"), e os
+// nomes trocados na 0.9.5v viram os novos (Princesa -> Gato Gordo, Arqueiro
+// -> Doge, Rei -> Cowboy).
+function renameSavedHero(d) {
+  const name = d.name || '';
+  if (/^Herói #\d+$/.test(name)) return `${randomHeroName()} #${d.id}`;
+  const m = name.match(/^(.*) (#\d+)$/);
+  if (m && HERO_NAME_RENAMES[m[1]]) return `${HERO_NAME_RENAMES[m[1]]} ${m[2]}`;
+  return d.name;
+}
+
 function serializeHero(h) {
   return {
     id: h.id,
@@ -35,8 +46,7 @@ function serializeHero(h) {
 function restoreHero(d) {
   // level: saves antigos (antes do upgrade existir) não têm nível -> 1
   const h = createHero({
-    // Saves antigos: "Herói #12" ganha um dos nomes novos ("Ninja #12").
-    name: /^Herói #\d+$/.test(d.name || '') ? `${randomHeroName()} #${d.id}` : d.name,
+    name: renameSavedHero(d),
     rarity: d.rarity, stats: d.stats, abilities: d.abilities, level: d.level || 1, fusionBonus: d.fusionBonus, upgradeBonus: d.upgradeBonus,
   });
   // Saves antes da versão 0.7 guardavam a estamina atual (0 a Estamina): vira
@@ -124,6 +134,10 @@ function restoreGame(data) {
   }
   game.depot = (data.depot || []).map((d) => Object.assign(restoreHero(d), { location: HeroLocation.DEPOSITO }));
   game.pendingPurchase = data.pendingPurchase || null;
+  // Heróis ainda não criados (jaulas, compra pendente): nomes trocados na 0.9.5v.
+  for (const d of [...game.cagedHeroes, ...(game.pendingPurchase || [])]) {
+    if (d && HERO_NAME_RENAMES[d.heroName]) d.heroName = HERO_NAME_RENAMES[d.heroName];
+  }
   nextHeroId = data.nextHeroId;
   game.lastSavedAt = data.savedAt || null; // usado para o progresso offline
 

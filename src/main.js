@@ -121,8 +121,8 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
   return `
     <div class="${classes}" data-id="${h.id}">
       <div class="hero-head">
-        <span class="dot" style="background:${rarityColor(h.rarity)}">${h.id}</span>
-        <b>${h.name}</b> <span class="rarity">${h.rarity}</span>
+        ${heroPortrait(h)}
+        <b>${h.name}</b> <span class="rarity" style="color:${rarityColor(h.rarity)}">${h.rarity}</span>
         <span class="badge">Nv. ${h.level}</span>
         <span class="status">${heroStatus(h)}</span>
       </div>
@@ -453,6 +453,7 @@ function showHeroPopup(h, title, note = 'O herói já foi para o mapa trabalhar.
   const s = h.stats;
   const abilities = h.abilities.size ? [...h.abilities].join(', ') : 'Nenhuma';
   $('released-hero').innerHTML = `
+    ${heroPortrait(h, 'hero-portrait huge')}
     <div><b>${h.name}</b></div>
     <div class="released-rarity" style="background:${rarityColor(h.rarity)}">${h.rarity}</div>
     <div class="released-stats">
@@ -691,6 +692,7 @@ let swapDepotId = null;     // herói do Depósito escolhido para Alocar
 
 function heroInfoBlock(h, extra = '') {
   return `
+    ${heroPortrait(h)}
     <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
     <div class="depot-info">
       <div><b>${h.name}</b> <span class="badge">Nv. ${h.level}</span>${extra}</div>
@@ -1096,8 +1098,8 @@ function renderHeroDetail() {
   const abilities = [...h.abilities].map((a) => `<li><b>${a}</b> <span class="muted">· ${ABILITY_DESCRIPTIONS[a] || ''}</span></li>`).join('');
   setHTML('hero-detail', `
     <div class="hero-detail-head">
-      <span class="dot" style="background:${rarityColor(h.rarity)}">${h.id}</span>
-      <b>${h.name}</b> <span class="rarity">${h.rarity}</span> <span class="badge">Nv. ${h.level}</span>
+      ${heroPortrait(h, 'hero-portrait big')}
+      <b>${h.name}</b> <span class="rarity" style="color:${rarityColor(h.rarity)}">${h.rarity}</span> <span class="badge">Nv. ${h.level}</span>
       <button class="secondary detail-close" data-act="close-detail" data-id="${h.id}" aria-label="Fechar">✕</button>
     </div>
     <div class="muted">${heroStatus(h)}</div>
