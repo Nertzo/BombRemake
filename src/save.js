@@ -33,7 +33,9 @@ function serializeHero(h) {
 function restoreHero(d) {
   // level: saves antigos (antes do upgrade existir) não têm nível -> 1
   const h = createHero({
-    name: d.name, rarity: d.rarity, stats: d.stats, abilities: d.abilities, level: d.level || 1, fusionBonus: d.fusionBonus,
+    // Saves antigos: "Herói #12" ganha um dos nomes novos ("Ninja #12").
+    name: /^Herói #\d+$/.test(d.name || '') ? `${randomHeroName()} #${d.id}` : d.name,
+    rarity: d.rarity, stats: d.stats, abilities: d.abilities, level: d.level || 1, fusionBonus: d.fusionBonus,
   });
   Object.assign(h, { id: d.id, stamina: d.stamina, location: d.location, state: d.state, x: d.x, y: d.y });
   return h;

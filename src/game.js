@@ -176,13 +176,25 @@ class Game {
     return keep.map((data) => this.grantHero(data));
   }
 
-  // Depósito -> aba Heróis (vai trabalhar no mapa). Precisa de vaga.
-  withdrawFromDepot(hero) {
-    const idx = this.depot.indexOf(hero);
-    if (idx === -1 || this.isHeroLimitReached) return false;
-    this.depot.splice(idx, 1);
-    hero.state = hasStaminaForBomb(hero) ? 'trabalhando' : 'descansando';
-    this.addHero(hero);
+  // Troca: o herói do Depósito assume o lugar de um herói ativo (no mapa,
+  // na mesma célula, ou na casa) e o herói ativo vai para o Depósito, na
+  // mesma posição da lista. O Depósito nunca manda heróis para o jogo sozinho.
+  swapWithDepot(depotHero, activeHero) {
+    const di = this.depot.indexOf(depotHero);
+    const ai = this.heroes.indexOf(activeHero);
+    if (di === -1 || ai === -1) return false;
+    const { location, x, y } = activeHero;
+    Object.assign(activeHero, { location: HeroLocation.DEPOSITO, moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
+    this.depot[di] = activeHero;
+    this.heroes[ai] = depotHero;
+    Object.assign(depotHero, { location, moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false, thinkCooldown: 0 });
+    depotHero.state = hasStaminaForBomb(depotHero) ? 'trabalhando' : 'descansando';
+    if (location === HeroLocation.MAPA) {
+      depotHero.x = x;
+      depotHero.y = y;
+      // Célula com bloco (o herói que saiu atravessava blocos): vai para outra.
+      if (!this.map.isEmpty(x, y) && !this.canHeroEnter(depotHero, x, y)) this.placeHeroRandomly(depotHero);
+    }
     return true;
   }
 
