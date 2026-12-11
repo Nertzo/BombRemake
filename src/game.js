@@ -141,19 +141,6 @@ class Game {
     return gained;
   }
 
-  // Vende um herói por 80% do preço da loja. O jogador sempre mantém pelo
-  // menos 1 herói, para não ficar sem ninguém gerando moedas.
-  // Bombas que ele já colocou continuam no mapa até explodir.
-  sellHero(hero) {
-    const idx = this.heroes.indexOf(hero);
-    if (idx === -1 || this.heroes.length <= 1) return 0;
-    this.heroes.splice(idx, 1);
-    hero.location = null;
-    const value = heroSellValue(hero);
-    this.wallet.add(value);
-    return value;
-  }
-
   // Gira a roleta diária e já entrega o prêmio (moedas na carteira, herói
   // direto no mapa). Retorna { index, slice, coins, hero }, ou null se já girou hoje.
   spinWheel(now = new Date()) {
