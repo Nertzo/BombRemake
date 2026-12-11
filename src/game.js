@@ -60,6 +60,9 @@ function placeNote(place) {
 
 // Evolução: heróis da mesma raridade gastos para subir 1 raridade.
 const EVOLUTION_COST = 25;
+// Quantidades do botão ao lado de "Melhorar" (0.9.9c). 'max' = o máximo que
+// o dinheiro (e os Perks) pagam, até o limite de Status do herói.
+const UPGRADE_QUANTITIES = Object.freeze([1, 10, 50, 100, 1000, 'max']);
 // Chance de ganhar 1 giro extra da Roleta ao destruir um baú. Desde a
 // 0.9.9a só o baú de ouro (BauTier03) pode dar giros.
 const WHEEL_SPIN_DROP_CHANCE = 0.10;
@@ -93,6 +96,7 @@ class Game {
     this.pendingPurchase = null;
     this.missions = new WeeklyMissions();
     this.upgradePerks = 0;  // Perks de Upgrade de Herói grátis (a cada 25 mapas)
+    this.upgradeQuantity = 1; // Melhorar: 1x, 10x, 50x, 100x, 1000x ou 'max'
     this.events = [];       // avisos para a interface (recompensas, missões)
     this.time = 0;
     this.mapNumber = 0;
@@ -431,6 +435,33 @@ class Game {
 
   canUpgradeHero(hero) {
     return this.upgradePerks > 0 || this.wallet.coins >= HERO_UPGRADE_COST;
+  }
+
+  // Quantos upgrades ainda cabem no herói até o limite de Status da raridade.
+  upgradeRoom(hero) {
+    return HERO_UPGRADE_STATS.reduce((sum, k) => sum + heroStatRoom(hero, k), 0);
+  }
+
+  // Quantos upgrades dá para fazer agora: Perks grátis + moedas, até o limite.
+  maxUpgrades(hero) {
+    return Math.min(this.upgradeRoom(hero), this.upgradePerks + Math.floor(this.wallet.coins / HERO_UPGRADE_COST + 1e-9));
+  }
+
+  // Vários upgrades de uma vez (0.9.9c). Usa primeiro os Perks grátis e
+  // depois as moedas; para no limite de Status (o que não foi feito não é
+  // cobrado). Retorna { done, gains, perksUsed, coinsSpent }.
+  upgradeHeroMany(hero, count) {
+    const out = { done: 0, gains: { poder: 0, velocidade: 0, estamina: 0 }, perksUsed: 0, coinsSpent: 0 };
+    for (let i = 0; i < count; i++) {
+      const usePerk = this.upgradePerks > 0;
+      const key = this.upgradeHero(hero, usePerk);
+      if (!key) break;
+      out.done++;
+      out.gains[key]++;
+      if (usePerk) out.perksUsed++;
+      else out.coinsSpent += HERO_UPGRADE_COST;
+    }
+    return out;
   }
 
   // Upgrade (sem nível máximo): gasta 3 moedas, sobe 1 nível e dá +1 num
