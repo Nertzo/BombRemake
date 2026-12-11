@@ -131,9 +131,13 @@ function drawHeroes(ctx, game, selectedId, showTargets) {
     }
 
     // Sprite do herói (pelo nome) sobre uma base na cor da raridade.
-    // Vira para a esquerda/direita conforme anda; balança de leve ao andar.
-    if (h.moveTo && h.moveTo.x !== h.x) h.facingLeft = h.moveTo.x < h.x;
-    const bob = h.moveTo ? Math.abs(Math.sin(h.progress * Math.PI)) * 2 : 0;
+    // Sprite de frente, de lado ou de costas conforme a direção em que anda,
+    // com os quadros de caminhada; sobe 1 pixel do sprite no meio do passo.
+    const pose = h.moveTo
+      ? heroWalkPose(h.x, h.y, h.moveTo.x, h.moveTo.y, h.progress, h.facingDir)
+      : { dir: h.facingDir || 'front', frame: -1, flip: !!h.facingLeft };
+    if (h.moveTo) { h.facingDir = pose.dir; h.facingLeft = pose.flip; }
+    const bob = pose.frame % 2 === 1 ? s / 16 : 0;
     const selected = h.id === selectedId;
     // Aura da raridade: brilho na cor da raridade que pulsa devagar.
     const color = rarityColor(h.rarity);
@@ -156,8 +160,8 @@ function drawHeroes(ctx, game, selectedId, showTargets) {
     ctx.imageSmoothingEnabled = false;
     ctx.save();
     ctx.translate(cx, cy - bob);
-    if (h.facingLeft) ctx.scale(-1, 1);
-    ctx.drawImage(heroSprite(h), -s / 2, -s / 2, s, s);
+    if (pose.flip) ctx.scale(-1, 1);
+    ctx.drawImage(heroSprite(h, pose.dir, pose.frame), -s / 2, -s / 2, s, s);
     ctx.restore();
 
     if (h.state === 'descansando') {
