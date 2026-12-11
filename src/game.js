@@ -30,7 +30,7 @@ const HeroLocation = Object.freeze({
 
 const HERO_LIMIT = 15;                     // máximo de heróis no Banco de Heróis
 const MAP_ACTIVE_LIMIT = 10;               // máximo de heróis ativos no mapa
-const DEPOT_LIMIT = 300;                   // máximo de heróis no Depósito
+const DEPOT_LIMIT = 1000;                  // máximo de heróis no Depósito (0.9.8v: era 300)
 
 // Onde um herói novo foi parar.
 const HeroPlace = Object.freeze({
@@ -58,10 +58,15 @@ function placeNote(place) {
   return '';
 }
 
-// Velocidade 1..30 -> células por segundo (provisório): 1 = 1,0 · 15 = 3,8 · 30 = 6,8
+// Evolução: heróis da mesma raridade gastos para subir 1 raridade.
+const EVOLUTION_COST = 25;
+// Chance, por baú destruído, de ganhar 1 giro extra da Roleta.
+const WHEEL_SPIN_DROP_CHANCE = 0.01;
+
 // Vigia: segundos sem colocar bomba (com baús no mapa e Energia) até destravar.
 const HERO_STUCK_SECONDS = 45;
 
+// Velocidade 1..30 -> células por segundo (provisório): 1 = 1,0 · 15 = 3,8 · 30 = 6,8
 function tilesPerSecond(velocidade) {
   return 0.8 + 0.2 * velocidade;
 }
@@ -157,7 +162,7 @@ class Game {
   // jogador manda descansar pelo botão fica descansando até clicar em Trabalho.
   // Descanso automático (Bateria esgotada): Casa se houver, senão Descanso.
   restAutomatically(hero) {
-    if (this.house.owned) {
+    if (this.hasHouseRoom) {
       this.sendToHouse(hero, true);
       hero.state = 'trabalhando';
     } else {
@@ -350,15 +355,56 @@ class Game {
     if (!this.canFuse(left, right)) return null;
     const gained = {};
     for (const key of FUSION_STATS) {
-      gained[key] = heroStat(right, key);
+      // Respeita o limite da raridade do herói da esquerda (o resto se perde).
+      gained[key] = Math.min(heroStat(right, key), heroStatRoom(left, key));
       left.fusionBonus[key] += gained[key];
       // Estamina recebida: a Energia atual sobe junto com a Bateria.
       if (key === 'estamina') left.energy += gained[key] * ENERGY_PER_STAMINA;
     }
-    const list = this.heroes.includes(right) ? this.heroes : this.depot;
-    list.splice(list.indexOf(right), 1);
-    right.location = null;
+    this.removeOwnedHero(right);
     return gained;
+  }
+
+  // Tira um herói do jogo (destruído na Fusão ou na Evolução).
+  removeOwnedHero(hero) {
+    releaseFocus(hero);
+    const list = this.heroes.includes(hero) ? this.heroes : this.depot;
+    const i = list.indexOf(hero);
+    if (i !== -1) list.splice(i, 1);
+    hero.location = null;
+  }
+
+  // ---------- Laboratório · Evolução (0.9.8v) ----------
+  // O herói principal sobe 1 raridade gastando EVOLUTION_COST heróis da mesma
+  // raridade dele. Os atributos base passam a ser os do Tier novo, a
+  // Quantidade de Bombas, o Range e o número de habilidades também; os bônus
+  // de fusão e upgrade continuam (dentro do limite do Tier novo).
+  canEvolve(main, sacrifices) {
+    if (!main || !this.ownsHero(main)) return false;
+    if (Rarity.indexOf(main.rarity) >= Rarity.length - 1) return false;
+    if (sacrifices.length !== EVOLUTION_COST || new Set(sacrifices).size !== EVOLUTION_COST) return false;
+    return sacrifices.every((h) => h !== main && this.ownsHero(h) && h.rarity === main.rarity);
+  }
+
+  evolveHero(main, sacrifices) {
+    if (!this.canEvolve(main, sacrifices)) return null;
+    for (const h of sacrifices) this.removeOwnedHero(h);
+    const from = main.rarity;
+    const to = Rarity[Rarity.indexOf(from) + 1];
+    const def = RARITY_DEFS[to];
+    const before = heroMaxEnergy(main);
+    main.rarity = to;
+    for (const key of FUSION_STATS) {
+      const [min, max] = def.stats[key];
+      // O valor base nunca diminui ao evoluir.
+      main.stats[key] = Math.max(main.stats[key], min + Math.floor(this.rng() * (max - min + 1)));
+    }
+    main.stats.bombas = def.stats.bombas[0];
+    main.stats.distancia = def.stats.distancia[0];
+    main.abilities = new Set(fillAbilities([...main.abilities], def.abilityCount, this.rng));
+    clampHeroStats(main);
+    main.energy = Math.min(heroMaxEnergy(main), main.energy + (heroMaxEnergy(main) - before));
+    return { from, to };
   }
 
   // Gira a roleta diária e já entrega o prêmio (moedas na carteira, herói
@@ -390,8 +436,11 @@ class Game {
   // Bombas já colocadas mantêm o poder antigo; as próximas usam o novo.
   upgradeHero(hero) {
     if (!this.heroes.includes(hero)) return null;
+    // Sorteia entre os atributos que ainda não chegaram ao limite da raridade.
+    const open = HERO_UPGRADE_STATS.filter((k) => heroStatRoom(hero, k) > 0);
+    if (!open.length) return null; // no limite: nada é cobrado
     if (!this.wallet.spend(HERO_UPGRADE_COST)) return null;
-    const key = HERO_UPGRADE_STATS[Math.floor(this.rng() * HERO_UPGRADE_STATS.length)];
+    const key = open[Math.floor(this.rng() * open.length)];
     hero.level++;
     hero.upgradeBonus[key] += 1;
     // Estamina a mais: a Bateria cresce e a Energia atual sobe junto.
@@ -402,13 +451,25 @@ class Game {
   get houseHeroes() {
     return this.heroes.filter((h) => h.location === HeroLocation.CASA);
   }
+  // Cada casa tem um limite de heróis (Quarto Comunitário 4 ... Ilha 15).
+  get hasHouseRoom() {
+    return this.house.owned && this.houseHeroes.length < this.house.capacity;
+  }
+  // Heróis além do limite da casa voltam para o Descanso (ex.: saves antigos).
+  fitHouseCapacity() {
+    const extra = this.houseHeroes.slice(this.house.capacity);
+    for (const h of extra) this.sendToReserve(h, h.autoRest);
+  }
+  upgradeHouse() {
+    return this.house.upgrade(this.wallet);
+  }
 
   // Só é possível alocar heróis na casa depois de comprá-la.
   // auto = true: foi descansar sozinho (Bateria esgotada). Como no Descanso,
   // volta sozinho ao mapa com a Bateria 100% (se houver vaga), e o botão
   // Trabalho manda trabalhar antes disso.
   sendToHouse(hero, auto = false) {
-    if (!this.house.owned || hero.location === HeroLocation.CASA) return false;
+    if (!this.hasHouseRoom || hero.location === HeroLocation.CASA) return false;
     releaseFocus(hero);
     hero.location = HeroLocation.CASA;
     hero.autoRest = auto;
@@ -445,7 +506,9 @@ class Game {
       + (a.has(Ability.REGEN_APRIMORADA) ? ABILITY_VALUES.regenAprimoradaPorMinuto : 0)
       + (a.has(Ability.REGEN_MASTER) ? ABILITY_VALUES.regenMasterPorMinuto : 0);
     // Regeneração Acelerada: +50% sobre tudo (mapa/Descanso/Casa + habilidades).
-    return (base + extra) * heroRegenMultiplier(hero);
+    // Upgrade da casa: na casa, o tempo de recarga cai 1% por nível.
+    const houseSpeed = hero.location === HeroLocation.CASA ? this.house.speedMultiplier : 1;
+    return (base + extra) * heroRegenMultiplier(hero) * houseSpeed;
   }
 
   regenEnergy(hero, dt) {
@@ -509,6 +572,12 @@ class Game {
         const text = `+${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
         this.popups.push({ x, y, text, color: '#ffd84a', timer: COIN_POPUP_SECONDS });
         if (this.coinDrops.length < 40) this.coinDrops.push({ x, y });
+      }
+      // 1% de chance, por baú destruído, de ganhar um giro extra da Roleta.
+      if (def.category === Category.BAU && this.rng() < WHEEL_SPIN_DROP_CHANCE) {
+        this.wheel.extraSpins++;
+        this.popups.push({ x, y, text: '🎡 +1 Giro!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
+        this.pushEvent('🎡 Um baú deu +1 giro na Roleta da Sorte!');
       }
       if (def.category === Category.DESTRUTIVO) {
         this.trackMission(MissionCounter.BLOCOS);
@@ -802,7 +871,7 @@ class Game {
     }
     for (const hero of this.reserveHeroes) {
       // Quem descansa sozinho vai para a Casa assim que o jogador tiver uma.
-      if (hero.autoRest && this.house.owned) {
+      if (hero.autoRest && this.hasHouseRoom) {
         this.sendToHouse(hero, true);
         continue;
       }

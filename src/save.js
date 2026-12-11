@@ -54,6 +54,8 @@ function restoreHero(d) {
   const energy = d.energy ?? (d.stamina ?? 0) * ENERGY_PER_STAMINA;
   // 0.8v: Quantidade de Bombas e Range da Bomba vêm da raridade (createHero).
   Object.assign(h, { id: d.id, energy: Math.min(energy, heroMaxEnergy(h)), location: d.location, state: d.state, autoRest: !!d.autoRest, x: d.x, y: d.y });
+  // 0.9.8v: atributos acima do limite da raridade são cortados para o limite.
+  clampHeroStats(h);
   return h;
 }
 
@@ -65,7 +67,9 @@ function serializeGame(game) {
     nextHeroId,
     wallet: game.wallet.cents,
     houseTier: game.house.tier,
+    houseUpgrade: game.house.upgradeLevel,
     wheelLastSpinDay: game.wheel.lastSpinDay,
+    wheelExtraSpins: game.wheel.extraSpins,
     shopQuantity: game.shop.quantity,
     coupons: game.shop.coupons,
     selectedCoupon: game.shop.selectedCoupon,
@@ -94,7 +98,9 @@ function restoreGame(data) {
   game.time = data.time || 0;
   game.wallet.cents = data.wallet;
   game.house.tier = Math.max(0, Math.min(HOUSE_TIERS.length, data.houseTier || 0));
+  game.house.upgradeLevel = Math.max(0, Math.min(HOUSE_UPGRADE_MAX, Math.floor(data.houseUpgrade || 0)));
   game.wheel.lastSpinDay = data.wheelLastSpinDay || null; // saves antigos: giro liberado
+  game.wheel.extraSpins = data.wheelExtraSpins || 0;
 
   if (SHOP_QUANTITIES.includes(data.shopQuantity)) game.shop.quantity = data.shopQuantity;
   for (const c of COUPONS) game.shop.coupons[c.discount] = Math.max(0, (data.coupons && data.coupons[c.discount]) || 0);
@@ -132,6 +138,8 @@ function restoreGame(data) {
   for (const h of game.mapHeroes) {
     if (h.state === 'descansando' || !hasEnergyForBomb(h)) Object.assign(h, { location: HeroLocation.RESERVA, state: 'trabalhando', autoRest: true });
   }
+  // 0.9.8a: cada casa tem limite de heróis; o excesso vai para o Descanso.
+  game.fitHouseCapacity();
   game.depot = (data.depot || []).map((d) => Object.assign(restoreHero(d), { location: HeroLocation.DEPOSITO }));
   game.pendingPurchase = data.pendingPurchase || null;
   // Heróis ainda não criados (jaulas, compra pendente): nomes trocados na 0.9.5v.

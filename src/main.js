@@ -204,7 +204,7 @@ function renderPanels() {
 
   const caged = game.cagedHeroes.length;
   $('caged-badge').textContent = caged > 0 ? caged : '';
-  $('wheel-badge').textContent = game.wheel.canSpin() ? '1' : '';
+  $('wheel-badge').textContent = game.wheel.spinsAvailable() || '';
   game.missions.refresh();
   const missionsLeft = DAILY_MISSIONS.filter((m) => !game.missions.isCompleted(m)).length;
   $('missions-badge').textContent = missionsLeft > 0 ? missionsLeft : '';
@@ -216,7 +216,7 @@ function renderPanels() {
   const rosterKey = `${game.heroes.length}/${game.depot.length}`;
   if (rosterKey !== lastRosterKey) {
     lastRosterKey = rosterKey;
-    if ($('lab-modal').classList.contains('open')) renderFusion();
+    if ($('lab-modal').classList.contains('open')) renderLab();
     if ($('depot-modal').classList.contains('open')) renderDepot();
   }
   $('depot-badge').textContent = game.depot.length > 0 ? game.depot.length : '';
@@ -282,7 +282,7 @@ function renderPanels() {
 
     const owned = house.current;
     $('house-shop-note').textContent = owned
-      ? `Sua casa: ${owned.id} · recarrega ${owned.energyPerMinute} de Energia por minuto`
+      ? `Sua casa: ${owned.name} · ${owned.capacity} heróis · recarrega ${owned.energyPerMinute} de Energia por minuto`
       : 'Na casa, os heróis alocados descansam e recarregam a Bateria.';
     if (selectedHouseTier <= house.tier) selectedHouseTier = Math.min(HOUSE_TIERS.length, house.tier + 1);
     const tierSelect = $('house-tier-select');
@@ -300,7 +300,7 @@ function renderPanels() {
       houseBtn.textContent = `${def.price.toLocaleString('pt-BR')} Compra`;
       houseBtn.disabled = !house.canBuy(selectedHouseTier, wallet);
     }
-    setHTML('house-tier-list', HOUSE_TIERS.map((t) => `<span>${house.tier === t.tier ? '✔ ' : ''}<b>Tier ${t.tier}</b> · ${t.energyPerMinute} energia/min · ${t.price.toLocaleString('pt-BR')}</span>`).join(''));
+    setHTML('house-tier-list', HOUSE_TIERS.map((t) => `<span>${house.tier === t.tier ? '✔ ' : ''}<b>Tier ${t.tier} · ${t.name}</b> · ${t.capacity} heróis · ${t.energyPerMinute} energia/min · ${t.price.toLocaleString('pt-BR')}</span>`).join(''));
   }
 
   if (activeTab === 'casa') {
@@ -310,13 +310,24 @@ function renderPanels() {
     $('house-content').hidden = !house.owned;
     if (house.owned) {
       const c = house.current;
-      $('house-info').innerHTML = `<b>${c.id}</b> · Tier ${c.tier} · recarrega <b>${c.energyPerMinute}</b> de Energia por minuto`;
+      const cut = Math.round(house.upgradeLevel * HOUSE_UPGRADE_TIME_CUT * 100);
+      setHTML('house-info', `<b>${c.name}</b> · Tier ${c.tier} · Heróis <b>${game.houseHeroes.length}/${c.capacity}</b> · recarrega <b>${c.energyPerMinute}</b> de Energia por minuto`
+        + (cut ? ` · Upgrade: <b>-${cut}%</b> no tempo de recarga` : ''));
+      const cost = house.nextUpgradeCost;
+      const up = $('house-upgrade');
+      const label = cost === null ? `Upgrade máximo (-${cut}%)`
+        : `Upgrade · Nv. ${house.upgradeLevel}/${HOUSE_UPGRADE_MAX} → <span class="coin"></span> ${cost.toLocaleString('pt-BR')}`;
+      if (up.dataset.label !== label) { up.innerHTML = label; up.dataset.label = label; }
+      up.disabled = !house.canUpgrade(game.wallet);
+      setHTML('house-upgrade-note', cost === null
+        ? 'A casa chegou ao upgrade máximo: o tempo de recarga na casa caiu 50%.'
+        : `Cada upgrade corta 1% do tempo de recarga dos heróis na casa (até 50%). Próximo: -${cut + 1}%.`);
     }
 
     const inHouse = game.houseHeroes;
     // Lado direito: quem pode ir para a casa (no mapa ou descansando fora dela)
     const onMap = game.heroes.filter((h) => h.location !== HeroLocation.CASA);
-    $('house-title').textContent = `Na casa (${inHouse.length})`;
+    $('house-title').textContent = `Na casa (${inHouse.length}/${house.capacity})`;
     $('field-title').textContent = `Fora da casa (${onMap.length})`;
     setHTML('house-heroes', inHouse.length
       ? inHouse.map((h) => heroCard(h, { action: {
@@ -324,7 +335,9 @@ function renderPanels() {
         act: 'to-map', disabled: !game.canSendToMap(h) } })).join('')
       : emptyBox('Nenhum herói na casa.'));
     setHTML('field-heroes', onMap.length
-      ? onMap.map((h) => heroCard(h, { action: { label: 'Enviar para a casa', act: 'to-house' } })).join('')
+      ? onMap.map((h) => heroCard(h, { action: {
+        label: game.hasHouseRoom ? 'Enviar para a casa' : `Casa cheia (${house.capacity})`,
+        act: 'to-house', disabled: !game.hasHouseRoom } })).join('')
       : emptyBox('Nenhum herói no mapa.'));
   }
 }
@@ -429,6 +442,8 @@ function frame(now) {
   try {
     // O alvo do herói selecionado (Tracking) só aparece para o Administrador.
     if (activeTab === 'mapa') drawGame(ctx, game, hover, selectedId, isAdmin());
+    // Aba Casa: cena da casa com os heróis andando (house-ui.js).
+    if (activeTab === 'casa' && typeof drawHouseScene === 'function') drawHouseScene();
   } catch (err) {
     logError('desenho do mapa', err);
   }
@@ -549,13 +564,19 @@ $('pause').addEventListener('click', (e) => {
 
 let pendingUpgradeId = null;
 
+function showStatLimit() {
+  showMessage('Limite de Status', STAT_LIMIT_MESSAGE);
+}
+
 function openUpgradeConfirm(hero) {
+  if (isHeroAtStatLimit(hero)) { showStatLimit(); return; }
   pendingUpgradeId = hero.id;
   $('upgrade-body').innerHTML = `
     <p>Quer mesmo melhorar <b>${hero.name}</b> (${hero.rarity})?</p>
     <div class="upgrade-diff">
       <div>Nível <b>${hero.level}</b> → <b>${hero.level + 1}</b></div>
       <div>+1 num atributo sorteado: <b>Poder</b> (${heroStat(hero, 'poder')}), <b>Velocidade</b> (${heroStat(hero, 'velocidade')}) ou <b>Estamina</b> (${heroStat(hero, 'estamina')})</div>
+      <div class="muted">Limite do ${hero.rarity}: ${heroStatLimit(hero).toLocaleString('pt-BR')} por atributo. Só sobem os atributos abaixo do limite.</div>
     </div>
     <div class="price"><span class="coin"></span> ${HERO_UPGRADE_COST}</div>`;
   $('upgrade-modal').classList.add('open');
@@ -569,6 +590,11 @@ function closeUpgradeConfirm() {
 $('upgrade-cancel').addEventListener('click', closeUpgradeConfirm);
 $('upgrade-confirm').addEventListener('click', () => {
   const hero = game.heroes.find((h) => h.id === pendingUpgradeId);
+  if (hero && isHeroAtStatLimit(hero)) {
+    closeUpgradeConfirm();
+    showStatLimit();
+    return;
+  }
   const key = hero && game.upgradeHero(hero);
   if (key) {
     const v = heroStat(hero, key);
@@ -584,7 +610,13 @@ $('upgrade-confirm').addEventListener('click', () => {
 let selectedHouseTier = Math.min(HOUSE_TIERS.length, game.house.tier + 1);
 
 $('house-tier-select').innerHTML = HOUSE_TIERS
-  .map((t) => `<option value="${t.tier}">Tier ${t.tier}</option>`).join('');
+  .map((t) => `<option value="${t.tier}">Tier ${t.tier} · ${t.name}</option>`).join('');
+$('house-upgrade').addEventListener('click', () => {
+  if (!game.upgradeHouse()) return;
+  saveGame(game);
+  showToast(`🏠 Upgrade da casa: Nv. ${game.house.upgradeLevel}/${HOUSE_UPGRADE_MAX} · -${Math.round(game.house.upgradeLevel * HOUSE_UPGRADE_TIME_CUT * 100)}% no tempo de recarga.`);
+  renderPanels();
+});
 $('shop-coupon').addEventListener('change', (e) => {
   game.shop.selectCoupon(Number(e.target.value));
   saveGame(game);
@@ -597,6 +629,7 @@ $('house-tier-select').addEventListener('change', (e) => {
 });
 
 $('shop-chances').innerHTML = RARITY_CHANCES
+  .filter((r) => r.chance > 0) // Mega e acima: só pela Evolução
   .map((r) => `<span><i style="background:${rarityColor(r.rarity)}"></i>${r.rarity} · ${r.chance.toLocaleString('pt-BR')}%</span>`)
   .join('');
 
@@ -932,9 +965,12 @@ function fusionRightInfo(rights) {
   return `<div><b>${rights.length} heróis</b> · ${counts}</div><div class="fusion-chips">${chips}${more}</div>`;
 }
 
-function sumGains(rights) {
+// Soma do que os heróis da direita dão. Com `left`, corta no limite de
+// Status da raridade dele (o que passar do limite se perde).
+function sumGains(rights, left = null) {
   const total = { poder: 0, velocidade: 0, estamina: 0 };
   for (const r of rights) for (const k of FUSION_STATS) total[k] += heroStat(r, k);
+  if (left) for (const k of FUSION_STATS) total[k] = Math.min(total[k], heroStatRoom(left, k));
   return total;
 }
 
@@ -954,12 +990,19 @@ function renderFusion() {
   let preview = '';
   if (fusionCandidates().length < 2) preview = '<span class="muted">Você precisa de pelo menos 2 heróis.</span>';
   else if (!left) preview = '<span class="muted">Escolha primeiro o herói da esquerda.</span>';
-  if (ok) {
-    const gains = sumGains(rights);
+  if (left && isHeroAtStatLimit(left)) {
+    preview = `<span class="error-text">${STAT_LIMIT_MESSAGE}</span> <span class="muted">(limite do ${left.rarity}: ${heroStatLimit(left).toLocaleString('pt-BR')})</span>`;
+  } else if (ok) {
+    const raw = sumGains(rights);
+    const gains = sumGains(rights, left);
     const lines = FUSION_STATS.map((k) => {
       const before = heroStat(left, k);
-      return `${ATTRIBUTES[k].label}: ${before} → <b>${before + gains[k]}</b> <span class="bonus">(+${gains[k]})</span>`;
+      const cut = raw[k] > gains[k] ? ' <span class="muted">(limite)</span>' : '';
+      return `${ATTRIBUTES[k].label}: ${before} → <b>${before + gains[k]}</b> <span class="bonus">(+${gains[k]})</span>${cut}`;
     });
+    if (FUSION_STATS.some((k) => raw[k] > gains[k])) {
+      lines.push(`<span class="muted">Limite do ${left.rarity}: ${heroStatLimit(left).toLocaleString('pt-BR')} por atributo; o que passar se perde.</span>`);
+    }
     const strong = rights.filter((r) => !FUSION_NO_CONFIRM_RARITIES.includes(r.rarity));
     preview = `<div>${lines.join(' · ')}</div>`
       + `<div class="muted">${rights.length === 1 ? `${rights[0].name} será destruído.` : `${rights.length} heróis serão destruídos.`}`
@@ -976,8 +1019,10 @@ function renderFusion() {
 
 $('open-lab').addEventListener('click', () => {
   fusionConfirming = false;
+  evolutionConfirming = false;
   lastFusionText = '';
-  renderFusion();
+  lastEvolutionText = '';
+  renderLab();
   $('lab-modal').classList.add('open');
 });
 $('lab-close').addEventListener('click', () => $('lab-modal').classList.remove('open'));
@@ -990,6 +1035,7 @@ $('fusion-confirm').addEventListener('click', () => {
   const left = findOwnedHero(fusionLeftId);
   const rights = fusionRights();
   if (!left || !rights.length || !rights.every((r) => game.canFuse(left, r))) return;
+  if (isHeroAtStatLimit(left)) { showStatLimit(); return; }
   if (!fusionConfirming && fusionNeedsConfirm(rights)) {
     fusionConfirming = true; // primeiro clique: pede confirmação (algum Épico ou acima)
     renderFusion();
@@ -1022,7 +1068,7 @@ function pickerCandidates() {
 
 function updatePickerCount() {
   const picked = [...pickerSelection].map(findOwnedHero).filter(Boolean);
-  const g = sumGains(picked);
+  const g = sumGains(picked, findOwnedHero(fusionLeftId));
   $('fusion-picker-count').textContent = picked.length
     ? `${picked.length} herói(s) marcado(s) · ${FUSION_STATS.map((k) => `${ATTRIBUTES[k].label} +${g[k]}`).join(' · ')}`
     : 'Nenhum herói marcado';
@@ -1084,6 +1130,155 @@ $('fusion-picker-ok').addEventListener('click', () => {
   fusionConfirming = false;
   $('fusion-picker-modal').classList.remove('open');
   renderFusion();
+});
+
+// ---------- Laboratório: Evolução (0.9.8v) ----------
+// O herói principal sobe 1 raridade gastando EVOLUTION_COST heróis da mesma
+// raridade. Mega, Super Mega, Místico e Super Místico só saem daqui.
+
+let labTab = 'fusion';
+let evolutionMainId = null;
+let evolutionIds = new Set();
+let evolutionConfirming = false;
+let lastEvolutionText = '';
+let evolutionListKey = '';
+
+function renderLab() {
+  $('lab-fusion-tab').classList.toggle('active', labTab === 'fusion');
+  $('lab-evolution-tab').classList.toggle('active', labTab === 'evolution');
+  $('lab-fusion').hidden = labTab !== 'fusion';
+  $('lab-evolution').hidden = labTab !== 'evolution';
+  $('fusion-confirm').hidden = labTab !== 'fusion';
+  $('evolution-confirm').hidden = labTab !== 'evolution';
+  if (labTab === 'fusion') renderFusion();
+  else renderEvolution();
+}
+
+$('lab-fusion-tab').addEventListener('click', () => { labTab = 'fusion'; fusionConfirming = false; renderLab(); });
+$('lab-evolution-tab').addEventListener('click', () => { labTab = 'evolution'; evolutionConfirming = false; renderLab(); });
+
+function nextRarity(rarity) {
+  return Rarity[Rarity.indexOf(rarity) + 1] || null;
+}
+
+// Heróis da mesma raridade do principal (Banco e Depósito), mais fracos primeiro.
+function evolutionCandidates(main) {
+  if (!main) return [];
+  const power = (h) => FUSION_STATS.reduce((s, k) => s + heroStat(h, k), 0);
+  return fusionCandidates()
+    .filter((h) => h !== main && h.rarity === main.rarity)
+    .sort((a, b) => power(a) - power(b) || a.id - b.id);
+}
+
+function evolutionPicked(main) {
+  return evolutionCandidates(main).filter((h) => evolutionIds.has(h.id));
+}
+
+function updateEvolutionStatus() {
+  const main = findOwnedHero(evolutionMainId);
+  const picked = evolutionPicked(main);
+  const n = picked.length;
+  $('evolution-count').textContent = main
+    ? `${n}/${EVOLUTION_COST} heróis ${main.rarity} marcados${n > EVOLUTION_COST ? ` · desmarque ${n - EVOLUTION_COST}` : ''}`
+    : '';
+  document.querySelectorAll('#evolution-list .depot-row').forEach((row) => {
+    const on = evolutionIds.has(Number(row.dataset.id));
+    row.classList.toggle('picked', on);
+    row.querySelector('input').checked = on;
+  });
+  const ok = !!main && game.canEvolve(main, picked);
+  let preview = '';
+  if (main && nextRarity(main.rarity)) {
+    const to = nextRarity(main.rarity);
+    const def = RARITY_DEFS[to];
+    const range = (k) => `${def.stats[k][0]}–${def.stats[k][1]}`;
+    preview = `<div><b>${main.rarity}</b> → <b style="color:${rarityColor(to)}">${to}</b> · limite de Status ${RARITY_STAT_LIMITS[main.rarity].toLocaleString('pt-BR')} → <b>${RARITY_STAT_LIMITS[to].toLocaleString('pt-BR')}</b></div>`
+      + `<div>Base nova: Poder ${range('poder')} · Velocidade ${range('velocidade')} · Estamina ${range('estamina')} (nunca diminui) · Quantidade de Bombas <b>${def.stats.bombas[0]}</b> · Range da Bomba <b>${def.stats.distancia[0]}</b> · Habilidades <b>${def.abilityCount}</b></div>`
+      + `<div class="muted">Os bônus de Fusão e Upgrade continuam. ${n === EVOLUTION_COST ? `${EVOLUTION_COST} heróis ${main.rarity} serão destruídos.` : ''}</div>`;
+  }
+  setHTML('evolution-preview', preview);
+  setHTML('evolution-result', lastEvolutionText);
+  const btn = $('evolution-confirm');
+  btn.disabled = !ok;
+  btn.className = evolutionConfirming && ok ? 'danger' : 'primary';
+  btn.textContent = evolutionConfirming && ok ? 'Confirmar evolução' : 'Evoluir';
+}
+
+function renderEvolution() {
+  if (!findOwnedHero(evolutionMainId)) evolutionMainId = null;
+  const main = findOwnedHero(evolutionMainId);
+  // Super Místico é o topo: não evolui.
+  const top = fusionCandidates().filter((h) => !nextRarity(h.rarity)).map((h) => h.id);
+  fillHeroSelect('evolution-main', evolutionMainId, top);
+  setHTML('evolution-main-info', main
+    ? fusionSlotInfo(main) + `<div class="muted">Evolui para <b>${nextRarity(main.rarity)}</b> gastando ${EVOLUTION_COST} heróis ${main.rarity}.</div>`
+    : '<div class="muted">Escolha o herói que vai evoluir.</div>');
+  const list = evolutionCandidates(main);
+  const valid = new Set(list.map((h) => h.id));
+  for (const id of [...evolutionIds]) if (!valid.has(id)) evolutionIds.delete(id);
+  // A lista só é redesenhada quando muda (pode ter centenas de heróis).
+  const key = `${evolutionMainId}|${list.map((h) => h.id).join(',')}`;
+  if (key !== evolutionListKey) {
+    evolutionListKey = key;
+    $('evolution-list').innerHTML = !main ? ''
+      : list.length ? list.map((h) => `
+        <label class="depot-row" data-id="${h.id}">
+          <input type="checkbox" data-evo="${h.id}">
+          ${heroInfoBlock(h)}
+        </label>`).join('')
+      : emptyBox(`Nenhum outro herói ${main.rarity} no Banco ou no Depósito de Heróis.`);
+  }
+  $('evolution-tools').hidden = !main || !list.length;
+  $('evolution-need').textContent = main && list.length < EVOLUTION_COST
+    ? `Você tem ${list.length} de ${EVOLUTION_COST} heróis ${main.rarity} necessários.` : '';
+  updateEvolutionStatus();
+}
+
+$('evolution-main').addEventListener('change', (e) => {
+  evolutionMainId = Number(e.target.value) || null;
+  evolutionIds.clear();
+  evolutionConfirming = false;
+  renderEvolution();
+});
+$('evolution-list').addEventListener('change', (e) => {
+  const box = e.target.closest('input[data-evo]');
+  if (!box) return;
+  const id = Number(box.dataset.evo);
+  if (box.checked) evolutionIds.add(id);
+  else evolutionIds.delete(id);
+  evolutionConfirming = false;
+  updateEvolutionStatus();
+});
+$('evolution-auto').addEventListener('click', () => {
+  evolutionIds = new Set(evolutionCandidates(findOwnedHero(evolutionMainId)).slice(0, EVOLUTION_COST).map((h) => h.id));
+  evolutionConfirming = false;
+  updateEvolutionStatus();
+});
+$('evolution-clear').addEventListener('click', () => {
+  evolutionIds.clear();
+  evolutionConfirming = false;
+  updateEvolutionStatus();
+});
+$('evolution-confirm').addEventListener('click', () => {
+  const main = findOwnedHero(evolutionMainId);
+  const picked = evolutionPicked(main);
+  if (!main || !game.canEvolve(main, picked)) return;
+  if (!evolutionConfirming) {
+    evolutionConfirming = true; // primeiro clique: pede confirmação
+    updateEvolutionStatus();
+    return;
+  }
+  const result = game.evolveHero(main, picked);
+  evolutionConfirming = false;
+  if (!result) return;
+  if (picked.some((h) => h.id === selectedId)) selectedId = null;
+  evolutionIds.clear();
+  saveGame(game);
+  lastEvolutionText = `✔ ${main.name} evoluiu: ${result.from} → <b>${result.to}</b>! `
+    + FUSION_STATS.map((k) => `${ATTRIBUTES[k].label} ${heroStat(main, k)}`).join(' · ');
+  showToast(`🧬 ${main.name} evoluiu para ${result.to}!`);
+  renderEvolution();
+  renderPanels();
 });
 
 // ---------- Missões diárias (aba Mapa) ----------

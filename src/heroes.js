@@ -13,8 +13,10 @@ const Rarity = Object.freeze([
   'Super Místico',
 ]);
 
-// Chance de cada raridade ao sortear um herói (Loja e Jaula usam a mesma tabela).
-// A soma dá 100,025%; o sorteio é proporcional, então a diferença é desprezível.
+// Chance de cada raridade ao sortear um herói (Loja, Jaula e prêmios usam a
+// mesma tabela). O sorteio é proporcional à soma.
+// 0.9.8v: Mega, Super Mega, Místico e Super Místico saíram do sorteio (chance
+// 0): só se chega a eles pela Evolução no Laboratório.
 const RARITY_CHANCES = Object.freeze([
   { rarity: 'Comum', chance: 82.858 },
   { rarity: 'Raro', chance: 10.36 },
@@ -22,11 +24,27 @@ const RARITY_CHANCES = Object.freeze([
   { rarity: 'Épico', chance: 1.04 },
   { rarity: 'Lendário', chance: 0.52 },
   { rarity: 'Super Lendário', chance: 0.04 },
-  { rarity: 'Mega', chance: 0.015 },
-  { rarity: 'Super Mega', chance: 0.007 },
-  { rarity: 'Místico', chance: 0.003 },
-  { rarity: 'Super Místico', chance: 0.002 },
+  { rarity: 'Mega', chance: 0 },
+  { rarity: 'Super Mega', chance: 0 },
+  { rarity: 'Místico', chance: 0 },
+  { rarity: 'Super Místico', chance: 0 },
 ]);
+
+// Limite de Poder, Velocidade e Estamina (valor total: base + fusão +
+// upgrade) por raridade (0.9.8v). Nenhuma forma de ganho passa disso.
+const RARITY_STAT_LIMITS = Object.freeze({
+  'Comum': 20,
+  'Raro': 50,
+  'Super Raro': 100,
+  'Épico': 200,
+  'Lendário': 500,
+  'Super Lendário': 1000,
+  'Mega': 2000,
+  'Super Mega': 5000,
+  'Místico': 10000,
+  'Super Místico': 50000,
+});
+const STAT_LIMIT_MESSAGE = 'Esse herói atingiu o limite máximo de Status.';
 
 function rollRarity(rng = Math.random) {
   const total = RARITY_CHANCES.reduce((sum, r) => sum + r.chance, 0);
@@ -173,6 +191,35 @@ function emptyFusionBonus() {
 function heroStat(hero, key) {
   return hero.stats[key] + ((hero.fusionBonus && hero.fusionBonus[key]) || 0)
     + ((hero.upgradeBonus && hero.upgradeBonus[key]) || 0);
+}
+
+function heroStatLimit(hero) {
+  return RARITY_STAT_LIMITS[hero.rarity] || Infinity;
+}
+
+// Quanto ainda cabe em um atributo até o limite da raridade.
+function heroStatRoom(hero, key) {
+  return Math.max(0, heroStatLimit(hero) - heroStat(hero, key));
+}
+
+// Todos os atributos que podem subir (Poder, Velocidade, Estamina) no limite?
+function isHeroAtStatLimit(hero) {
+  return FUSION_STATS.every((k) => heroStatRoom(hero, k) === 0);
+}
+
+// Corta o que passar do limite (saves antigos): tira primeiro do bônus de
+// fusão, depois do de upgrade. A Energia acompanha a Bateria.
+function clampHeroStats(hero) {
+  for (const key of FUSION_STATS) {
+    let excess = heroStat(hero, key) - heroStatLimit(hero);
+    for (const bonus of [hero.fusionBonus, hero.upgradeBonus]) {
+      if (excess <= 0 || !bonus) break;
+      const cut = Math.min(excess, bonus[key] || 0);
+      bonus[key] -= cut;
+      excess -= cut;
+    }
+  }
+  hero.energy = Math.min(hero.energy, heroMaxEnergy(hero));
 }
 
 // Bateria: Energia que o herói gasta para colocar bombas.

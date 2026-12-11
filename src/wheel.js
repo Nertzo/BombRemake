@@ -74,17 +74,29 @@ function rollRarityAmong(rarities, rng = Math.random) {
 
 class LuckyWheel {
   constructor() {
-    this.lastSpinDay = null; // dia (AAAA-MM-DD) do último giro
+    this.lastSpinDay = null; // dia (AAAA-MM-DD) do último giro gratuito
+    this.extraSpins = 0;     // giros extras ganhos em baús (0.9.8v); não expiram
   }
 
-  canSpin(now = new Date()) {
+  hasDailySpin(now = new Date()) {
     return this.lastSpinDay !== dayKey(now);
   }
 
-  // Sorteia uma fatia e marca o giro do dia. Retorna o índice, ou null se já girou hoje.
+  canSpin(now = new Date()) {
+    return this.hasDailySpin(now) || this.extraSpins > 0;
+  }
+
+  // Giros disponíveis agora (o do dia + os extras).
+  spinsAvailable(now = new Date()) {
+    return (this.hasDailySpin(now) ? 1 : 0) + this.extraSpins;
+  }
+
+  // Sorteia uma fatia gastando primeiro o giro do dia, depois um extra.
+  // Retorna o índice, ou null se não houver giro.
   spin(rng = Math.random, now = new Date()) {
-    if (!this.canSpin(now)) return null;
-    this.lastSpinDay = dayKey(now);
+    if (this.hasDailySpin(now)) this.lastSpinDay = dayKey(now);
+    else if (this.extraSpins > 0) this.extraSpins--;
+    else return null;
     return Math.floor(rng() * WHEEL_SLICES.length);
   }
 }
