@@ -1,7 +1,8 @@
 // Salvamento do progresso no navegador (localStorage).
 //
 // Guarda: carteira, casa, loja, heróis (atributos, bônus de fusão, estamina,
-// onde estão), heróis presos em jaula, missões diárias, mapas concluídos,
+// onde estão), Depósito, compra pendente da Loja, heróis presos em jaula,
+// missões diárias, mapas concluídos,
 // o mapa atual com a vida de cada objeto e o tempo.
 // Não guarda: bombas que estavam no chão (somem ao recarregar) e animações.
 
@@ -11,6 +12,32 @@ const SAVE_VERSION = 2;
 // baús com os nomes antigos. Ainda é carregada (convertida na hora).
 const SUPPORTED_SAVE_VERSIONS = [1, 2];
 const AUTOSAVE_SECONDS = 5;
+
+function serializeHero(h) {
+  return {
+    id: h.id,
+    name: h.name,
+    rarity: h.rarity,
+    level: h.level,
+    stats: h.stats,
+    fusionBonus: h.fusionBonus,
+    abilities: [...h.abilities],
+    stamina: h.stamina,
+    location: h.location,
+    state: h.state,
+    x: h.x,
+    y: h.y,
+  };
+}
+
+function restoreHero(d) {
+  // level: saves antigos (antes do upgrade existir) não têm nível -> 1
+  const h = createHero({
+    name: d.name, rarity: d.rarity, stats: d.stats, abilities: d.abilities, level: d.level || 1, fusionBonus: d.fusionBonus,
+  });
+  Object.assign(h, { id: d.id, stamina: d.stamina, location: d.location, state: d.state, x: d.x, y: d.y });
+  return h;
+}
 
 function serializeGame(game) {
   return {
@@ -29,20 +56,9 @@ function serializeGame(game) {
       completed: game.missions.completed,
     },
     cagedHeroes: game.cagedHeroes,
-    heroes: game.heroes.map((h) => ({
-      id: h.id,
-      name: h.name,
-      rarity: h.rarity,
-      level: h.level,
-      stats: h.stats,
-      fusionBonus: h.fusionBonus,
-      abilities: [...h.abilities],
-      stamina: h.stamina,
-      location: h.location,
-      state: h.state,
-      x: h.x,
-      y: h.y,
-    })),
+    heroes: game.heroes.map(serializeHero),
+    depot: game.depot.map(serializeHero),
+    pendingPurchase: game.pendingPurchase,
     map: {
       number: game.mapNumber,
       cells: game.map.cells.map((o) => (o ? { t: o.type, hp: o.hp, mh: o.maxHp } : null)),
@@ -75,22 +91,13 @@ function restoreGame(data) {
   game.resetTimer = null;
 
   game.heroes = data.heroes.map((d) => {
-    // level: saves antigos (antes do upgrade existir) não têm nível -> 1
-    const h = createHero({
-      name: d.name, rarity: d.rarity, stats: d.stats, abilities: d.abilities, level: d.level || 1, fusionBonus: d.fusionBonus,
-    });
+    const h = restoreHero(d);
     // O local "descanso" não existe mais: esses heróis voltam para o mapa.
-    const location = d.location === HeroLocation.CASA ? HeroLocation.CASA : HeroLocation.MAPA;
-    Object.assign(h, {
-      id: d.id,
-      stamina: d.stamina,
-      location,
-      state: d.state,
-      x: d.x,
-      y: d.y,
-    });
+    if (h.location !== HeroLocation.CASA) h.location = HeroLocation.MAPA;
     return h;
   });
+  game.depot = (data.depot || []).map((d) => Object.assign(restoreHero(d), { location: HeroLocation.DEPOSITO }));
+  game.pendingPurchase = data.pendingPurchase || null;
   nextHeroId = data.nextHeroId;
   game.lastSavedAt = data.savedAt || null; // usado para o progresso offline
 

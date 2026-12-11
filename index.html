@@ -436,13 +436,6 @@
       border-radius: 6px;
       background: #1f2130;
     }
-    .result-row .rarity-pill {
-      padding: 1px 8px;
-      border-radius: 10px;
-      color: #111;
-      font-weight: 700;
-      font-size: 12px;
-    }
 
     /* ---------- Casa ---------- */
     .house-info {
@@ -521,6 +514,41 @@
       font-size: 13px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     }
+
+    /* ---------- Depósito e escolha de exclusão ---------- */
+    .depot-modal { width: min(680px, 94vw); }
+    .depot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 55vh;
+      overflow-y: auto;
+      text-align: left;
+    }
+    .depot-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #1f2130;
+      font-size: 13px;
+    }
+    .depot-row .depot-info { flex: 1; min-width: 0; }
+    .depot-row button { padding: 5px 10px; font-size: 12px; }
+    .depot-row.marked { outline: 2px solid #ff5252; opacity: 0.75; }
+    .depot-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+    .rarity-pill {
+      padding: 1px 8px;
+      border-radius: 10px;
+      color: #111;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .overflow-status { margin: 8px 0; font-weight: 600; }
+    #message-modal { z-index: 25; } /* fica por cima das outras janelas */
+    .overflow-status.ok { color: #4cd964; }
+    .overflow-status.bad { color: #ff7b7b; }
 
     .empty {
       padding: 20px;
@@ -618,6 +646,7 @@
           <div class="muted">Quebre jaulas no mapa para resgatar heróis gratuitos.</div>
         </div>
         <div class="shop-actions">
+          <button class="secondary" id="open-depot">Depósito <span class="tab-badge" id="depot-badge"></span></button>
           <button class="secondary" id="open-lab">Laboratório</button>
           <button class="primary" id="release-hero">Libertar</button>
         </div>
@@ -740,6 +769,43 @@
       <div class="result-list" id="buy-result-list"></div>
       <div class="modal-actions">
         <button class="primary" id="buy-result-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Depósito (aba Heróis): heróis que não couberam na aba Heróis -->
+  <div class="modal-backdrop" id="depot-modal">
+    <div class="modal depot-modal">
+      <h3>Depósito</h3>
+      <p id="depot-note"></p>
+      <div class="depot-list" id="depot-list"></div>
+      <div class="modal-actions">
+        <button class="secondary" id="depot-close">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compra que passou do limite: o jogador escolhe quem excluir -->
+  <div class="modal-backdrop" id="overflow-modal">
+    <div class="modal depot-modal">
+      <h3>Escolha quem excluir</h3>
+      <p id="overflow-note"></p>
+      <div class="overflow-status" id="overflow-status"></div>
+      <div class="depot-list" id="overflow-list"></div>
+      <div class="modal-actions">
+        <button class="primary" id="overflow-confirm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mensagem / confirmação genérica -->
+  <div class="modal-backdrop" id="message-modal">
+    <div class="modal">
+      <h3 id="message-title"></h3>
+      <p id="message-text"></p>
+      <div class="modal-actions">
+        <button class="secondary" id="message-cancel">Cancelar</button>
+        <button class="primary" id="message-ok">OK</button>
       </div>
     </div>
   </div>

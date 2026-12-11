@@ -118,9 +118,12 @@ function animateSpin(target, onDone) {
 
 function showWheelResult(result) {
   if (result.hero) {
-    showHeroPopup(result.hero, 'Roleta da Sorte!', result.caged
-      ? `Você ganhou um herói! Como você já tem ${HERO_LIMIT}, ele ficou esperando em "Libertar" na aba Heróis.`
-      : 'Você ganhou um herói! Ele já está no mapa trabalhando.');
+    const notes = {
+      [HeroPlace.HEROIS]: 'Você ganhou um herói! Ele já está no mapa trabalhando.',
+      [HeroPlace.DEPOSITO]: `Você ganhou um herói! Como você já tem ${HERO_LIMIT}, ele foi para o Depósito na aba Heróis.`,
+      [HeroPlace.LIBERTAR]: 'Você ganhou um herói! Como o Depósito está cheio, ele ficou esperando em "Libertar" na aba Heróis.',
+    };
+    showHeroPopup(result.hero, 'Roleta da Sorte!', notes[result.place]);
     return;
   }
   $('wheel-result-title').textContent = result.coins > 0 ? 'Você ganhou!' : 'Não foi dessa vez...';
