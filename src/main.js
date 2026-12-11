@@ -100,7 +100,7 @@ function statsLine(h) {
 function heroStatus(h) {
   if (h.location === HeroLocation.CASA) {
     if (h.energy >= heroMaxEnergy(h)) return 'Na casa · bateria cheia';
-    return `Na casa · +${fmt(game.energyPerMinute(h))} energia/min`;
+    return `Na casa · +${fmt(game.energyPerMinute(h))} energia/min${h.autoRest ? ' · volta sozinho com 100%' : ''}`;
   }
   if (h.location === HeroLocation.RESERVA) {
     if (isBatteryFull(h)) return 'Descanso · bateria cheia';

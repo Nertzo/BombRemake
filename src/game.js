@@ -150,6 +150,16 @@ class Game {
   // auto = true: foi descansar sozinho (Bateria esgotada). Esse herói volta a
   // trabalhar sozinho quando a Bateria encher e houver vaga no mapa; quem o
   // jogador manda descansar pelo botão fica descansando até clicar em Trabalho.
+  // Descanso automático (Bateria esgotada): Casa se houver, senão Descanso.
+  restAutomatically(hero) {
+    if (this.house.owned) {
+      this.sendToHouse(hero, true);
+      hero.state = 'trabalhando';
+    } else {
+      this.sendToReserve(hero, true);
+    }
+  }
+
   sendToReserve(hero, auto = false) {
     if (!this.heroes.includes(hero) || hero.location === HeroLocation.RESERVA) return false;
     releaseFocus(hero);
@@ -385,10 +395,14 @@ class Game {
   }
 
   // Só é possível alocar heróis na casa depois de comprá-la.
-  sendToHouse(hero) {
+  // auto = true: foi descansar sozinho (Bateria esgotada). Como no Descanso,
+  // volta sozinho ao mapa com a Bateria 100% (se houver vaga), e o botão
+  // Trabalho manda trabalhar antes disso.
+  sendToHouse(hero, auto = false) {
     if (!this.house.owned || hero.location === HeroLocation.CASA) return false;
     releaseFocus(hero);
     hero.location = HeroLocation.CASA;
+    hero.autoRest = auto;
     Object.assign(hero, { moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
     return true;
   }
@@ -722,11 +736,20 @@ class Game {
     this.popups = this.popups.filter((p) => p.timer > 0);
     for (const hero of this.mapHeroes) {
       this.updateHero(hero, dt);
-      // Bateria esgotada: sai do mapa e vai descansar sozinho (libera a vaga).
-      if (hero.state === 'descansando' || !hasEnergyForBomb(hero)) this.sendToReserve(hero, true);
+      // Bateria esgotada: sai do mapa e vai descansar sozinho (libera a vaga):
+      // na Casa, se o jogador tiver uma (recarrega mais rápido); senão, no Descanso.
+      if (hero.state === 'descansando' || !hasEnergyForBomb(hero)) this.restAutomatically(hero);
     }
-    for (const hero of this.houseHeroes) this.regenEnergy(hero, dt);
+    for (const hero of this.houseHeroes) {
+      this.regenEnergy(hero, dt);
+      if (hero.autoRest && isBatteryFull(hero) && !this.isMapFull) this.sendToMap(hero);
+    }
     for (const hero of this.reserveHeroes) {
+      // Quem descansa sozinho vai para a Casa assim que o jogador tiver uma.
+      if (hero.autoRest && this.house.owned) {
+        this.sendToHouse(hero, true);
+        continue;
+      }
       this.regenEnergy(hero, dt);
       if (hero.autoRest && isBatteryFull(hero) && !this.isMapFull) this.sendToMap(hero);
     }
