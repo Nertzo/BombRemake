@@ -235,6 +235,19 @@ class Game {
     return !!left && !!right && left !== right && this.ownsHero(left) && this.ownsHero(right);
   }
 
+  // Funde vários heróis da direita no da esquerda, um por um.
+  // Retorna o total ganho, ou null se algum não puder ser fundido.
+  fuseMany(left, rights) {
+    if (!rights.length || new Set(rights).size !== rights.length) return null;
+    if (!rights.every((r) => this.canFuse(left, r))) return null;
+    const total = { poder: 0, velocidade: 0, estamina: 0 };
+    for (const r of rights) {
+      const gained = this.fuseHeroes(left, r);
+      for (const k of FUSION_STATS) total[k] += gained[k];
+    }
+    return total;
+  }
+
   fuseHeroes(left, right) {
     if (!this.canFuse(left, right)) return null;
     const gained = {};
