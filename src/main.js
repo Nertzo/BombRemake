@@ -26,6 +26,28 @@ canvas.height = game.map.rows * TILE_SIZE;
 
 const fmt = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
+// ---------- Versão Desktop / Mobile ----------
+// O layout se adapta sozinho: body.mobile em telas estreitas (celular, ou
+// tablet em pé) e body.desktop no resto. Muda na hora se a tela girar ou a
+// janela for redimensionada. O CSS de cada versão fica no index.html.
+const MOBILE_QUERY = window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1024px) and (orientation: portrait)');
+function applyLayout() {
+  const mobile = MOBILE_QUERY.matches;
+  document.body.classList.toggle('mobile', mobile);
+  document.body.classList.toggle('desktop', !mobile);
+}
+applyLayout();
+MOBILE_QUERY.addEventListener('change', applyLayout);
+
+// Mapa no celular: "Mapa inteiro" (cabe na tela) ou "Ampliar" (células
+// maiores, arrastando para os lados).
+let mapZoomed = false;
+$('map-zoom').addEventListener('click', () => {
+  mapZoomed = !mapZoomed;
+  document.body.classList.toggle('map-zoomed', mapZoomed);
+  $('map-zoom').textContent = mapZoomed ? '🔍 Mapa inteiro' : '🔍 Ampliar mapa';
+});
+
 // ---------- Abas ----------
 
 function showTab(tab) {
@@ -289,32 +311,55 @@ function renderPanels() {
   }
 }
 
-// pointerdown (e não click): os painéis são redesenhados a cada 0,25s e um
-// click poderia começar num elemento e terminar no substituto.
+// Botões dos painéis. Os painéis são redesenhados a cada 0,25s, então um
+// "click" poderia começar num botão e terminar no substituto dele:
+// - mouse: age já no pointerdown;
+// - toque (celular): age no pointerup, se o dedo não se mexeu (assim rolar a
+//   lista passando por cima de um botão não aperta o botão). Usa o elemento
+//   tocado no início, mesmo que o painel tenha sido redesenhado no meio.
+const TAP_MAX_MOVE = 10; // px
+let pendingTap = null;
+
 document.querySelector('main').addEventListener('pointerdown', (e) => {
-  const go = e.target.closest('button[data-go]');
+  if (e.pointerType === 'mouse') {
+    if (e.button === 0) handlePanelPress(e.target);
+    return;
+  }
+  pendingTap = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target };
+});
+document.addEventListener('pointerup', (e) => {
+  const tap = pendingTap;
+  pendingTap = null;
+  if (!tap || tap.id !== e.pointerId) return;
+  if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_MAX_MOVE) return;
+  handlePanelPress(tap.target);
+});
+document.addEventListener('pointercancel', () => { pendingTap = null; }); // virou rolagem
+
+function handlePanelPress(target) {
+  const go = target.closest('button[data-go]');
   if (go) {
     showTab(go.dataset.go);
     return;
   }
-  const shopBuy = e.target.closest('#shop-buy');
+  const shopBuy = target.closest('#shop-buy');
   if (shopBuy) {
     if (!shopBuy.disabled) tryShopPurchase();
     renderPanels();
     return;
   }
-  if (e.target.closest('#shop-qty')) {
+  if (target.closest('#shop-qty')) {
     game.shop.cycleQuantity();
     renderPanels();
     return;
   }
-  const houseBuy = e.target.closest('#buy-house');
+  const houseBuy = target.closest('#buy-house');
   if (houseBuy) {
     if (!houseBuy.disabled) game.buyHouse(selectedHouseTier);
     renderPanels();
     return;
   }
-  const btn = e.target.closest('button[data-act]');
+  const btn = target.closest('button[data-act]');
   if (btn) {
     const hero = game.heroes.find((h) => h.id === Number(btn.dataset.id));
     if (hero && btn.dataset.act === 'to-house') game.sendToHouse(hero);
@@ -324,13 +369,13 @@ document.querySelector('main').addEventListener('pointerdown', (e) => {
     renderPanels();
     return;
   }
-  const card = e.target.closest('.hero.clickable');
+  const card = target.closest('.hero.clickable');
   if (card) {
     const id = Number(card.dataset.id);
     selectedId = selectedId === id ? null : id;
     renderPanels();
   }
-});
+}
 
 // ---------- Loop ----------
 

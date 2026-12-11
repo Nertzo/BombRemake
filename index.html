@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#232533">
   <title>Bomber Idle</title>
   <style>
     * { box-sizing: border-box; }
@@ -583,6 +584,91 @@
       display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 90px; opacity: 0.85; }
     .map-slot span { font-weight: normal; font-size: 12px; color: #9fb; }
     .slot-badge { background: #4cd964; color: #102010; border-radius: 10px; padding: 1px 8px; font-size: 12px; margin-left: 6px; }
+
+    /* =====================================================================
+       Versão Desktop x Mobile. main.js coloca body.desktop ou body.mobile
+       sozinho conforme a tela (e troca se ela girar/redimensionar).
+       ===================================================================== */
+    .tab-icon { display: none; }
+    .mobile-only { display: none; }
+    .map-wrap { max-width: 95vw; }
+    .map-wrap canvas { display: block; max-width: 100%; }
+    .modal { max-height: calc(100vh - 24px); overflow-y: auto; }
+    .hero-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+    .shop-bar { flex-wrap: wrap; }
+
+    body.mobile { font-size: 14px; -webkit-tap-highlight-color: transparent; }
+    body.mobile .mobile-only { display: inline-block; }
+
+    /* Topo: só nome, carteira e engrenagem; as abas vão para baixo */
+    body.mobile header { gap: 8px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
+    body.mobile header h1 { font-size: 16px; white-space: nowrap; }
+    body.mobile .wallet { padding: 5px 10px; font-size: 15px; }
+    body.mobile .admin-badge { font-size: 10px; }
+
+    /* Barra de abas fixa embaixo, estilo aplicativo */
+    body.mobile nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+      padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+      background: #232533; border-top: 2px solid #2c2e40;
+    }
+    body.mobile .tab {
+      position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px;
+      padding: 6px 2px; border-radius: 8px; font-size: 11px; min-height: 52px; justify-content: center;
+    }
+    body.mobile .tab-icon { display: block; font-size: 20px; line-height: 1; }
+    body.mobile .tab .tab-badge { position: absolute; top: 2px; right: 14%; margin: 0; }
+    body.mobile main { padding: 10px 0 calc(84px + env(safe-area-inset-bottom)); }
+    body.mobile footer { padding-bottom: calc(80px + env(safe-area-inset-bottom)); margin-top: -70px; }
+
+    /* Conteúdo ocupando a largura toda */
+    body.mobile .page { gap: 8px; padding: 0 10px; }
+    body.mobile .page > * { max-width: 100%; }
+    body.mobile .hero-grid, body.mobile .shop-bar, body.mobile .shop-buy-row,
+    body.mobile .house, body.mobile .admin-panel { width: 100%; }
+    body.mobile .map-top { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+    body.mobile #map-title { flex: 1 1 100%; }
+
+    /* Mapa: inteiro na tela; "Ampliar" deixa as células maiores e arrasta para o lado */
+    body.mobile .map-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 4px; }
+    body.mobile .map-wrap canvas { width: 100%; border-width: 2px; }
+    body.mobile.map-zoomed .map-wrap canvas { width: 840px; max-width: none; }
+
+    /* Cartões e botões maiores para o dedo */
+    body.mobile .hero { padding: 10px 12px; font-size: 13px; }
+    body.mobile .hero-head { flex-wrap: wrap; }
+    body.mobile .status { flex-basis: 100%; margin-left: 0; font-size: 12px; }
+    body.mobile .hero-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+    body.mobile .hero button, body.mobile .depot-row button { min-height: 40px; font-size: 13px; }
+    body.mobile button, body.mobile select { min-height: 38px; }
+    body.mobile .bar { height: 7px; }
+    body.mobile .shop-bar { flex-direction: column; align-items: stretch; }
+    body.mobile .shop-actions { display: grid; grid-template-columns: repeat(3, 1fr); }
+    body.mobile .shop-buy-row, body.mobile .house { grid-template-columns: 1fr; }
+    body.mobile .buy-group { flex-wrap: wrap; }
+    body.mobile .buy-group .primary { flex: 1 1 100%; min-height: 46px; }
+    body.mobile .buy-group .secondary, body.mobile .buy-group select { flex: 1; }
+    body.mobile .chance-list { grid-template-columns: 1fr 1fr; }
+    body.mobile .controls { width: 100%; }
+    body.mobile #wheel { width: min(360px, 88vw); }
+
+    /* Janelas: quase tela cheia, com rolagem interna */
+    body.mobile .modal-backdrop { align-items: flex-end; }
+    body.mobile .modal {
+      width: 100vw; max-width: 100vw; max-height: 92vh; border-radius: 14px 14px 0 0;
+      padding: 16px 14px max(16px, env(safe-area-inset-bottom)); border-width: 2px 0 0;
+    }
+    body.mobile .modal-actions { position: sticky; bottom: -16px; padding: 10px 0 4px; background: #262838; }
+    body.mobile .modal-actions button { flex: 1; min-height: 44px; }
+    body.mobile .depot-list, body.mobile .result-list { max-height: none; }
+    body.mobile .depot-row { flex-wrap: wrap; }
+    body.mobile .depot-row .depot-info { flex-basis: 100%; }
+    body.mobile .depot-row button { flex: 1; }
+    body.mobile .fusion { grid-template-columns: 1fr; }
+    body.mobile .fusion-arrow { justify-self: center; transform: rotate(90deg); }
+    body.mobile .released-stats { gap: 4px 10px; }
+    body.mobile #toasts { left: 8px; right: 8px; bottom: calc(76px + env(safe-area-inset-bottom)); max-width: none; }
 </style>
 </head>
 <body>
@@ -590,11 +676,11 @@
     <h1>Bomber Idle</h1>
     <span class="admin-badge admin-only">ADMIN</span>
     <nav>
-      <button class="tab active" data-tab="mapa">Mapa</button>
-      <button class="tab" data-tab="herois">Heróis <span class="tab-badge" id="caged-badge"></span></button>
-      <button class="tab" data-tab="casa">Casa</button>
-      <button class="tab" data-tab="loja">Loja</button>
-      <button class="tab" data-tab="roleta">Roleta <span class="tab-badge" id="wheel-badge"></span></button>
+      <button class="tab active" data-tab="mapa"><span class="tab-icon">🗺️</span><span class="tab-label">Mapa</span></button>
+      <button class="tab" data-tab="herois"><span class="tab-icon">🦸</span><span class="tab-label">Heróis</span><span class="tab-badge" id="caged-badge"></span></button>
+      <button class="tab" data-tab="casa"><span class="tab-icon">🏠</span><span class="tab-label">Casa</span></button>
+      <button class="tab" data-tab="loja"><span class="tab-icon">🛒</span><span class="tab-label">Loja</span></button>
+      <button class="tab" data-tab="roleta"><span class="tab-icon">🎡</span><span class="tab-label">Roleta</span><span class="tab-badge" id="wheel-badge"></span></button>
     </nav>
     <div class="wallet" title="Carteira">
       <span class="coin"></span>
@@ -635,7 +721,8 @@
         <div class="muted" id="map-title"></div>
         <button class="primary" id="open-missions">Missão Diária <span class="tab-badge" id="missions-badge"></span></button>
       </div>
-      <canvas id="game"></canvas>
+      <button class="secondary mobile-only" id="map-zoom">🔍 Ampliar mapa</button>
+      <div class="map-wrap"><canvas id="game"></canvas></div>
       <!-- Ferramentas de teste: só aparecem no modo Administrador -->
       <div class="admin-panel admin-only">
         <div class="admin-title">Administrador</div>
@@ -755,7 +842,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.8.4v</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9v</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -922,20 +1009,20 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.8.4"></script>
-  <script src="src/map.js?v=0.8.4"></script>
-  <script src="src/generator.js?v=0.8.4"></script>
-  <script src="src/heroes.js?v=0.8.4"></script>
-  <script src="src/wallet.js?v=0.8.4"></script>
-  <script src="src/house.js?v=0.8.4"></script>
-  <script src="src/shop.js?v=0.8.4"></script>
-  <script src="src/wheel.js?v=0.8.4"></script>
-  <script src="src/missions.js?v=0.8.4"></script>
-  <script src="src/ai.js?v=0.8.4"></script>
-  <script src="src/game.js?v=0.8.4"></script>
-  <script src="src/render.js?v=0.8.4"></script>
-  <script src="src/save.js?v=0.8.4"></script>
-  <script src="src/main.js?v=0.8.4"></script>
-  <script src="src/wheel-ui.js?v=0.8.4"></script>
+  <script src="src/objects.js?v=0.9"></script>
+  <script src="src/map.js?v=0.9"></script>
+  <script src="src/generator.js?v=0.9"></script>
+  <script src="src/heroes.js?v=0.9"></script>
+  <script src="src/wallet.js?v=0.9"></script>
+  <script src="src/house.js?v=0.9"></script>
+  <script src="src/shop.js?v=0.9"></script>
+  <script src="src/wheel.js?v=0.9"></script>
+  <script src="src/missions.js?v=0.9"></script>
+  <script src="src/ai.js?v=0.9"></script>
+  <script src="src/game.js?v=0.9"></script>
+  <script src="src/render.js?v=0.9"></script>
+  <script src="src/save.js?v=0.9"></script>
+  <script src="src/main.js?v=0.9"></script>
+  <script src="src/wheel-ui.js?v=0.9"></script>
 </body>
 </html>

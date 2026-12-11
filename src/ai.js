@@ -36,6 +36,8 @@ const PLAN_MAX_AGE_SECONDS = 5;      // recalcula a rota de tempos em tempos
 const BOMB_IN_PATH_COST = 4;         // passos extras por uma bomba no caminho
 const RESERVED_BLOCK_COST = 2;       // bloco que já vai ser destruído: só esperar
 const NO_SIGHT_RADIUS = 6;           // sem visão através das paredes: só enxerga até aqui
+const BLOCK_TARGET_MAX_STEPS = 4;     // blocos (última prioridade): só os bem perto
+const BLOCK_MIN_ENERGY = 0.5;         // ...e só com mais de 50% da Bateria (guarda para os baús)
 
 function needsDamage(obj) {
   return getObjectDef(obj.type).destructible && (obj.pending || 0) < obj.hp;
@@ -124,6 +126,23 @@ function knownTargets(game, hero, { includeClaimed = false } = {}) {
     }
   }
   return targets;
+}
+
+// Última prioridade (0.9v): Objeto_Destrutivo que ainda precisa de dano.
+// Só quando o herói não tem nenhum baú ou jaula para ir (nem ajudando outro
+// herói). Blocos agora podem dar cupons, então quebrar é melhor que ficar parado.
+function knownBlocks(game, hero) {
+  const { map } = game;
+  const blocks = [];
+  for (let y = 0; y < map.rows; y++) {
+    for (let x = 0; x < map.cols; x++) {
+      const obj = map.getObject(x, y);
+      if (!obj || obj.type !== ObjectType.DESTRUTIVO || !needsDamage(obj) || claimedByOther(obj, hero)) continue;
+      if (!hero.seeThroughWalls && Math.abs(x - hero.x) + Math.abs(y - hero.y) > NO_SIGHT_RADIUS) continue;
+      blocks.push({ x, y, obj });
+    }
+  }
+  return blocks;
 }
 
 // Índices das células com bomba (para não procurar na lista a cada passo).
@@ -287,7 +306,8 @@ function planIsValid(game, hero) {
 //    para alcançar sem esperar nada — pode ser o mesmo baú por outro lado, o
 //    2º mais próximo, o 3º...;
 // 2) senão: o alvo atual (rota que pode esperar bombas/blocos);
-// 3) senão: o alvo livre mais próximo; 4) sem nenhum livre, ajuda num reservado.
+// 3) senão: o alvo livre mais próximo; 4) sem nenhum livre, ajuda num reservado;
+// 5) sem nenhum baú/jaula: o Objeto_Destrutivo mais próximo.
 function makePlan(game, hero, avoid = null) {
   pruneClaims(game, hero);
   if (hero.focus && !focusIsValid(game, hero)) hero.focus = null;
@@ -303,6 +323,15 @@ function makePlan(game, hero, avoid = null) {
   if (!plan) {
     plan = findPlan(game, hero, knownTargets(game, hero, { includeClaimed: true }));
     shared = !!plan && claimedByOther(plan.target.obj, hero);
+  }
+  // Última da última prioridade: quebrar um Objeto_Destrutivo perto dele
+  // (até BLOCK_TARGET_MAX_STEPS de caminho), para não se afastar dos baús que
+  // ainda vão precisar dele quando as bombas de agora explodirem.
+  // Com o mapa já concluído (sem baús e jaulas) não: ele está para resetar, e
+  // o reset espera as bombas do mapa explodirem.
+  if (!plan && game.hasPriorityLeft() && hero.energy >= heroMaxEnergy(hero) * BLOCK_MIN_ENERGY) {
+    plan = findPlan(game, hero, knownBlocks(game, hero), { noWait: true });
+    if (plan && plan.cost > BLOCK_TARGET_MAX_STEPS) plan = null;
   }
   if (!plan) {
     hero.focus = null;
