@@ -141,11 +141,17 @@ function showWheelResult(result) {
 
 function renderWheelPanel() {
   const can = game.wheel.canSpin();
+  const daily = game.wheel.hasDailySpin();
+  const extra = game.wheel.extraSpins;
   const btn = $('wheel-spin');
   btn.disabled = !can || wheelSpinning;
-  btn.textContent = wheelSpinning ? 'Girando...' : can ? 'Girar (grátis)' : 'Já girou hoje';
-  if (can) {
-    $('wheel-status').textContent = 'Você tem 1 giro gratuito hoje.';
+  btn.textContent = wheelSpinning ? 'Girando...'
+    : daily ? 'Girar (grátis)' : extra > 0 ? `Girar (giro extra · ${extra})` : 'Já girou hoje';
+  const extraText = extra > 0 ? ` + ${extra} giro${extra > 1 ? 's' : ''} extra${extra > 1 ? 's' : ''} ganho${extra > 1 ? 's' : ''} em baús` : '';
+  if (daily) {
+    $('wheel-status').textContent = `Você tem 1 giro gratuito hoje${extraText}.`;
+  } else if (extra > 0) {
+    $('wheel-status').textContent = `Você tem ${extra} giro${extra > 1 ? 's' : ''} extra${extra > 1 ? 's' : ''} ganho${extra > 1 ? 's' : ''} em baús.`;
   } else {
     const s = secondsUntilMidnight();
     const hh = String(Math.floor(s / 3600)).padStart(2, '0');

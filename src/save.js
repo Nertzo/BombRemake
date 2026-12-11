@@ -54,6 +54,8 @@ function restoreHero(d) {
   const energy = d.energy ?? (d.stamina ?? 0) * ENERGY_PER_STAMINA;
   // 0.8v: Quantidade de Bombas e Range da Bomba vêm da raridade (createHero).
   Object.assign(h, { id: d.id, energy: Math.min(energy, heroMaxEnergy(h)), location: d.location, state: d.state, autoRest: !!d.autoRest, x: d.x, y: d.y });
+  // 0.9.8v: atributos acima do limite da raridade são cortados para o limite.
+  clampHeroStats(h);
   return h;
 }
 
@@ -66,6 +68,7 @@ function serializeGame(game) {
     wallet: game.wallet.cents,
     houseTier: game.house.tier,
     wheelLastSpinDay: game.wheel.lastSpinDay,
+    wheelExtraSpins: game.wheel.extraSpins,
     shopQuantity: game.shop.quantity,
     coupons: game.shop.coupons,
     selectedCoupon: game.shop.selectedCoupon,
@@ -95,6 +98,7 @@ function restoreGame(data) {
   game.wallet.cents = data.wallet;
   game.house.tier = Math.max(0, Math.min(HOUSE_TIERS.length, data.houseTier || 0));
   game.wheel.lastSpinDay = data.wheelLastSpinDay || null; // saves antigos: giro liberado
+  game.wheel.extraSpins = data.wheelExtraSpins || 0;
 
   if (SHOP_QUANTITIES.includes(data.shopQuantity)) game.shop.quantity = data.shopQuantity;
   for (const c of COUPONS) game.shop.coupons[c.discount] = Math.max(0, (data.coupons && data.coupons[c.discount]) || 0);

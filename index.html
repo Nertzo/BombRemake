@@ -528,6 +528,11 @@
     .lab-modal { width: min(640px, 94vw); }
     .lab-options { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
     .lab-options button.active { outline: 2px solid #e8b923; }
+    .evolution-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; }
+    .evolution-tools { display: flex; gap: 6px; }
+    .evolution-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+    .error-text { color: #ff6b6b; font-weight: bold; }
+    [hidden] { display: none !important; }
     .fusion {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -943,7 +948,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.7v</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.8v</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1048,6 +1053,7 @@
       <h3>Laboratório</h3>
       <div class="lab-options">
         <button class="secondary active" id="lab-fusion-tab">Fusão</button>
+        <button class="secondary" id="lab-evolution-tab">Evolução</button>
       </div>
       <div id="lab-fusion">
         <p>Os heróis da <b>direita</b> serão destruídos. O herói da <b>esquerda</b> recebe o Poder, a Velocidade e a Estamina deles como bônus.</p>
@@ -1068,9 +1074,30 @@
         <div class="fusion-preview" id="fusion-preview"></div>
         <div class="fusion-result" id="fusion-result"></div>
       </div>
+      <div id="lab-evolution" hidden>
+        <p>Escolha o herói <b>principal</b> e marque <b>25 heróis da mesma raridade</b>. Os 25 são destruídos e o principal sobe 1 raridade.</p>
+        <p class="muted">Mega, Super Mega, Místico e Super Místico só são alcançados pela Evolução.</p>
+        <div class="fusion-slot left">
+          <h4>Herói principal · evolui</h4>
+          <select id="evolution-main"></select>
+          <div id="evolution-main-info"></div>
+        </div>
+        <div class="evolution-head">
+          <b id="evolution-count"></b>
+          <span class="evolution-tools" id="evolution-tools">
+            <button class="secondary" id="evolution-auto">Marcar 25 mais fracos</button>
+            <button class="secondary" id="evolution-clear">Limpar</button>
+          </span>
+        </div>
+        <div class="muted" id="evolution-need"></div>
+        <div class="evolution-list" id="evolution-list"></div>
+        <div class="fusion-preview" id="evolution-preview"></div>
+        <div class="fusion-result" id="evolution-result"></div>
+      </div>
       <div class="modal-actions">
         <button class="secondary" id="lab-close">Fechar</button>
         <button class="primary" id="fusion-confirm">Fundir</button>
+        <button class="primary" id="evolution-confirm" hidden>Evoluir</button>
       </div>
     </div>
   </div>
@@ -1124,21 +1151,21 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.7"></script>
-  <script src="src/map.js?v=0.9.7"></script>
-  <script src="src/generator.js?v=0.9.7"></script>
-  <script src="src/heroes.js?v=0.9.7"></script>
-  <script src="src/wallet.js?v=0.9.7"></script>
-  <script src="src/house.js?v=0.9.7"></script>
-  <script src="src/shop.js?v=0.9.7"></script>
-  <script src="src/wheel.js?v=0.9.7"></script>
-  <script src="src/missions.js?v=0.9.7"></script>
-  <script src="src/ai.js?v=0.9.7"></script>
-  <script src="src/game.js?v=0.9.7"></script>
-  <script src="src/sprites.js?v=0.9.7"></script>
-  <script src="src/render.js?v=0.9.7"></script>
-  <script src="src/save.js?v=0.9.7"></script>
-  <script src="src/main.js?v=0.9.7"></script>
-  <script src="src/wheel-ui.js?v=0.9.7"></script>
+  <script src="src/objects.js?v=0.9.8"></script>
+  <script src="src/map.js?v=0.9.8"></script>
+  <script src="src/generator.js?v=0.9.8"></script>
+  <script src="src/heroes.js?v=0.9.8"></script>
+  <script src="src/wallet.js?v=0.9.8"></script>
+  <script src="src/house.js?v=0.9.8"></script>
+  <script src="src/shop.js?v=0.9.8"></script>
+  <script src="src/wheel.js?v=0.9.8"></script>
+  <script src="src/missions.js?v=0.9.8"></script>
+  <script src="src/ai.js?v=0.9.8"></script>
+  <script src="src/game.js?v=0.9.8"></script>
+  <script src="src/sprites.js?v=0.9.8"></script>
+  <script src="src/render.js?v=0.9.8"></script>
+  <script src="src/save.js?v=0.9.8"></script>
+  <script src="src/main.js?v=0.9.8"></script>
+  <script src="src/wheel-ui.js?v=0.9.8"></script>
 </body>
 </html>
