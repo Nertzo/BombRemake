@@ -1,6 +1,8 @@
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const $ = (id) => document.getElementById(id);
+// Ícone de moeda em pixel art (sprites.js) para todos os .coin da interface
+document.documentElement.style.setProperty('--coin-icon', `url(${ICONS.coin})`);
 const speedSelect = $('speed');
 
 const PANEL_REFRESH_SECONDS = 0.25;
@@ -400,7 +402,10 @@ function frame(now) {
       const steps = Math.ceil(speed);
       for (let i = 0; i < steps; i++) game.update((dt * speed) / steps);
     }
-    if (!offlineRunning) drainEvents();
+    if (!offlineRunning) {
+      drainEvents();
+      drainCoinDrops();
+    }
     // O alvo do herói selecionado (Tracking) só aparece para o Administrador.
     if (activeTab === 'mapa') drawGame(ctx, game, hover, selectedId, isAdmin());
     panelTimer -= dt;
@@ -596,7 +601,7 @@ function doShopPurchase() {
   if (r.error === 'depot_full') {
     showMessage('Depósito de Heróis cheio', 'Você atingiu o limite máximo no Depósito de Heróis.');
   } else if (r.results) {
-    showBuyResults(r.results);
+    playSummon(r.results);
   } else if (r.pending) {
     openOverflow();
   }
@@ -1117,6 +1122,123 @@ function renderHeroDetail() {
     <ul class="detail-abilities">${abilities || '<li class="muted">Nenhuma</li>'}</ul>`);
 }
 
+// ---------- Moeda voando do baú até a carteira (0.9.6v) ----------
+
+const MAX_FLYING_COINS = 24;
+let flyingCoins = 0;
+
+function drainCoinDrops() {
+  const drops = game.coinDrops.splice(0);
+  if (activeTab !== 'mapa' || document.hidden) return;
+  const target = document.querySelector('.wallet .coin');
+  if (!target) return;
+  const rect = canvas.getBoundingClientRect();
+  const to = target.getBoundingClientRect();
+  if (!rect.width || !to.width) return;
+  for (const d of drops) {
+    if (flyingCoins >= MAX_FLYING_COINS) break;
+    const x0 = rect.left + ((d.x + 0.5) / game.map.cols) * rect.width;
+    const y0 = rect.top + ((d.y + 0.5) / game.map.rows) * rect.height;
+    const x1 = to.left + to.width / 2;
+    const y1 = to.top + to.height / 2;
+    const coin = document.createElement('img');
+    coin.src = ICONS.coinFly;
+    coin.className = 'coin-fly';
+    coin.style.left = `${x0}px`;
+    coin.style.top = `${y0}px`;
+    document.body.appendChild(coin);
+    flyingCoins++;
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    // sobe um pouco e faz uma curva até a carteira
+    const anim = coin.animate([
+      { transform: 'translate(-50%, -50%) scale(0.6)', opacity: 0.4 },
+      { transform: 'translate(-50%, -50%) translate(0px, -22px) scale(1.15)', opacity: 1, offset: 0.18 },
+      { transform: `translate(-50%, -50%) translate(${dx * 0.45}px, ${dy * 0.45 - 60}px) scale(1)`, offset: 0.55 },
+      { transform: `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(0.7)`, opacity: 0.9 },
+    ], { duration: 850 + Math.random() * 200, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' });
+    anim.onfinish = () => {
+      coin.remove();
+      flyingCoins--;
+      const wallet = document.querySelector('.wallet');
+      wallet.classList.remove('bump');
+      void wallet.offsetWidth; // reinicia a animação
+      wallet.classList.add('bump');
+    };
+  }
+}
+
+// ---------- Loja: animação de cartas ao comprar (0.9.6v) ----------
+// As cartas rolam da direita para a esquerda e param na carta do herói
+// comprado (com x10/x15, no mais raro). Depois aparecem todas as cartas.
+
+const SUMMON_CARDS = 44;      // cartas na faixa
+const SUMMON_WIN_INDEX = 38;  // onde fica a carta sorteada
+const SUMMON_SECONDS = 3.4;
+let summonAnim = null;
+
+// Carta: retrato, raridade acima do nome, nome em caixa alta, borda pastel.
+function heroCardTile(h, { extra = '', cls = '', delay = 0 } = {}) {
+  return `
+    <div class="hcard ${cls}" style="--pastel:${rarityPastel(h.rarity)};--rc:${rarityColor(h.rarity)};animation-delay:${delay}ms">
+      ${heroPortrait(h, 'hcard-img')}
+      <div class="hcard-rarity">${h.rarity}</div>
+      <div class="hcard-name">${heroBaseName(h).toUpperCase()}</div>
+      ${extra}
+    </div>`;
+}
+
+function playSummon(results) {
+  const sorted = [...results].sort((a, b) => Rarity.indexOf(b.hero.rarity) - Rarity.indexOf(a.hero.rarity));
+  const winner = sorted[0].hero;
+  const cards = [];
+  for (let i = 0; i < SUMMON_CARDS; i++) {
+    if (i === SUMMON_WIN_INDEX) cards.push(heroCardTile(winner));
+    else cards.push(heroCardTile({ name: randomHeroName(), rarity: rollRarity() }));
+  }
+  const track = $('summon-track');
+  track.innerHTML = cards.join('');
+  $('summon-title').textContent = results.length === 1 ? 'Comprando herói...' : `Comprando ${results.length} heróis...`;
+  $('summon-grid').innerHTML = '';
+  $('summon-note').textContent = '';
+  $('summon-skip').hidden = false;
+  $('summon-ok').hidden = true;
+  $('summon-modal').classList.add('open');
+
+  // Posição final: centro da carta sorteada no centro da janela (com uma
+  // pequena variação para não parar sempre no meio exato).
+  const win = track.children[SUMMON_WIN_INDEX];
+  const view = $('summon-window').clientWidth;
+  const center = win.offsetLeft + win.offsetWidth / 2;
+  const jitter = (Math.random() - 0.5) * win.offsetWidth * 0.5;
+  const end = view / 2 - center + jitter;
+  summonAnim = track.animate([
+    { transform: `translateX(${view}px)` },
+    { transform: `translateX(${end}px)` },
+  ], { duration: SUMMON_SECONDS * 1000, easing: 'cubic-bezier(0.1, 0.7, 0.15, 1)', fill: 'forwards' });
+  summonAnim.onfinish = () => finishSummon(results, sorted, win);
+}
+
+function finishSummon(results, sorted, win) {
+  summonAnim = null;
+  win.classList.add('win');
+  $('summon-title').textContent = results.length === 1 ? 'Herói comprado!' : `${results.length} heróis comprados!`;
+  const inDepot = results.filter((r) => r.place === HeroPlace.DEPOSITO).length;
+  const notes = [];
+  if (results.length - inDepot > 0) notes.push(`${results.length - inDepot} no Banco de Heróis`);
+  if (inDepot > 0) notes.push(`${inDepot} no Depósito de Heróis`);
+  $('summon-note').textContent = `${notes.join(' · ')}.`;
+  if (results.length > 1) {
+    $('summon-grid').innerHTML = sorted.map(({ hero: h }, i) =>
+      heroCardTile(h, { extra: `<div class="hcard-id">#${h.id}</div>`, cls: 'small reveal', delay: i * 60 })).join('');
+  }
+  $('summon-skip').hidden = true;
+  $('summon-ok').hidden = false;
+}
+
+$('summon-skip').addEventListener('click', () => { if (summonAnim) summonAnim.finish(); });
+$('summon-ok').addEventListener('click', () => $('summon-modal').classList.remove('open'));
+
 function drainEvents() {
   for (const ev of game.events.splice(0)) showToast(ev.text);
 }
@@ -1230,6 +1352,7 @@ function runOfflineProgress(seconds) {
     (p) => { $('offline-progress').style.width = `${Math.round(p * 100)}%`; },
     (r) => {
       offlineRunning = false;
+      game.coinDrops = []; // moedas do tempo fora não voam pela tela
       last = performance.now();
       saveGame(game);
       const coins = r.coins.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

@@ -74,6 +74,7 @@ class Game {
     this.bombs = [];
     this.explosions = [];
     this.popups = [];       // textos flutuando no mapa ("+0,50", "+1 Herói!")
+    this.coinDrops = [];    // baús quebrados com moedas: a interface faz a moeda voar até a carteira
     this.cagedHeroes = [];  // heróis das jaulas quebradas, esperando "Libertar"
     this.depot = [];        // heróis guardados no Depósito (até DEPOT_LIMIT)
     // Compra da Loja que passou do espaço livre: dados dos heróis sorteados,
@@ -484,6 +485,7 @@ class Game {
         this.wallet.add(coins);
         const text = `+${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
         this.popups.push({ x, y, text, color: '#ffd84a', timer: COIN_POPUP_SECONDS });
+        if (this.coinDrops.length < 40) this.coinDrops.push({ x, y });
       }
       if (def.category === Category.DESTRUTIVO) {
         this.trackMission(MissionCounter.BLOCOS);
