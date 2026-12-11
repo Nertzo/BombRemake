@@ -209,14 +209,14 @@ function renderPanels() {
   if (activeTab === 'herois') {
     const full = game.isHeroLimitReached;
     $('heroes-count').textContent = `Banco ${game.heroes.length}/${HERO_LIMIT} heróis · Trabalhando ${game.mapHeroes.length}/${MAP_ACTIVE_LIMIT}`
-      + ` · Depósito ${game.depot.length}/${DEPOT_LIMIT}`
-      + (full ? ' · Banco cheio: novos heróis vão para o Depósito' : '');
+      + ` · Depósito de Heróis ${game.depot.length}/${DEPOT_LIMIT}`
+      + (full ? ' · Banco cheio: novos heróis vão para o Depósito de Heróis' : '');
     $('caged-count').textContent = caged > 0
       ? `${caged} herói(s) preso(s) em jaula esperando para ser libertado(s)`
       : 'Nenhum herói preso em jaula';
     const noRoom = game.freeHeroSlots === 0;
     $('release-hero').disabled = caged === 0 || noRoom;
-    $('release-hero').textContent = caged > 0 && noRoom ? 'Depósito cheio' : caged > 1 ? `Libertar todos (${caged})` : 'Libertar';
+    $('release-hero').textContent = caged > 0 && noRoom ? 'Depósito de Heróis cheio' : caged > 1 ? `Libertar todos (${caged})` : 'Libertar';
     const active = game.mapHeroes;
     const resting = game.heroes.filter((h) => h.location !== HeroLocation.MAPA);
     const cards = (list) => list.map((h) => heroCard(h, { actions: heroTabActions(h) })).join('');
@@ -236,8 +236,8 @@ function renderPanels() {
 
   if (activeTab === 'loja') {
     const { shop, wallet, house } = game;
-    $('shop-note').textContent = `Banco de Heróis ${game.heroes.length}/${HERO_LIMIT} · Depósito ${game.depot.length}/${DEPOT_LIMIT}`
-      + ` · com o Banco cheio, os heróis comprados vão para o Depósito.`;
+    $('shop-note').textContent = `Banco de Heróis ${game.heroes.length}/${HERO_LIMIT} · Depósito de Heróis ${game.depot.length}/${DEPOT_LIMIT}`
+      + ` · com o Banco cheio, os heróis comprados vão para o Depósito de Heróis.`;
     const buy = $('shop-buy');
     const discount = shop.activeDiscount;
     const html = discount
@@ -441,7 +441,7 @@ $('release-hero').addEventListener('click', () => {
   else if (results.length) {
     showBuyResults(results, 0, results.length === 1 ? 'Herói libertado!' : `${results.length} heróis libertados!`);
     if (game.cagedHeroes.length) {
-      $('buy-result-note').textContent += ` ${game.cagedHeroes.length} continuam presos: o Depósito está cheio.`;
+      $('buy-result-note').textContent += ` ${game.cagedHeroes.length} continuam presos: o Depósito de Heróis está cheio.`;
     }
   }
   saveGame(game);
@@ -505,14 +505,14 @@ $('shop-chances').innerHTML = RARITY_CHANCES
   .map((r) => `<span><i style="background:${rarityColor(r.rarity)}"></i>${r.rarity} · ${r.chance.toLocaleString('pt-BR')}%</span>`)
   .join('');
 
-const PLACE_LABELS = { [HeroPlace.DEPOSITO]: 'Depósito', [HeroPlace.LIBERTAR]: 'Libertar' };
+const PLACE_LABELS = { [HeroPlace.DEPOSITO]: 'Depósito de Heróis', [HeroPlace.LIBERTAR]: 'Libertar' };
 
 function showBuyResults(results, discarded = 0, title = null) {
   $('buy-result-title').textContent = title || (results.length === 1 ? 'Herói comprado!' : `${results.length} heróis comprados!`);
   const inDepot = results.filter((r) => r.place === HeroPlace.DEPOSITO).length;
   const notes = [];
   if (results.length - inDepot > 0) notes.push(`${results.length - inDepot} foram para o mapa trabalhar`);
-  if (inDepot > 0) notes.push(`${inDepot} foram para o Depósito`);
+  if (inDepot > 0) notes.push(`${inDepot} foram para o Depósito de Heróis`);
   if (discarded > 0) notes.push(`${discarded} excluído(s)`);
   $('buy-result-note').textContent = notes.length ? `${notes.join(' · ')}.` : 'Nenhum herói foi guardado.';
   const sorted = [...results].sort((a, b) => Rarity.indexOf(b.hero.rarity) - Rarity.indexOf(a.hero.rarity));
@@ -557,7 +557,7 @@ $('message-ok').addEventListener('click', () => {
 function doShopPurchase() {
   const r = game.buyShopHeroes();
   if (r.error === 'depot_full') {
-    showMessage('Depósito cheio', 'Você atingiu o limite máximo no depósito.');
+    showMessage('Depósito de Heróis cheio', 'Você atingiu o limite máximo no Depósito de Heróis.');
   } else if (r.results) {
     showBuyResults(r.results);
   } else if (r.pending) {
@@ -571,7 +571,7 @@ function tryShopPurchase() {
   const free = game.freeHeroSlots;
   const qty = game.shop.quantity;
   if (free === 0) {
-    showMessage('Depósito cheio', 'Você atingiu o limite máximo no depósito.');
+    showMessage('Depósito de Heróis cheio', 'Você atingiu o limite máximo no Depósito de Heróis.');
     return;
   }
   // Ex.: x10 com 291+ no Depósito (aba Heróis cheia), x15 com 286+.
@@ -607,7 +607,7 @@ function renderOverflow() {
   const need = Math.max(0, list.length - free);
   const keep = list.length - overflowMarked.size;
   $('overflow-note').textContent = `Você comprou ${list.length} herói(s), mas só há ${free} vaga(s) livre(s). `
-    + `Marque pelo menos ${need} para excluir; os demais vão para o Banco de Heróis/Depósito.`;
+    + `Marque pelo menos ${need} para excluir; os demais vão para o Banco de Heróis/Depósito de Heróis.`;
   const ok = keep <= free;
   const status = $('overflow-status');
   status.textContent = ok
@@ -670,16 +670,16 @@ function renderDepot() {
   if (swapHero) {
     const free = HERO_LIMIT - game.heroes.length;
     $('depot-note').textContent = `Alocar ${swapHero.name}: escolha um espaço vazio ou um herói ativo para trocar `
-      + '(o herói ativo escolhido vai para o Depósito).';
+      + '(o herói ativo escolhido vai para o Depósito de Heróis).';
     const where = (h) => `<span class="badge">${h.location === HeroLocation.CASA ? 'Na casa' : h.location === HeroLocation.RESERVA ? 'Descanso' : 'No mapa'}</span>`;
     const emptySlot = free > 0 ? `
       <div class="depot-row empty-slot">
         <div class="depot-info"><b>Espaço vazio</b> <span class="badge">${free} de ${HERO_LIMIT} livre(s)</span>
-          <div class="stats">${swapHero.name} sai do Depósito e entra no Banco de Heróis${game.isMapFull ? ' (em Descanso: o mapa já tem 10 trabalhando)' : ' (vai trabalhar no mapa)'}.</div></div>
+          <div class="stats">${swapHero.name} sai do Depósito de Heróis e entra no Banco de Heróis${game.isMapFull ? ' (em Descanso: o mapa já tem 10 trabalhando)' : ' (vai trabalhar no mapa)'}.</div></div>
         <button class="primary" data-depot-act="allocate-empty" data-id="${swapHero.id}">Alocar aqui</button>
       </div>` : '';
     setHTML('depot-list', `
-      <div class="depot-row marked-swap">${heroInfoBlock(swapHero, ' <span class="badge">Depósito</span>')}
+      <div class="depot-row marked-swap">${heroInfoBlock(swapHero, ' <span class="badge">Depósito de Heróis</span>')}
         <button class="secondary" data-depot-act="swap-cancel" data-id="${swapHero.id}">Cancelar</button>
       </div>
       <div class="muted" style="margin:4px 0">Alocar em:</div>
@@ -692,7 +692,7 @@ function renderDepot() {
   }
 
   $('depot-note').textContent = `${game.depot.length}/${DEPOT_LIMIT} heróis guardados. `
-    + 'Heróis do Depósito ficam fora do jogo (não trabalham). Use "Alocar" para colocá-lo num espaço vazio ou trocar com um herói ativo; também podem ser usados na Fusão.';
+    + 'Heróis do Depósito de Heróis ficam fora do jogo (não trabalham). "Alocar" coloca o herói direto num espaço vazio do Banco de Heróis; com o Banco cheio, escolha um herói ativo para trocar. Também podem ser usados na Fusão.';
   const sorted = [...game.depot].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity) || a.id - b.id);
   setHTML('depot-list', sorted.length ? sorted.map((h) => {
     const confirming = pendingDeleteId === h.id;
@@ -701,7 +701,7 @@ function renderDepot() {
         <button class="primary" data-depot-act="swap" data-id="${h.id}">Alocar</button>
         <button class="danger" data-depot-act="delete" data-id="${h.id}">${confirming ? 'Confirmar exclusão' : 'Excluir'}</button>
       </div>`;
-  }).join('') : emptyBox('O Depósito está vazio.'));
+  }).join('') : emptyBox('O Depósito de Heróis está vazio.'));
 }
 
 $('open-depot').addEventListener('click', () => {
@@ -723,7 +723,7 @@ $('depot-list').addEventListener('click', (e) => {
   }
   if (act === 'allocate-empty') {
     const hero = game.depot.find((h) => h.id === swapDepotId);
-    if (hero && game.allocateFromDepot(hero)) showToast(`${hero.name} foi alocado num espaço vazio e já está no mapa.`);
+    if (hero && game.allocateFromDepot(hero)) showToast(`${hero.name} foi alocado num espaço vazio do Banco de Heróis.`);
     swapDepotId = null;
     saveGame(game);
     renderDepot();
@@ -735,7 +735,7 @@ $('depot-list').addEventListener('click', (e) => {
     const outgoing = game.heroes.find((h) => h.id === id);
     if (incoming && outgoing && game.swapWithDepot(incoming, outgoing)) {
       if (selectedId === outgoing.id) selectedId = null;
-      showToast(`${incoming.name} foi alocado no lugar de ${outgoing.name}, que foi para o Depósito.`);
+      showToast(`${incoming.name} foi alocado no lugar de ${outgoing.name}, que foi para o Depósito de Heróis.`);
     }
     swapDepotId = null;
     saveGame(game);
@@ -746,8 +746,16 @@ $('depot-list').addEventListener('click', (e) => {
   const hero = game.depot.find((h) => h.id === id);
   if (!hero) return;
   if (act === 'swap') {
-    swapDepotId = id;
     pendingDeleteId = null;
+    // Com vaga no Banco de Heróis: aloca direto no espaço vazio, sem segundo clique.
+    if (!game.isHeroLimitReached) {
+      if (game.allocateFromDepot(hero)) {
+        const where = hero.location === HeroLocation.MAPA ? 'e já está trabalhando no mapa' : 'e está em Descanso (o mapa já tem 10 trabalhando)';
+        showToast(`${hero.name} foi alocado num espaço vazio do Banco de Heróis ${where}.`);
+      }
+    } else {
+      swapDepotId = id; // Banco cheio: escolher um herói ativo para trocar
+    }
   } else if (pendingDeleteId !== id) {
     pendingDeleteId = id; // primeiro clique: pede confirmação
   } else {
@@ -798,7 +806,7 @@ function fillHeroSelect(id, selected, exclude) {
     .map((h) => `<option value="${h.id}" ${exclude.includes(h.id) ? 'disabled' : ''}>${heroOptionLabel(h)}</option>`).join('');
   const html = '<option value="">Escolha um herói</option>'
     + `<optgroup label="Banco de Heróis (${game.heroes.length})">${options(game.heroes)}</optgroup>`
-    + (game.depot.length ? `<optgroup label="Depósito (${game.depot.length})">${options(game.depot)}</optgroup>` : '');
+    + (game.depot.length ? `<optgroup label="Depósito de Heróis (${game.depot.length})">${options(game.depot)}</optgroup>` : '');
   const el = $(id);
   if (el.dataset.html !== html) {
     el.innerHTML = html;
@@ -809,7 +817,7 @@ function fillHeroSelect(id, selected, exclude) {
 
 function fusionSlotInfo(h) {
   if (!h) return '<div class="muted">Nenhum herói escolhido.</div>';
-  const where = h.location === HeroLocation.DEPOSITO ? ' · <span class="badge">Depósito</span>' : '';
+  const where = h.location === HeroLocation.DEPOSITO ? ' · <span class="badge">Depósito de Heróis</span>' : '';
   return `<div><b>${h.name}</b> · <span class="rarity">${h.rarity}</span> · Nv. ${h.level}${where}</div><div class="stats">${statsLine(h)}</div>`;
 }
 
@@ -940,7 +948,7 @@ function renderPicker() {
     </label>`).join('');
   $('fusion-picker-list').innerHTML =
     (team.length ? `<div class="picker-group">Banco de Heróis (${team.length})</div>${rows(team)}` : '')
-    + (depot.length ? `<div class="picker-group">Depósito (${depot.length})</div>${rows(depot)}` : '')
+    + (depot.length ? `<div class="picker-group">Depósito de Heróis (${depot.length})</div>${rows(depot)}` : '')
     || emptyBox('Nenhum outro herói para fundir.');
   updatePickerCount();
 }

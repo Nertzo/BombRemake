@@ -51,8 +51,8 @@ const MAP_REWARD_CHEST_CHANCES = Object.freeze([
 
 // Texto curto de onde um herói novo foi parar (para avisos).
 function placeNote(place) {
-  if (place === HeroPlace.DEPOSITO) return ' (guardado no Depósito)';
-  if (place === HeroPlace.LIBERTAR) return ' (Depósito cheio: esperando em "Libertar")';
+  if (place === HeroPlace.DEPOSITO) return ' (guardado no Depósito de Heróis)';
+  if (place === HeroPlace.LIBERTAR) return ' (Depósito de Heróis cheio: esperando em "Libertar")';
   return '';
 }
 
