@@ -178,6 +178,8 @@ function setHTML(id, html) {
 
 // ---------- Painéis ----------
 
+let lastRosterKey = '';
+
 function renderPanels() {
   $('wallet').textContent = game.wallet.format();
 
@@ -207,9 +209,18 @@ function renderPanels() {
   const missionsLeft = DAILY_MISSIONS.filter((m) => !game.missions.isCompleted(m)).length;
   $('missions-badge').textContent = missionsLeft > 0 ? missionsLeft : '';
   if ($('missions-modal').classList.contains('open')) renderMissions();
-  if ($('lab-modal').classList.contains('open')) renderFusion();
+  // Laboratório e Depósito de Heróis não são redesenhados sozinhos: com
+  // centenas de heróis isso pesava no celular e trocava os botões no meio do
+  // toque. Eles são desenhados ao abrir e a cada ação.
+  // Só redesenha se a lista de heróis mudou (ex.: o Depósito preencheu o Banco).
+  const rosterKey = `${game.heroes.length}/${game.depot.length}`;
+  if (rosterKey !== lastRosterKey) {
+    lastRosterKey = rosterKey;
+    if ($('lab-modal').classList.contains('open')) renderFusion();
+    if ($('depot-modal').classList.contains('open')) renderDepot();
+  }
   $('depot-badge').textContent = game.depot.length > 0 ? game.depot.length : '';
-  if ($('depot-modal').classList.contains('open')) renderDepot();
+  if (game.errorLog.length) renderErrorLog();
 
   if (activeTab === 'roleta' && typeof renderWheelPanel === 'function') renderWheelPanel();
 
@@ -395,6 +406,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  // Cada parte tem a sua proteção: um erro no desenho não para o jogo, e um
+  // erro no jogo não congela a tela nem os botões.
   try {
     if (!paused && !offlineRunning) {
       const speed = Number(speedSelect.value);
@@ -402,20 +415,60 @@ function frame(now) {
       const steps = Math.ceil(speed);
       for (let i = 0; i < steps; i++) game.update((dt * speed) / steps);
     }
+  } catch (err) {
+    logError('jogo', err);
+  }
+  try {
     if (!offlineRunning) {
       drainEvents();
       drainCoinDrops();
     }
+  } catch (err) {
+    logError('avisos', err);
+  }
+  try {
     // O alvo do herói selecionado (Tracking) só aparece para o Administrador.
     if (activeTab === 'mapa') drawGame(ctx, game, hover, selectedId, isAdmin());
-    panelTimer -= dt;
-    if (panelTimer <= 0) {
-      renderPanels();
-      panelTimer = PANEL_REFRESH_SECONDS;
-    }
   } catch (err) {
-    console.error('Erro no quadro do jogo:', err);
+    logError('desenho do mapa', err);
   }
+  panelTimer -= dt;
+  if (panelTimer <= 0) {
+    panelTimer = PANEL_REFRESH_SECONDS;
+    try {
+      renderPanels();
+    } catch (err) {
+      logError('telas', err);
+    }
+  }
+}
+
+// ---------- Registro de erros (0.9.7v) ----------
+// Erros capturados ficam guardados (os 10 últimos) e aparecem nas
+// Configurações, para o jogador poder mandar o texto se algo travar.
+const ERROR_STORAGE_KEY = 'bomber-idle-errors';
+let errorLog = [];
+try { errorLog = JSON.parse(localStorage.getItem(ERROR_STORAGE_KEY)) || []; } catch { errorLog = []; }
+const lastErrorAt = {};
+
+function logError(where, err) {
+  console.error(`Erro (${where}):`, err);
+  const message = String((err && err.stack) || err).slice(0, 600);
+  const key = where + message.slice(0, 80);
+  if (lastErrorAt[key] && Date.now() - lastErrorAt[key] < 10000) return; // não repete o mesmo erro a cada quadro
+  lastErrorAt[key] = Date.now();
+  errorLog.push({ time: Date.now(), where, message });
+  if (errorLog.length > 10) errorLog = errorLog.slice(-10);
+  try { localStorage.setItem(ERROR_STORAGE_KEY, JSON.stringify(errorLog)); } catch { /* sem espaço: só não guarda */ }
+}
+
+function renderErrorLog() {
+  // Erros da IA capturados dentro do jogo entram no mesmo registro.
+  for (const e of game.errorLog.splice(0)) logError(e.where, e.message);
+  const box = $('error-log');
+  box.hidden = errorLog.length === 0;
+  $('error-log-text').value = errorLog.map((e) =>
+    `[${new Date(e.time).toLocaleString('pt-BR')}] ${e.where} (versão ${$('game-version').textContent})\n${e.message}`).join('\n\n');
 }
 
 // ---------- Controles ----------
@@ -855,7 +908,9 @@ function fillHeroSelect(id, selected, exclude) {
     el.innerHTML = html;
     el.dataset.html = html;
   }
-  el.value = selected ? String(selected) : '';
+  // Só mexe no valor se mudou (no iPhone, mexer com a lista aberta a fecha).
+  const value = selected ? String(selected) : '';
+  if (el.value !== value) el.value = value;
 }
 
 function fusionSlotInfo(h) {
@@ -1264,7 +1319,21 @@ function setMode(mode) {
   try { localStorage.setItem(MODE_STORAGE_KEY, mode); } catch { /* sem armazenamento: só não lembra o modo */ }
 }
 
-$('open-settings').addEventListener('click', () => $('settings-modal').classList.add('open'));
+$('open-settings').addEventListener('click', () => {
+  renderErrorLog();
+  $('settings-modal').classList.add('open');
+});
+$('error-log-copy').addEventListener('click', () => {
+  const text = $('error-log-text');
+  text.select();
+  try { navigator.clipboard.writeText(text.value); } catch { document.execCommand('copy'); }
+  showToast('Erros copiados.');
+});
+$('error-log-clear').addEventListener('click', () => {
+  errorLog = [];
+  try { localStorage.removeItem(ERROR_STORAGE_KEY); } catch { /* nada */ }
+  renderErrorLog();
+});
 $('settings-close').addEventListener('click', () => $('settings-modal').classList.remove('open'));
 document.querySelector('.mode-options').addEventListener('click', (e) => {
   const opt = e.target.closest('.mode-option');

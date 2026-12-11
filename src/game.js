@@ -59,6 +59,9 @@ function placeNote(place) {
 }
 
 // Velocidade 1..30 -> células por segundo (provisório): 1 = 1,0 · 15 = 3,8 · 30 = 6,8
+// Vigia: segundos sem colocar bomba (com baús no mapa e Energia) até destravar.
+const HERO_STUCK_SECONDS = 45;
+
 function tilesPerSecond(velocidade) {
   return 0.8 + 0.2 * velocidade;
 }
@@ -75,6 +78,7 @@ class Game {
     this.explosions = [];
     this.popups = [];       // textos flutuando no mapa ("+0,50", "+1 Herói!")
     this.coinDrops = [];    // baús quebrados com moedas: a interface faz a moeda voar até a carteira
+    this.errorLog = [];     // erros capturados (a interface mostra nas Configurações)
     this.cagedHeroes = [];  // heróis das jaulas quebradas, esperando "Libertar"
     this.depot = [];        // heróis guardados no Depósito (até DEPOT_LIMIT)
     // Compra da Loja que passou do espaço livre: dados dos heróis sorteados,
@@ -114,6 +118,7 @@ class Game {
     this.bombs = [];
     this.explosions = [];
     this.popups = [];
+    for (const hero of this.depot) hero.activeBombs = 0;
     for (const hero of this.heroes) {
       hero.activeBombs = 0;
       if (hero.location === HeroLocation.MAPA) this.placeHeroRandomly(hero);
@@ -543,6 +548,43 @@ class Game {
     const pool = alone.length ? alone : free;
     const cell = pool[Math.floor(this.rng() * pool.length)];
     Object.assign(hero, { x: cell.x, y: cell.y, moveTo: null, progress: 0, path: [], plan: null });
+    hero.lastActivity = this.time;
+  }
+
+  // ---------- Vigia de herói travado (0.9.7v) ----------
+  // Um herói no mapa, com Energia, que fica HERO_STUCK_SECONDS sem colocar
+  // bomba enquanto ainda há baús ou jaulas é destravado: a IA dele
+  // recomeça do zero (alvo, rota, reservas) e a contagem de bombas é
+  // conferida com as bombas que estão de fato no mapa. Se travar de novo
+  // logo em seguida e estiver parado, ele também muda de lugar no mapa.
+  // Também é usado quando a IA de um herói dá erro.
+  recoverHero(hero, reason) {
+    const standing = !hero.moveTo && !hero.path.length; // parado de fato (não só indo e voltando)
+    releaseFocus(hero);
+    hero.activeBombs = this.bombs.filter((b) => b.owner === hero).length;
+    Object.assign(hero, { moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false, thinkCooldown: 0 });
+    if (hero.state === 'descansando' && hasEnergyForBomb(hero)) hero.state = 'trabalhando';
+    const again = hero.lastRecovery !== undefined && this.time - hero.lastRecovery < HERO_STUCK_SECONDS * 3;
+    if ((again && standing) || reason === 'erro') this.placeHeroRandomly(hero);
+    hero.lastRecovery = this.time;
+    hero.lastActivity = this.time;
+    this.recoveries = (this.recoveries || 0) + 1;
+  }
+
+  checkStuckHero(hero) {
+    if (hero.lastActivity === undefined) hero.lastActivity = this.time;
+    // A contagem de bombas do herói tem que bater com as bombas dele no mapa
+    // (se "achar" que tem bombas no chão que não existem, ele para de bombar).
+    if (hero.activeBombs > 0) {
+      let owned = 0;
+      for (const b of this.bombs) if (b.owner === hero) owned++;
+      if (owned !== hero.activeBombs) hero.activeBombs = owned;
+    }
+    if (this.resetTimer !== null || !hasEnergyForBomb(hero) || !this.hasPriorityLeft()) {
+      hero.lastActivity = this.time;
+      return;
+    }
+    if (this.time - hero.lastActivity > HERO_STUCK_SECONDS) this.recoverHero(hero, 'parado');
   }
 
   // ---------- Regras de passagem ----------
@@ -602,6 +644,7 @@ class Game {
       reserved: [],
     };
     hero.activeBombs++;
+    hero.lastActivity = this.time;
     this.bombs.push(bomb);
     this.reserveDamage(bomb);
 
@@ -739,7 +782,16 @@ class Game {
     for (const p of this.popups) p.timer -= dt;
     this.popups = this.popups.filter((p) => p.timer > 0);
     for (const hero of this.mapHeroes) {
-      this.updateHero(hero, dt);
+      // Um erro na IA de um herói não pode travar o jogo: ele é destravado
+      // e o erro fica guardado para a interface mostrar.
+      try {
+        this.updateHero(hero, dt);
+        this.checkStuckHero(hero);
+      } catch (err) {
+        this.errorLog.push({ time: Date.now(), where: `IA de ${hero.name}`, message: String((err && err.stack) || err) });
+        if (this.errorLog.length > 20) this.errorLog.shift();
+        this.recoverHero(hero, 'erro');
+      }
       // Bateria esgotada: sai do mapa e vai descansar sozinho (libera a vaga):
       // na Casa, se o jogador tiver uma (recarrega mais rápido); senão, no Descanso.
       if (hero.state === 'descansando' || !hasEnergyForBomb(hero)) this.restAutomatically(hero);

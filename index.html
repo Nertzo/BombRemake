@@ -149,6 +149,9 @@
     }
     .hero-portrait.big { width: 48px; height: 48px; }
     .hero-portrait.huge { width: 96px; height: 96px; display: block; margin: 0 auto 6px; }
+    .error-log { margin-top: 12px; text-align: left; }
+    .error-log textarea { width: 100%; box-sizing: border-box; font: 11px monospace; margin: 6px 0; background: #15161f; color: #e8e8e8; border: 1px solid #3a3d55; border-radius: 6px; }
+    .error-log-actions { display: flex; gap: 8px; }
     .stat-icon {
       width: 16px; height: 16px; vertical-align: -3px; margin-right: 2px;
       image-rendering: pixelated;
@@ -793,6 +796,16 @@
           <span>Gerar novo mapa, pausar, velocidade, adicionar heróis e moedas, e informações do mapa.</span>
         </button>
       </div>
+      <!-- Erros capturados: aparece só se houver algum -->
+      <div class="error-log" id="error-log" hidden>
+        <b>Erros recentes</b>
+        <div class="muted">Se o jogo travou, copie este texto e envie para o suporte.</div>
+        <textarea id="error-log-text" readonly rows="6"></textarea>
+        <div class="error-log-actions">
+          <button class="secondary" id="error-log-copy">Copiar</button>
+          <button class="secondary" id="error-log-clear">Limpar</button>
+        </div>
+      </div>
       <div class="modal-actions">
         <button class="secondary" id="settings-close">Fechar</button>
       </div>
@@ -930,7 +943,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.6c</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.7v</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1111,21 +1124,21 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.6c"></script>
-  <script src="src/map.js?v=0.9.6c"></script>
-  <script src="src/generator.js?v=0.9.6c"></script>
-  <script src="src/heroes.js?v=0.9.6c"></script>
-  <script src="src/wallet.js?v=0.9.6c"></script>
-  <script src="src/house.js?v=0.9.6c"></script>
-  <script src="src/shop.js?v=0.9.6c"></script>
-  <script src="src/wheel.js?v=0.9.6c"></script>
-  <script src="src/missions.js?v=0.9.6c"></script>
-  <script src="src/ai.js?v=0.9.6c"></script>
-  <script src="src/game.js?v=0.9.6c"></script>
-  <script src="src/sprites.js?v=0.9.6c"></script>
-  <script src="src/render.js?v=0.9.6c"></script>
-  <script src="src/save.js?v=0.9.6c"></script>
-  <script src="src/main.js?v=0.9.6c"></script>
-  <script src="src/wheel-ui.js?v=0.9.6c"></script>
+  <script src="src/objects.js?v=0.9.7"></script>
+  <script src="src/map.js?v=0.9.7"></script>
+  <script src="src/generator.js?v=0.9.7"></script>
+  <script src="src/heroes.js?v=0.9.7"></script>
+  <script src="src/wallet.js?v=0.9.7"></script>
+  <script src="src/house.js?v=0.9.7"></script>
+  <script src="src/shop.js?v=0.9.7"></script>
+  <script src="src/wheel.js?v=0.9.7"></script>
+  <script src="src/missions.js?v=0.9.7"></script>
+  <script src="src/ai.js?v=0.9.7"></script>
+  <script src="src/game.js?v=0.9.7"></script>
+  <script src="src/sprites.js?v=0.9.7"></script>
+  <script src="src/render.js?v=0.9.7"></script>
+  <script src="src/save.js?v=0.9.7"></script>
+  <script src="src/main.js?v=0.9.7"></script>
+  <script src="src/wheel-ui.js?v=0.9.7"></script>
 </body>
 </html>
