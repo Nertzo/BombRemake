@@ -241,6 +241,35 @@ class Game {
     return true;
   }
 
+  // Herói do Depósito com o maior Tier (raridade). Empate: o de mais
+  // atributos (Poder + Velocidade + Estamina); depois, o mais antigo.
+  bestDepotHero() {
+    const total = (h) => heroStat(h, 'poder') + heroStat(h, 'velocidade') + heroStat(h, 'estamina');
+    let best = null;
+    for (const h of this.depot) {
+      if (!best) { best = h; continue; }
+      const d = Rarity.indexOf(h.rarity) - Rarity.indexOf(best.rarity) || total(h) - total(best) || best.id - h.id;
+      if (d > 0) best = h;
+    }
+    return best;
+  }
+
+  // 0.9.3v: com vaga no Banco de Heróis, o Depósito preenche sozinho, sempre
+  // com o herói de maior Tier. Retorna os heróis alocados.
+  autoAllocateFromDepot() {
+    const moved = [];
+    while (!this.isHeroLimitReached && this.depot.length) {
+      const hero = this.bestDepotHero();
+      if (!this.allocateFromDepot(hero)) break;
+      moved.push(hero);
+    }
+    if (moved.length) {
+      const names = moved.map((h) => `${h.name} (${h.rarity})`).join(', ');
+      this.pushEvent(`Vaga no Banco de Heróis: ${names} ${moved.length > 1 ? 'saíram' : 'saiu'} do Depósito de Heróis.`);
+    }
+    return moved;
+  }
+
   // Alocar no lugar de um herói ativo (troca): o herói do Depósito assume o
   // lugar dele (no mapa, na mesma célula, ou na casa) e o herói ativo vai
   // para o Depósito, na mesma posição da lista.
@@ -696,6 +725,7 @@ class Game {
       this.regenEnergy(hero, dt);
       if (hero.autoRest && isBatteryFull(hero) && !this.isMapFull) this.sendToMap(hero);
     }
+    this.autoAllocateFromDepot();
 
     // Todos os baús e jaulas destruídos: mapa concluído. Gera um novo sozinho
     // (depois das últimas bombas explodirem).
