@@ -1,6 +1,6 @@
 // Salvamento do progresso no navegador (localStorage).
 //
-// Guarda: carteira, casa, loja, heróis (atributos, bônus de fusão, estamina,
+// Guarda: carteira, casa, loja, heróis (atributos, bônus de fusão, Energia da Bateria,
 // onde estão), Depósito, compra pendente da Loja, heróis presos em jaula,
 // missões diárias, mapas concluídos,
 // o mapa atual com a vida de cada objeto e o tempo.
@@ -22,7 +22,7 @@ function serializeHero(h) {
     stats: h.stats,
     fusionBonus: h.fusionBonus,
     abilities: [...h.abilities],
-    stamina: h.stamina,
+    energy: h.energy,
     location: h.location,
     state: h.state,
     x: h.x,
@@ -37,7 +37,10 @@ function restoreHero(d) {
     name: /^Herói #\d+$/.test(d.name || '') ? `${randomHeroName()} #${d.id}` : d.name,
     rarity: d.rarity, stats: d.stats, abilities: d.abilities, level: d.level || 1, fusionBonus: d.fusionBonus,
   });
-  Object.assign(h, { id: d.id, stamina: d.stamina, location: d.location, state: d.state, x: d.x, y: d.y });
+  // Saves antes da versão 0.7 guardavam a estamina atual (0 a Estamina): vira
+  // Energia na mesma proporção da Bateria (x50).
+  const energy = d.energy ?? (d.stamina ?? 0) * ENERGY_PER_STAMINA;
+  Object.assign(h, { id: d.id, energy: Math.min(energy, heroMaxEnergy(h)), location: d.location, state: d.state, x: d.x, y: d.y });
   return h;
 }
 
@@ -95,9 +98,11 @@ function restoreGame(data) {
   game.heroes = data.heroes.map((d) => {
     const h = restoreHero(d);
     // O local "descanso" não existe mais: esses heróis voltam para o mapa.
-    if (h.location !== HeroLocation.CASA) h.location = HeroLocation.MAPA;
+    if (h.location !== HeroLocation.CASA && h.location !== HeroLocation.RESERVA) h.location = HeroLocation.MAPA;
     return h;
   });
+  // Máximo de 10 heróis ativos no mapa (saves antigos tinham até 15): o resto vai para a Reserva.
+  for (const h of game.mapHeroes.slice(MAP_ACTIVE_LIMIT)) h.location = HeroLocation.RESERVA;
   game.depot = (data.depot || []).map((d) => Object.assign(restoreHero(d), { location: HeroLocation.DEPOSITO }));
   game.pendingPurchase = data.pendingPurchase || null;
   nextHeroId = data.nextHeroId;
@@ -139,7 +144,7 @@ function loadGame() {
 
 // ---------- Progresso offline ----------
 // Ao reabrir, o tempo em que o jogo ficou fechado é simulado de verdade
-// (heróis trabalham, recuperam estamina e concluem mapas).
+// (heróis trabalham, recarregam a Bateria e concluem mapas).
 
 const OFFLINE_MIN_SECONDS = 10;            // menos que isso não conta
 const OFFLINE_MAX_SECONDS = 24 * 60 * 60;  // limite de 24 horas

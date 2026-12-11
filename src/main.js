@@ -70,10 +70,13 @@ function statsLine(h) {
 
 function heroStatus(h) {
   if (h.location === HeroLocation.CASA) {
-    if (h.stamina >= heroMaxStamina(h)) return 'Na casa · estamina cheia';
-    return `Na casa · +${fmt(game.staminaPerMinute(h))}/min`;
+    if (h.energy >= heroMaxEnergy(h)) return 'Na casa · bateria cheia';
+    return `Na casa · +${fmt(game.energyPerMinute(h))} energia/min`;
   }
-  if (h.state === 'descansando') return 'Recuperando no mapa';
+  if (h.location === HeroLocation.RESERVA) {
+    return isBatteryFull(h) ? 'Reserva · bateria cheia' : `Reserva · +${fmt(game.energyPerMinute(h))} energia/min`;
+  }
+  if (h.state === 'descansando') return 'Recarregando a bateria até 100%';
   if (h.idle) return h.activeBombs > 0 ? 'Esperando explosão' : 'Sem alvos';
   if (h.waitingBomb) return 'Esperando bomba';
   return 'Trabalhando';
@@ -84,8 +87,8 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
   const buttons = actions || (action ? [action] : []);
   const s = h.stats;
   const abilities = h.abilities.size ? [...h.abilities].join(', ') : 'Nenhuma';
-  const maxStamina = heroMaxStamina(h);
-  const stamPct = (100 * h.stamina) / maxStamina;
+  const maxEnergy = heroMaxEnergy(h);
+  const energyPct = (100 * h.energy) / maxEnergy;
   const classes = ['hero', clickable ? 'clickable' : '', h.id === selectedId ? 'selected' : ''].join(' ');
   return `
     <div class="${classes}" data-id="${h.id}">
@@ -96,8 +99,8 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
         <span class="status">${heroStatus(h)}</span>
       </div>
       ${full ? `<div class="stats">${statsLine(h)}</div>` : ''}
-      <div class="bar"><div style="width:${stamPct}%"></div></div>
-      <div class="stats">Estamina ${fmt(h.stamina)}/${maxStamina} · Bombas disponíveis ${s.bombas - h.activeBombs}/${s.bombas}</div>
+      <div class="bar"><div style="width:${energyPct}%"></div></div>
+      <div class="stats">🔋 Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas disponíveis ${s.bombas - h.activeBombs}/${s.bombas}</div>
       ${full ? `<div class="stats">Habilidades: ${abilities}</div>` : ''}
       ${buttons.length ? `<div class="hero-actions">${buttons.map((a) =>
         `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>` : ''}
@@ -115,13 +118,16 @@ function upgradeAction(h) {
   };
 }
 
-// Botões da aba Heróis: Melhorar e Trabalhar (tira da casa e manda para o mapa).
-// No mapa o herói já recupera 0,5 de estamina por minuto sozinho.
+// Botões do Banco de Heróis: Melhorar e Ativar (vai para o mapa, máx. 10)
+// ou Reserva (sai do mapa e espera para substituir quem esgotar a Bateria).
 function heroTabActions(h) {
-  const onMap = h.location === HeroLocation.MAPA;
+  if (h.location === HeroLocation.MAPA) {
+    return [upgradeAction(h), { label: 'Reserva', act: 'to-reserve' }];
+  }
+  const full = game.isMapFull;
   return [
     upgradeAction(h),
-    { label: 'Trabalhar', act: 'to-map', disabled: onMap },
+    { label: full ? `Mapa cheio (${MAP_ACTIVE_LIMIT})` : 'Ativar no mapa', act: 'to-map', cls: 'primary', disabled: full },
   ];
 }
 
@@ -169,21 +175,30 @@ function renderPanels() {
 
   if (activeTab === 'herois') {
     const full = game.isHeroLimitReached;
-    $('heroes-count').textContent = `${game.heroes.length}/${HERO_LIMIT} heróis · Depósito ${game.depot.length}/${DEPOT_LIMIT}`
-      + (full ? ' · limite atingido: novos heróis vão para o Depósito' : '');
+    $('heroes-count').textContent = `Banco ${game.heroes.length}/${HERO_LIMIT} heróis · No mapa ${game.mapHeroes.length}/${MAP_ACTIVE_LIMIT}`
+      + ` · Depósito ${game.depot.length}/${DEPOT_LIMIT}`
+      + (full ? ' · Banco cheio: novos heróis vão para o Depósito' : '');
     $('caged-count').textContent = caged > 0
       ? `${caged} herói(s) preso(s) em jaula esperando para ser libertado(s)`
       : 'Nenhum herói preso em jaula';
     const noRoom = game.freeHeroSlots === 0;
     $('release-hero').disabled = caged === 0 || noRoom;
     $('release-hero').textContent = caged > 0 && noRoom ? 'Depósito cheio' : caged > 1 ? `Libertar todos (${caged})` : 'Libertar';
-    setHTML('all-heroes', game.heroes.map((h) => heroCard(h, { actions: heroTabActions(h) })).join('') || emptyBox('Nenhum herói.'));
+    const active = game.mapHeroes;
+    const bench = game.heroes.filter((h) => h.location !== HeroLocation.MAPA);
+    const cards = (list) => list.map((h) => heroCard(h, { actions: heroTabActions(h) })).join('');
+    setHTML('all-heroes', `
+      <div class="bank-group">Ativos no mapa (${active.length}/${MAP_ACTIVE_LIMIT})</div>
+      ${cards(active) || emptyBox('Nenhum herói ativo no mapa.')}
+      <div class="bank-group">Reserva (${bench.length})
+        <span class="muted">· quando um herói ativo esgota a Bateria, um da Reserva (ou da Casa) com a Bateria 100% cheia entra no lugar dele</span></div>
+      ${cards(bench) || emptyBox('Nenhum herói na Reserva.')}`);
   }
 
   if (activeTab === 'loja') {
     const { shop, wallet, house } = game;
-    $('shop-note').textContent = `Heróis ${game.heroes.length}/${HERO_LIMIT} · Depósito ${game.depot.length}/${DEPOT_LIMIT}`
-      + ` · com a aba Heróis cheia, os heróis comprados vão para o Depósito.`;
+    $('shop-note').textContent = `Banco de Heróis ${game.heroes.length}/${HERO_LIMIT} · Depósito ${game.depot.length}/${DEPOT_LIMIT}`
+      + ` · com o Banco cheio, os heróis comprados vão para o Depósito.`;
     const buy = $('shop-buy');
     buy.textContent = `${shop.price.toLocaleString('pt-BR')} Compra`;
     buy.disabled = wallet.coins < shop.price;
@@ -191,8 +206,8 @@ function renderPanels() {
 
     const owned = house.current;
     $('house-shop-note').textContent = owned
-      ? `Sua casa: ${owned.id} · restaura ${owned.staminaPerMinute} de estamina por minuto`
-      : 'Na casa, os heróis alocados descansam e recuperam estamina.';
+      ? `Sua casa: ${owned.id} · recarrega ${owned.energyPerMinute} de Energia por minuto`
+      : 'Na casa, os heróis alocados descansam e recarregam a Bateria.';
     if (selectedHouseTier <= house.tier) selectedHouseTier = Math.min(HOUSE_TIERS.length, house.tier + 1);
     const tierSelect = $('house-tier-select');
     if (Number(tierSelect.value) !== selectedHouseTier) tierSelect.value = String(selectedHouseTier);
@@ -209,7 +224,7 @@ function renderPanels() {
       houseBtn.textContent = `${def.price.toLocaleString('pt-BR')} Compra`;
       houseBtn.disabled = !house.canBuy(selectedHouseTier, wallet);
     }
-    setHTML('house-tier-list', HOUSE_TIERS.map((t) => `<span>${house.tier === t.tier ? '✔ ' : ''}<b>Tier ${t.tier}</b> · ${t.staminaPerMinute}/min · ${t.price.toLocaleString('pt-BR')}</span>`).join(''));
+    setHTML('house-tier-list', HOUSE_TIERS.map((t) => `<span>${house.tier === t.tier ? '✔ ' : ''}<b>Tier ${t.tier}</b> · ${t.energyPerMinute} energia/min · ${t.price.toLocaleString('pt-BR')}</span>`).join(''));
   }
 
   if (activeTab === 'casa') {
@@ -219,7 +234,7 @@ function renderPanels() {
     $('house-content').hidden = !house.owned;
     if (house.owned) {
       const c = house.current;
-      $('house-info').innerHTML = `<b>${c.id}</b> · Tier ${c.tier} · restaura <b>${c.staminaPerMinute}</b> de estamina por minuto`;
+      $('house-info').innerHTML = `<b>${c.id}</b> · Tier ${c.tier} · recarrega <b>${c.energyPerMinute}</b> de Energia por minuto`;
     }
 
     const inHouse = game.houseHeroes;
@@ -228,7 +243,9 @@ function renderPanels() {
     $('house-title').textContent = `Na casa (${inHouse.length})`;
     $('field-title').textContent = `Fora da casa (${onMap.length})`;
     setHTML('house-heroes', inHouse.length
-      ? inHouse.map((h) => heroCard(h, { action: { label: 'Enviar para o mapa', act: 'to-map' } })).join('')
+      ? inHouse.map((h) => heroCard(h, { action: game.isMapFull
+        ? { label: `Mapa cheio (${MAP_ACTIVE_LIMIT})`, act: 'to-map', disabled: true }
+        : { label: 'Enviar para o mapa', act: 'to-map' } })).join('')
       : emptyBox('Nenhum herói na casa.'));
     setHTML('field-heroes', onMap.length
       ? onMap.map((h) => heroCard(h, { action: { label: 'Enviar para a casa', act: 'to-house' } })).join('')
@@ -266,6 +283,7 @@ document.querySelector('main').addEventListener('pointerdown', (e) => {
     const hero = game.heroes.find((h) => h.id === Number(btn.dataset.id));
     if (hero && btn.dataset.act === 'to-house') game.sendToHouse(hero);
     if (hero && btn.dataset.act === 'to-map' && !btn.disabled) game.sendToMap(hero);
+    if (hero && btn.dataset.act === 'to-reserve') game.sendToReserve(hero);
     if (hero && btn.dataset.act === 'upgrade' && !btn.disabled) openUpgradeConfirm(hero);
     renderPanels();
     return;
@@ -333,6 +351,7 @@ function showHeroPopup(h, title, note = 'O herói já foi para o mapa trabalhar.
     <div class="released-stats">
       <span>Poder ${statText(h, 'poder')}</span><span>Velocidade ${statText(h, 'velocidade')}</span>
       <span>Estamina ${statText(h, 'estamina')}</span><span>Bombas ${s.bombas}</span>
+      <span>🔋 Bateria ${heroMaxEnergy(h)}</span>
       <span>Distância ${s.distancia}</span>
     </div>
     <div class="muted">Habilidades: ${abilities}</div>
@@ -506,7 +525,7 @@ function renderOverflow() {
   const need = Math.max(0, list.length - free);
   const keep = list.length - overflowMarked.size;
   $('overflow-note').textContent = `Você comprou ${list.length} herói(s), mas só há ${free} vaga(s) livre(s). `
-    + `Marque pelo menos ${need} para excluir; os demais vão para a aba Heróis/Depósito.`;
+    + `Marque pelo menos ${need} para excluir; os demais vão para o Banco de Heróis/Depósito.`;
   const ok = keep <= free;
   const status = $('overflow-status');
   status.textContent = ok
@@ -570,11 +589,11 @@ function renderDepot() {
     const free = HERO_LIMIT - game.heroes.length;
     $('depot-note').textContent = `Alocar ${swapHero.name}: escolha um espaço vazio ou um herói ativo para trocar `
       + '(o herói ativo escolhido vai para o Depósito).';
-    const where = (h) => `<span class="badge">${h.location === HeroLocation.CASA ? 'Na casa' : 'No mapa'}</span>`;
+    const where = (h) => `<span class="badge">${h.location === HeroLocation.CASA ? 'Na casa' : h.location === HeroLocation.RESERVA ? 'Reserva' : 'No mapa'}</span>`;
     const emptySlot = free > 0 ? `
       <div class="depot-row empty-slot">
         <div class="depot-info"><b>Espaço vazio</b> <span class="badge">${free} de ${HERO_LIMIT} livre(s)</span>
-          <div class="stats">${swapHero.name} sai do Depósito e vai trabalhar no mapa.</div></div>
+          <div class="stats">${swapHero.name} sai do Depósito e entra no Banco de Heróis${game.isMapFull ? ' (na Reserva: o mapa já tem 10 ativos)' : ' (vai trabalhar no mapa)'}.</div></div>
         <button class="primary" data-depot-act="allocate-empty" data-id="${swapHero.id}">Alocar aqui</button>
       </div>` : '';
     setHTML('depot-list', `
@@ -696,7 +715,7 @@ function fillHeroSelect(id, selected, exclude) {
   const options = (list) => list
     .map((h) => `<option value="${h.id}" ${exclude.includes(h.id) ? 'disabled' : ''}>${heroOptionLabel(h)}</option>`).join('');
   const html = '<option value="">Escolha um herói</option>'
-    + `<optgroup label="Heróis (${game.heroes.length})">${options(game.heroes)}</optgroup>`
+    + `<optgroup label="Banco de Heróis (${game.heroes.length})">${options(game.heroes)}</optgroup>`
     + (game.depot.length ? `<optgroup label="Depósito (${game.depot.length})">${options(game.depot)}</optgroup>` : '');
   const el = $(id);
   if (el.dataset.html !== html) {
@@ -838,7 +857,7 @@ function renderPicker() {
       ${heroInfoBlock(h)}
     </label>`).join('');
   $('fusion-picker-list').innerHTML =
-    (team.length ? `<div class="picker-group">Heróis (${team.length})</div>${rows(team)}` : '')
+    (team.length ? `<div class="picker-group">Banco de Heróis (${team.length})</div>${rows(team)}` : '')
     + (depot.length ? `<div class="picker-group">Depósito (${depot.length})</div>${rows(depot)}` : '')
     || emptyBox('Nenhum outro herói para fundir.');
   updatePickerCount();

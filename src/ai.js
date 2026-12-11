@@ -20,7 +20,7 @@
 // amontoam no mesmo baú, um travando a bomba do outro. O herói fica com o
 // alvo até destruí-lo (ou até o alvo já ter dano suficiente reservado por
 // bombas), só recalculando a rota até ele. A reserva cai se o herói sair do
-// mapa, ficar sem estamina (descansando) ou trocar de alvo.
+// mapa, ficar sem Energia (descansando) ou trocar de alvo.
 // Se não sobrar nenhum alvo livre, o herói ajuda num alvo já reservado.
 
 const IDLE_RETHINK_SECONDS = 1;

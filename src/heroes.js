@@ -49,7 +49,8 @@ const HERO_UPGRADE_POWER = 1;
 const ATTRIBUTES = Object.freeze({
   poder:      { label: 'Poder',      min: 1, max: 30 + (HERO_MAX_LEVEL - 1) * HERO_UPGRADE_POWER }, // dano da bomba
   velocidade: { label: 'Velocidade', min: 1, max: 30 }, // velocidade de locomoção
-  estamina:   { label: 'Estamina',   min: 1, max: 30 }, // cada bomba gasta 0,2 (STAMINA_PER_BOMB)
+  // Estamina define o tamanho da Bateria: 1 de Estamina = 50 de Energia.
+  estamina:   { label: 'Estamina',   min: 1, max: 30 },
   bombas:     { label: 'Bombas',     min: 1, max: 10 }, // bombas no mapa ao mesmo tempo
   // Distância: quantas células a explosão vai a partir do centro da bomba,
   // em cada direção (1 = só as células adjacentes, 10 = até 10 células).
@@ -118,8 +119,8 @@ const Ability = Object.freeze({
 const ABILITY_VALUES = Object.freeze({
   danoBauBonus: 0.05,             // +5% de dano em baús
   danoJaulaBonus: 0.10,           // +10% de dano em jaulas
-  guardarEnergiaChance: 0.20,     // 20% de chance de não gastar estamina
-  restauracaoPorMinuto: 0.5,      // +0,5 de estamina por minuto
+  guardarEnergiaDesconto: 0.20,   // bombas custam 20% menos Energia
+  restauracaoPorMinuto: 0.5,      // +0,5 de Energia por minuto
 });
 
 function clampAttribute(key, value) {
@@ -145,8 +146,19 @@ function heroStat(hero, key) {
   return hero.stats[key] + ((hero.fusionBonus && hero.fusionBonus[key]) || 0);
 }
 
-function heroMaxStamina(hero) {
-  return heroStat(hero, 'estamina');
+// Bateria: Energia que o herói gasta para colocar bombas.
+// 1 ponto de Estamina (base + bônus de fusão) = 50 pontos de Energia.
+const ENERGY_PER_STAMINA = 50;
+const ENERGY_PER_BOMB = 1;
+
+function heroMaxEnergy(hero) {
+  return heroStat(hero, 'estamina') * ENERGY_PER_STAMINA;
+}
+
+// Energia gasta por bomba (Guardar Energia: 20% a menos).
+function heroBombCost(hero) {
+  const discount = hero.abilities.has(Ability.GUARDAR_ENERGIA) ? ABILITY_VALUES.guardarEnergiaDesconto : 0;
+  return ENERGY_PER_BOMB * (1 - discount);
 }
 
 // Nomes que um herói pode receber, todos com a mesma chance. Só visual:
@@ -179,7 +191,8 @@ function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], l
     stats: s,
     fusionBonus: { ...emptyFusionBonus(), ...(fusionBonus || {}) },
     abilities: new Set(abilities),
-    stamina: s.estamina + ((fusionBonus && fusionBonus.estamina) || 0),
+    // Bateria começa cheia
+    energy: (s.estamina + ((fusionBonus && fusionBonus.estamina) || 0)) * ENERGY_PER_STAMINA,
     // Visão através das paredes: o herói sempre sabe onde estão todos os
     // baús e jaulas do mapa (a IA usa isso para escolher o alvo).
     seeThroughWalls: true,
