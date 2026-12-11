@@ -81,6 +81,7 @@ function serializeGame(game) {
       stages: game.missions.stages,
     },
     upgradePerks: game.upgradePerks,
+    upgradeQuantity: game.upgradeQuantity,
     cagedHeroes: game.cagedHeroes,
     heroes: game.heroes.map(serializeHero),
     depot: game.depot.map(serializeHero),
@@ -116,6 +117,7 @@ function restoreGame(data) {
   }
   game.missions.refresh();
   game.upgradePerks = Math.max(0, Math.floor(data.upgradePerks || 0));
+  if (UPGRADE_QUANTITIES.includes(data.upgradeQuantity)) game.upgradeQuantity = data.upgradeQuantity;
   game.cagedHeroes = data.cagedHeroes || [];
 
   // Mapa: mesmo layout e mesma vida dos objetos de quando foi salvo

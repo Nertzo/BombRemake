@@ -138,14 +138,47 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
     </div>`;
 }
 
-// Botão "Melhorar" dos cartões da aba Heróis
+// Botões "Melhorar" e quantidade (0.9.9c). Um clique já melhora, sem
+// confirmação. Com Perk grátis que cobre tudo: "Melhora Gratuita".
+const qtyLabel = (q) => (q === 'max' ? 'Máximo' : `${q}x`);
+
+// Quantos upgrades o clique vai fazer neste herói e quanto custa.
+function upgradePlan(h) {
+  const q = game.upgradeQuantity;
+  const room = game.upgradeRoom(h);
+  const count = q === 'max' ? game.maxUpgrades(h) : Math.min(q, room);
+  const free = Math.min(count, game.upgradePerks);
+  const coins = (count - free) * HERO_UPGRADE_COST;
+  const affordable = q === 'max' ? count > 0 : count > 0 && game.wallet.coins + 1e-9 >= coins;
+  return { count, free, coins, affordable, atLimit: room <= 0 };
+}
+
 function upgradeAction(h) {
-  return {
-    label: game.upgradePerks > 0 ? `Melhorar · Perk (${game.upgradePerks})` : `Melhorar · ${HERO_UPGRADE_COST} moedas`,
-    act: 'upgrade',
-    cls: 'primary',
-    disabled: !game.canUpgradeHero(h),
-  };
+  const p = upgradePlan(h);
+  let label;
+  if (p.atLimit) label = 'Limite de Status';
+  else if (p.count > 0 && p.free === p.count) label = p.count > 1 ? `Melhora Gratuita (${p.count}x)` : 'Melhora Gratuita';
+  else if (p.free > 0) label = `Melhorar ${p.count}x · ${p.free} grátis + ${p.coins.toLocaleString('pt-BR')} moedas`;
+  else if (game.upgradeQuantity === 'max') label = p.count > 0 ? `Melhorar ${p.count.toLocaleString('pt-BR')}x · ${p.coins.toLocaleString('pt-BR')} moedas` : 'Melhorar · sem moedas';
+  else label = `Melhorar ${p.count > 1 ? `${p.count}x ` : ''}· ${p.coins.toLocaleString('pt-BR')} moedas`;
+  // No limite o botão fica clicável para mostrar a mensagem de erro.
+  return { label, act: 'upgrade', cls: 'primary', disabled: !p.atLimit && !p.affordable };
+}
+
+function upgradeQtyAction() {
+  return { label: qtyLabel(game.upgradeQuantity), act: 'upgrade-qty', cls: 'secondary qty' };
+}
+
+function doUpgrade(hero) {
+  if (isHeroAtStatLimit(hero)) { showStatLimit(); return; }
+  const p = upgradePlan(hero);
+  if (!p.affordable) return;
+  const r = game.upgradeHeroMany(hero, p.count);
+  if (!r.done) return;
+  const gains = HERO_UPGRADE_STATS.filter((k) => r.gains[k]).map((k) => `${ATTRIBUTES[k].label} +${r.gains[k]}`).join(', ');
+  const paid = [r.perksUsed ? `${r.perksUsed} Perk(s)` : '', r.coinsSpent ? `${r.coinsSpent.toLocaleString('pt-BR')} moedas` : ''].filter(Boolean).join(' + ');
+  showToast(`⬆ ${hero.name}: ${r.done > 1 ? `${r.done} upgrades, ` : ''}Nv. ${hero.level - r.done} → ${hero.level} · ${gains} · ${paid}${isHeroAtStatLimit(hero) ? ' · chegou ao limite de Status' : ''}`);
+  saveGame(game);
 }
 
 // Botões do Banco de Heróis: Melhorar, Trabalho (vai para o mapa, máx. 10)
@@ -160,6 +193,7 @@ function heroTabActions(h) {
   else if (!working && !hasEnergyForBomb(h)) workLabel = 'Trabalho · sem energia';
   return [
     upgradeAction(h),
+    upgradeQtyAction(),
     { label: workLabel, act: 'to-map', cls: working ? 'toggle on' : 'toggle', disabled: !working && !game.canSendToMap(h) },
     { label: h.location === HeroLocation.CASA ? 'Na casa' : 'Descanso', act: 'to-reserve',
       cls: working ? 'toggle' : 'toggle on', disabled: h.location === HeroLocation.CASA },
@@ -439,7 +473,12 @@ function handlePanelPress(target) {
     if (hero && btn.dataset.act === 'to-house') game.sendToHouse(hero);
     if (hero && btn.dataset.act === 'to-map' && !btn.disabled) game.sendToMap(hero);
     if (hero && btn.dataset.act === 'to-reserve' && !btn.disabled) game.sendToReserve(hero);
-    if (hero && btn.dataset.act === 'upgrade' && !btn.disabled) openUpgradeConfirm(hero);
+    if (hero && btn.dataset.act === 'upgrade' && !btn.disabled) doUpgrade(hero);
+    if (btn.dataset.act === 'upgrade-qty') {
+      const i = UPGRADE_QUANTITIES.indexOf(game.upgradeQuantity);
+      game.upgradeQuantity = UPGRADE_QUANTITIES[(i + 1) % UPGRADE_QUANTITIES.length];
+      saveGame(game);
+    }
     renderPanels();
     return;
   }
@@ -1354,7 +1393,7 @@ function renderMissions() {
         <div class="muted">${m.desc}</div>
         <div class="bar"><div style="width:${Math.min(100, (100 * count) / goal)}%"></div></div>
         <div class="mission-steps">${steps}</div>
-        <div class="muted">Por etapa: <b>${missionRewardText(m.stageReward)}</b> · Conclusão: <b>${missionRewardText(m.finalReward)}</b></div>
+        <div class="muted">${done ? 'Todas as etapas concluídas' : `Próxima etapa: <b>${missionRewardText(stageRewardAt(m, stage + 1))}</b>`} · Conclusão: <b>${missionRewardText(m.finalReward)}</b></div>
       </div>`;
   }).join(''));
 }

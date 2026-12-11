@@ -13,39 +13,49 @@ const MissionCounter = Object.freeze({
   MAPAS: 'mapas',   // mapas concluídos nesta semana
 });
 
+// 0.9.9b: metas ajustadas para um time médio (15 Épicos/Lendários com o
+// Apartamento) concluir tudo em 7 dias com folga (a conclusão fica em ~60% do
+// que esse time faz numa semana fraca). As moedas por etapa dobram a cada
+// etapa (stageRewards: uma recompensa por etapa).
 // reward: { coins } | { hero: 'aleatorio' | raridade } | { spins }
+const doubling = (first, n) => Array.from({ length: n }, (_, i) => ({ coins: first * 2 ** i }));
 const WEEKLY_MISSIONS = Object.freeze([
   {
     id: 'blocos', label: 'Destruição de Bloco', desc: 'Destrua blocos (Objeto_Destrutivo)',
     counter: MissionCounter.BLOCOS,
-    goals: [50, 500, 5000, 50000, 500000, 5000000, 50000000],
-    stageReward: { coins: 15 }, finalReward: { coins: 150 },
+    goals: [50, 250, 1000, 5000, 15000, 40000, 100000],
+    stageRewards: doubling(15, 7), finalReward: { coins: 2000 },
   },
   {
     id: 'baus', label: 'Destruição de Baú', desc: 'Destrua baús',
     counter: MissionCounter.BAUS,
-    goals: [25, 250, 2500, 25000, 250000, 2500000, 25000000, 50000000],
-    stageReward: { coins: 10 }, finalReward: { coins: 100 },
+    goals: [25, 100, 400, 1000, 2500, 6000, 12000, 25000],
+    stageRewards: doubling(10, 8), finalReward: { coins: 2500 },
   },
   {
     id: 'jaulas', label: 'Destruição de Jaula', desc: 'Destrua jaulas',
     counter: MissionCounter.JAULAS,
-    goals: [25, 250, 2500, 25000, 250000, 2500000, 25000000],
+    goals: [5, 15, 30, 60, 125, 250, 500],
     stageReward: { hero: 'aleatorio' }, finalReward: { hero: 'Lendário' },
   },
   {
     id: 'moedas', label: 'Money! Money! Money!', desc: 'Ganhe moedas quebrando baús no mapa (conta só o que foi ganho nesta semana)',
     counter: MissionCounter.MOEDAS,
-    goals: [500, 5000, 20000, 50000, 100000, 500000, 1000000, 5000000, 50000000, 100000000],
+    goals: [500, 1000, 2500, 5000, 10000, 20000, 50000, 100000, 200000, 300000],
     stageReward: { hero: 'aleatorio' }, finalReward: { hero: 'Mega' },
   },
   {
     id: 'mapas', label: 'SpeedRun de Mapa', desc: 'Conclua mapas',
     counter: MissionCounter.MAPAS,
-    goals: [10, 50, 100, 250, 500, 1000, 10000],
+    goals: [5, 10, 25, 50, 100, 200, 400],
     stageReward: { spins: 5 }, finalReward: { spins: 20 },
   },
 ]);
+
+// Recompensa da etapa (1..N) da missão.
+function stageRewardAt(m, stage) {
+  return m.stageRewards ? m.stageRewards[stage - 1] : m.stageReward;
+}
 
 function missionRewardText(reward) {
   if (reward.coins) return `${reward.coins.toLocaleString('pt-BR')} moedas`;
