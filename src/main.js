@@ -32,7 +32,8 @@ const fmt = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 // O layout se adapta sozinho: body.mobile em telas estreitas (celular, ou
 // tablet em pé) e body.desktop no resto. Muda na hora se a tela girar ou a
 // janela for redimensionada. O CSS de cada versão fica no index.html.
-const MOBILE_QUERY = window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1024px) and (orientation: portrait)');
+// Celular deitado (tela baixa com toque) também usa a versão Mobile.
+const MOBILE_QUERY = window.matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1024px) and (orientation: portrait), (pointer: coarse) and (max-height: 500px)');
 function applyLayout() {
   const mobile = MOBILE_QUERY.matches;
   document.body.classList.toggle('mobile', mobile);
@@ -1358,6 +1359,10 @@ function showToast(text) {
   el.className = 'toast';
   el.textContent = text;
   $('toasts').appendChild(el);
+  // No celular, no máximo 3 avisos ao mesmo tempo (os mais antigos saem).
+  const max = document.body.classList.contains('mobile') ? 3 : 6;
+  const all = $('toasts').children;
+  while (all.length > max) all[0].remove();
   setTimeout(() => el.remove(), TOAST_SECONDS * 1000);
 }
 
