@@ -469,7 +469,13 @@
       font-size: 12px;
     }
     .fusion-slot h4 { margin: 0; font-size: 13px; }
-    .fusion-slot select { width: 100%; padding: 6px; }
+    .fusion-slot select, .fusion-slot > button { width: 100%; padding: 6px; }
+    #fusion-picker-modal { z-index: 22; } /* por cima do Laboratório */
+    .picker-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .picker-tools button { padding: 4px 10px; font-size: 12px; }
+    .picker-group { margin: 6px 0 2px; font-size: 12px; font-weight: 700; opacity: 0.7; text-align: left; }
+    .depot-row.picked { outline: 2px solid #ff5252; }
+    .fusion-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
     .fusion-slot.right { border: 2px solid #ff5252; }
     .fusion-slot.left { border: 2px solid #4cd964; }
     .fusion-arrow { align-self: center; font-size: 24px; opacity: 0.7; }
@@ -840,8 +846,8 @@
         <button class="secondary active" id="lab-fusion-tab">Fusão</button>
       </div>
       <div id="lab-fusion">
-        <p>O herói da <b>direita</b> será destruído. O herói da <b>esquerda</b> recebe o Poder, a Velocidade e a Estamina dele como bônus.</p>
-        <p class="muted">Herói da direita Comum, Raro ou Super Raro: funde direto, sem confirmação. Épico ou acima: pede confirmação.</p>
+        <p>Os heróis da <b>direita</b> serão destruídos. O herói da <b>esquerda</b> recebe o Poder, a Velocidade e a Estamina deles como bônus.</p>
+        <p class="muted">Na direita você pode escolher vários heróis de uma vez. Se forem todos Comum, Raro ou Super Raro, funde direto, sem confirmação; com algum Épico ou acima, pede confirmação.</p>
         <div class="fusion">
           <div class="fusion-slot left">
             <h4>Esquerda · recebe</h4>
@@ -850,8 +856,8 @@
           </div>
           <div class="fusion-arrow">⟵</div>
           <div class="fusion-slot right">
-            <h4>Direita · será destruído</h4>
-            <select id="fusion-right"></select>
+            <h4>Direita · será(ão) destruído(s)</h4>
+            <button class="secondary" id="fusion-right-pick">Escolher heróis</button>
             <div id="fusion-right-info"></div>
           </div>
         </div>
@@ -861,6 +867,27 @@
       <div class="modal-actions">
         <button class="secondary" id="lab-close">Fechar</button>
         <button class="primary" id="fusion-confirm">Fundir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fusão: escolha dos heróis da direita (vários de uma vez) -->
+  <div class="modal-backdrop" id="fusion-picker-modal">
+    <div class="modal depot-modal">
+      <h3>Escolher heróis para fundir</h3>
+      <p id="fusion-picker-note"></p>
+      <div class="overflow-status ok" id="fusion-picker-count"></div>
+      <div class="picker-tools">
+        <span class="muted">Marcar todos:</span>
+        <button class="secondary" data-pick-rarity="Comum">Comuns</button>
+        <button class="secondary" data-pick-rarity="Raro">Raros</button>
+        <button class="secondary" data-pick-rarity="Super Raro">Super Raros</button>
+        <button class="secondary" id="fusion-picker-clear">Limpar</button>
+      </div>
+      <div class="depot-list" id="fusion-picker-list"></div>
+      <div class="modal-actions">
+        <button class="secondary" id="fusion-picker-cancel">Cancelar</button>
+        <button class="primary" id="fusion-picker-ok">OK</button>
       </div>
     </div>
   </div>
@@ -899,21 +926,21 @@
 
   <!-- ?v=...: versão dos arquivos. Troque a cada atualização para o navegador
        (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=2026-12-11-3"></script>
-  <script src="src/map.js?v=2026-12-11-3"></script>
-  <script src="src/generator.js?v=2026-12-11-3"></script>
-  <script src="src/heroes.js?v=2026-12-11-3"></script>
-  <script src="src/wallet.js?v=2026-12-11-3"></script>
-  <script src="src/house.js?v=2026-12-11-3"></script>
-  <script src="src/shop.js?v=2026-12-11-3"></script>
-  <script src="src/wheel.js?v=2026-12-11-3"></script>
-  <script src="src/missions.js?v=2026-12-11-3"></script>
-  <script src="src/ai.js?v=2026-12-11-3"></script>
-  <script src="src/game.js?v=2026-12-11-3"></script>
-  <script src="src/render.js?v=2026-12-11-3"></script>
-  <script src="src/save.js?v=2026-12-11-3"></script>
-  <script src="src/main.js?v=2026-12-11-3"></script>
-  <script src="src/wheel-ui.js?v=2026-12-11-3"></script>
-  <script src="src/updates.js?v=2026-12-11-3"></script>
+  <script src="src/objects.js?v=2026-12-11-4"></script>
+  <script src="src/map.js?v=2026-12-11-4"></script>
+  <script src="src/generator.js?v=2026-12-11-4"></script>
+  <script src="src/heroes.js?v=2026-12-11-4"></script>
+  <script src="src/wallet.js?v=2026-12-11-4"></script>
+  <script src="src/house.js?v=2026-12-11-4"></script>
+  <script src="src/shop.js?v=2026-12-11-4"></script>
+  <script src="src/wheel.js?v=2026-12-11-4"></script>
+  <script src="src/missions.js?v=2026-12-11-4"></script>
+  <script src="src/ai.js?v=2026-12-11-4"></script>
+  <script src="src/game.js?v=2026-12-11-4"></script>
+  <script src="src/render.js?v=2026-12-11-4"></script>
+  <script src="src/save.js?v=2026-12-11-4"></script>
+  <script src="src/main.js?v=2026-12-11-4"></script>
+  <script src="src/wheel-ui.js?v=2026-12-11-4"></script>
+  <script src="src/updates.js?v=2026-12-11-4"></script>
 </body>
 </html>

@@ -652,18 +652,19 @@ $('depot-list').addEventListener('click', (e) => {
 $('buy-result-ok').addEventListener('click', () => $('buy-result-modal').classList.remove('open'));
 
 // ---------- Laboratório · Fusão (aba Heróis) ----------
+// Esquerda: 1 herói, que recebe os atributos. Direita: 1 ou mais heróis,
+// escolhidos numa lista com caixas de marcação; todos são destruídos.
 
 let fusionLeftId = null;
-let fusionRightId = null;
+let fusionRightIds = [];   // heróis da direita (serão destruídos)
 let fusionConfirming = false;
 let lastFusionText = '';
 
-// Fundir um herói destas raridades (o da direita, que é destruído) não pede
-// confirmação: é rápido fundir vários seguidos.
+// Fundir (destruir) heróis destas raridades não pede confirmação.
 const FUSION_NO_CONFIRM_RARITIES = Object.freeze(['Comum', 'Raro', 'Super Raro']);
 
-function fusionNeedsConfirm(right) {
-  return !FUSION_NO_CONFIRM_RARITIES.includes(right.rarity);
+function fusionNeedsConfirm(rights) {
+  return rights.some((r) => !FUSION_NO_CONFIRM_RARITIES.includes(r.rarity));
 }
 
 function heroOptionLabel(h) {
@@ -679,9 +680,13 @@ function findOwnedHero(id) {
   return fusionCandidates().find((h) => h.id === id) || null;
 }
 
+function fusionRights() {
+  return fusionRightIds.map(findOwnedHero).filter(Boolean);
+}
+
 function fillHeroSelect(id, selected, exclude) {
   const options = (list) => list
-    .map((h) => `<option value="${h.id}" ${h.id === exclude ? 'disabled' : ''}>${heroOptionLabel(h)}</option>`).join('');
+    .map((h) => `<option value="${h.id}" ${exclude.includes(h.id) ? 'disabled' : ''}>${heroOptionLabel(h)}</option>`).join('');
   const html = '<option value="">Escolha um herói</option>'
     + `<optgroup label="Heróis (${game.heroes.length})">${options(game.heroes)}</optgroup>`
     + (game.depot.length ? `<optgroup label="Depósito (${game.depot.length})">${options(game.depot)}</optgroup>` : '');
@@ -696,35 +701,62 @@ function fillHeroSelect(id, selected, exclude) {
 function fusionSlotInfo(h) {
   if (!h) return '<div class="muted">Nenhum herói escolhido.</div>';
   const where = h.location === HeroLocation.DEPOSITO ? ' · <span class="badge">Depósito</span>' : '';
-  return `<div><span class="rarity">${h.rarity}</span> · Nv. ${h.level}${where}</div><div class="stats">${statsLine(h)}</div>`;
+  return `<div><b>${h.name}</b> · <span class="rarity">${h.rarity}</span> · Nv. ${h.level}${where}</div><div class="stats">${statsLine(h)}</div>`;
+}
+
+// Resumo da direita: 1 herói mostra os detalhes; vários mostram as raridades e os nomes.
+function fusionRightInfo(rights) {
+  if (rights.length <= 1) return fusionSlotInfo(rights[0]);
+  const byRarity = {};
+  for (const r of rights) byRarity[r.rarity] = (byRarity[r.rarity] || 0) + 1;
+  const counts = Rarity.filter((r) => byRarity[r]).map((r) => `${byRarity[r]} ${r}`).join(' · ');
+  const MAX_CHIPS = 12;
+  const chips = rights.slice(0, MAX_CHIPS)
+    .map((r) => `<span class="rarity-pill" style="background:${rarityColor(r.rarity)}">${r.name}</span>`).join('');
+  const more = rights.length > MAX_CHIPS ? `<span class="muted">e mais ${rights.length - MAX_CHIPS}</span>` : '';
+  return `<div><b>${rights.length} heróis</b> · ${counts}</div><div class="fusion-chips">${chips}${more}</div>`;
+}
+
+function sumGains(rights) {
+  const total = { poder: 0, velocidade: 0, estamina: 0 };
+  for (const r of rights) for (const k of FUSION_STATS) total[k] += heroStat(r, k);
+  return total;
 }
 
 function renderFusion() {
   if (!findOwnedHero(fusionLeftId)) fusionLeftId = null;
-  if (!findOwnedHero(fusionRightId)) fusionRightId = null;
+  fusionRightIds = fusionRightIds.filter((id) => id !== fusionLeftId && findOwnedHero(id));
   const left = findOwnedHero(fusionLeftId);
-  const right = findOwnedHero(fusionRightId);
-  fillHeroSelect('fusion-left', fusionLeftId, fusionRightId);
-  fillHeroSelect('fusion-right', fusionRightId, fusionLeftId);
+  const rights = fusionRights();
+  fillHeroSelect('fusion-left', fusionLeftId, []);
   setHTML('fusion-left-info', fusionSlotInfo(left));
-  setHTML('fusion-right-info', fusionSlotInfo(right));
+  setHTML('fusion-right-info', fusionRightInfo(rights));
+  const pickBtn = $('fusion-right-pick');
+  pickBtn.textContent = rights.length ? `Escolher heróis (${rights.length} escolhido${rights.length > 1 ? 's' : ''})` : 'Escolher heróis';
+  pickBtn.disabled = !left;
 
-  const ok = game.canFuse(left, right);
-  let preview = fusionCandidates().length < 2 ? '<span class="muted">Você precisa de pelo menos 2 heróis.</span>' : '';
+  const ok = !!left && rights.length > 0 && rights.every((r) => game.canFuse(left, r));
+  let preview = '';
+  if (fusionCandidates().length < 2) preview = '<span class="muted">Você precisa de pelo menos 2 heróis.</span>';
+  else if (!left) preview = '<span class="muted">Escolha primeiro o herói da esquerda.</span>';
   if (ok) {
+    const gains = sumGains(rights);
     const lines = FUSION_STATS.map((k) => {
       const before = heroStat(left, k);
-      const gain = heroStat(right, k);
-      return `${ATTRIBUTES[k].label}: ${before} → <b>${before + gain}</b> <span class="bonus">(+${gain})</span>`;
+      return `${ATTRIBUTES[k].label}: ${before} → <b>${before + gains[k]}</b> <span class="bonus">(+${gains[k]})</span>`;
     });
-    preview = `<div>${lines.join(' · ')}</div><div class="muted">${right.name} será destruído.</div>`;
+    const strong = rights.filter((r) => !FUSION_NO_CONFIRM_RARITIES.includes(r.rarity));
+    preview = `<div>${lines.join(' · ')}</div>`
+      + `<div class="muted">${rights.length === 1 ? `${rights[0].name} será destruído.` : `${rights.length} heróis serão destruídos.`}`
+      + `${strong.length ? ` Inclui ${strong.length} herói(s) Épico ou acima: pede confirmação.` : ''}</div>`;
   }
   setHTML('fusion-preview', preview);
   setHTML('fusion-result', lastFusionText);
   const btn = $('fusion-confirm');
   btn.disabled = !ok;
   btn.className = fusionConfirming && ok ? 'danger' : 'primary';
-  btn.textContent = fusionConfirming && ok ? 'Confirmar fusão' : 'Fundir';
+  btn.textContent = fusionConfirming && ok ? 'Confirmar fusão'
+    : rights.length > 1 ? `Fundir ${rights.length} heróis` : 'Fundir';
 }
 
 $('open-lab').addEventListener('click', () => {
@@ -739,30 +771,104 @@ $('fusion-left').addEventListener('change', (e) => {
   fusionConfirming = false;
   renderFusion();
 });
-$('fusion-right').addEventListener('change', (e) => {
-  fusionRightId = Number(e.target.value) || null;
-  fusionConfirming = false;
-  renderFusion();
-});
 $('fusion-confirm').addEventListener('click', () => {
   const left = findOwnedHero(fusionLeftId);
-  const right = findOwnedHero(fusionRightId);
-  if (!game.canFuse(left, right)) return;
-  if (!fusionConfirming && fusionNeedsConfirm(right)) {
-    fusionConfirming = true; // primeiro clique: pede confirmação (Épico para cima)
+  const rights = fusionRights();
+  if (!left || !rights.length || !rights.every((r) => game.canFuse(left, r))) return;
+  if (!fusionConfirming && fusionNeedsConfirm(rights)) {
+    fusionConfirming = true; // primeiro clique: pede confirmação (algum Épico ou acima)
     renderFusion();
     return;
   }
-  const gained = game.fuseHeroes(left, right);
-  if (selectedId === right.id) selectedId = null;
+  const gained = game.fuseMany(left, rights);
+  if (!gained) return;
+  if (rights.some((r) => r.id === selectedId)) selectedId = null;
   fusionConfirming = false;
-  fusionRightId = null; // o herói da esquerda continua escolhido para a próxima fusão
+  fusionRightIds = []; // o herói da esquerda continua escolhido para a próxima fusão
   saveGame(game);
   // O Laboratório continua aberto para fundir de novo.
-  lastFusionText = `✔ ${right.name} (${right.rarity}) foi fundido em ${left.name}: `
+  const who = rights.length === 1 ? `${rights[0].name} (${rights[0].rarity}) foi fundido` : `${rights.length} heróis foram fundidos`;
+  lastFusionText = `✔ ${who} em ${left.name}: `
     + FUSION_STATS.map((k) => `${ATTRIBUTES[k].label} +${gained[k]}`).join(' · ');
   renderFusion();
   renderPanels();
+});
+
+// ---------- Fusão: escolher vários heróis da direita ----------
+
+let pickerSelection = new Set();
+
+function pickerCandidates() {
+  // Mais fracos primeiro: é o mais comum de usar como material de fusão.
+  const sort = (list) => list.filter((h) => h.id !== fusionLeftId)
+    .sort((a, b) => Rarity.indexOf(a.rarity) - Rarity.indexOf(b.rarity) || a.id - b.id);
+  return { team: sort(game.heroes), depot: sort(game.depot) };
+}
+
+function updatePickerCount() {
+  const picked = [...pickerSelection].map(findOwnedHero).filter(Boolean);
+  const g = sumGains(picked);
+  $('fusion-picker-count').textContent = picked.length
+    ? `${picked.length} herói(s) marcado(s) · ${FUSION_STATS.map((k) => `${ATTRIBUTES[k].label} +${g[k]}`).join(' · ')}`
+    : 'Nenhum herói marcado';
+  document.querySelectorAll('#fusion-picker-list .depot-row').forEach((row) => {
+    const on = pickerSelection.has(Number(row.dataset.id));
+    row.classList.toggle('picked', on);
+    row.querySelector('input').checked = on;
+  });
+}
+
+function renderPicker() {
+  const left = findOwnedHero(fusionLeftId);
+  $('fusion-picker-note').textContent = left
+    ? `Marque os heróis que serão fundidos em ${left.name} (e destruídos).`
+    : 'Escolha primeiro o herói da esquerda.';
+  const { team, depot } = pickerCandidates();
+  const rows = (list) => list.map((h) => `
+    <label class="depot-row" data-id="${h.id}">
+      <input type="checkbox" data-pick="${h.id}">
+      ${heroInfoBlock(h)}
+    </label>`).join('');
+  $('fusion-picker-list').innerHTML =
+    (team.length ? `<div class="picker-group">Heróis (${team.length})</div>${rows(team)}` : '')
+    + (depot.length ? `<div class="picker-group">Depósito (${depot.length})</div>${rows(depot)}` : '')
+    || emptyBox('Nenhum outro herói para fundir.');
+  updatePickerCount();
+}
+
+$('fusion-right-pick').addEventListener('click', () => {
+  if (!findOwnedHero(fusionLeftId)) return;
+  pickerSelection = new Set(fusionRightIds);
+  renderPicker();
+  $('fusion-picker-modal').classList.add('open');
+});
+$('fusion-picker-list').addEventListener('change', (e) => {
+  const box = e.target.closest('input[data-pick]');
+  if (!box) return;
+  const id = Number(box.dataset.pick);
+  if (box.checked) pickerSelection.add(id);
+  else pickerSelection.delete(id);
+  updatePickerCount();
+});
+document.querySelector('.picker-tools').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-pick-rarity]');
+  if (!btn) return;
+  const { team, depot } = pickerCandidates();
+  for (const h of [...team, ...depot]) if (h.rarity === btn.dataset.pickRarity) pickerSelection.add(h.id);
+  updatePickerCount();
+});
+$('fusion-picker-clear').addEventListener('click', () => {
+  pickerSelection.clear();
+  updatePickerCount();
+});
+$('fusion-picker-cancel').addEventListener('click', () => $('fusion-picker-modal').classList.remove('open'));
+$('fusion-picker-ok').addEventListener('click', () => {
+  // Mantém a ordem em que aparecem na lista.
+  const { team, depot } = pickerCandidates();
+  fusionRightIds = [...team, ...depot].map((h) => h.id).filter((id) => pickerSelection.has(id));
+  fusionConfirming = false;
+  $('fusion-picker-modal').classList.remove('open');
+  renderFusion();
 });
 
 // ---------- Missões diárias (aba Mapa) ----------
