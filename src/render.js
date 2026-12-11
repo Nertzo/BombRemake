@@ -97,62 +97,89 @@ function drawBombs(ctx, game) {
   }
 }
 
-// Explosão (0.9.8d): um raio de fogo em cruz, como nas referências.
-// 1) O raio sai do centro e corre até o fim do alcance (EXPLOSION_GROW).
-// 2) Fica cheio um instante.
-// 3) Vai afinando no próprio raio até sumir.
-// Camadas de fora para dentro: vermelho, laranja, amarelo e o miolo branco.
-const EXPLOSION_GROW = 0.12;   // segundos para o raio chegar ao fim
-const EXPLOSION_HOLD = 0.1;    // segundos cheio antes de afinar
-const EXPLOSION_LAYERS = [
-  { color: '#d8321a', width: 24 },
-  { color: '#ff8a1c', width: 18 },
-  { color: '#ffd23a', width: 12 },
-  { color: '#fff8d0', width: 5 },
-];
+// Explosão (0.9.8f): estilo 16 bits, "travada" em quadros (15 por segundo).
+// Sprites 16x16 em pixel art: centro, meio do braço e ponta, em 4 tamanhos.
+// Quadros: o raio corre até o fim em 2 quadros, fica cheio (bordas tremendo
+// de um quadro para o outro) e depois afina em degraus até sumir.
+const EXPLOSION_FPS = 15;
+const EXPLOSION_SIZE_BY_FRAME = [0, 0, 0, 0, 1, 1, 2, 3]; // 8 quadros
+const EXPLOSION_HALF = [7, 6, 4, 2];                       // meia largura (px de 16)
+const EXPLOSION_COLORS = ['#7a1008', '#d8321a', '#ff8a1c', '#ffd23a', '#fff8d0'];
+const explosionSprites = {};
+
+function explosionLayers(half) {
+  return [half, half - 1, half - 2, half - 3.5, half - 5].map((v) => Math.max(0, Math.round(v)));
+}
+
+// kind: 'mid' (meio do braço), 'end' (ponta, apontando para a direita) ou 'center'.
+function explosionSprite(kind, size, phase) {
+  const key = `${kind}${size}${phase}`;
+  if (explosionSprites[key]) return explosionSprites[key];
+  const layers = explosionLayers(EXPLOSION_HALF[size]);
+  const sprite = makeSprite(({ px }) => {
+    for (let i = 0; i < layers.length; i++) {
+      if (!layers[i]) continue;
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const dy = Math.abs(y + 0.5 - 8), dx = Math.abs(x + 0.5 - 8);
+          // Chamas: as duas camadas de fora têm "dentes" que mudam a cada quadro.
+          const bump = i < 2 && (x + phase * 2) % 4 < 2 ? 1 : 0;
+          let h = layers[i] + bump;
+          let inside;
+          if (kind === 'center') {
+            inside = (dx + dy) * 0.5 + Math.max(dx, dy) * 0.5 < layers[i] + 1.5;
+          } else {
+            if (kind === 'end') h -= Math.max(0, x - (15 - EXPLOSION_HALF[size]));
+            inside = dy < h;
+          }
+          if (inside) px(x, y, EXPLOSION_COLORS[i]);
+        }
+      }
+    }
+  });
+  explosionSprites[key] = sprite;
+  return sprite;
+}
 
 function drawExplosions(ctx, game) {
   const s = TILE_SIZE;
+  ctx.imageSmoothingEnabled = false;
   for (const e of game.explosions) {
     const center = e.cells[0];
-    const age = EXPLOSION_VISUAL_SECONDS - e.timer;
-    // Comprimento de cada braço (em células), a partir das células atingidas.
-    const arms = [0, 0, 0, 0]; // direita, esquerda, baixo, cima
-    for (const c of e.cells) {
-      if (c.y === center.y && c.x > center.x) arms[0] = Math.max(arms[0], c.x - center.x);
-      if (c.y === center.y && c.x < center.x) arms[1] = Math.max(arms[1], center.x - c.x);
-      if (c.x === center.x && c.y > center.y) arms[2] = Math.max(arms[2], c.y - center.y);
-      if (c.x === center.x && c.y < center.y) arms[3] = Math.max(arms[3], center.y - c.y);
-    }
-    const reach = Math.min(1, age / EXPLOSION_GROW);           // 0 -> 1: o raio corre até o fim
-    const fadeStart = EXPLOSION_GROW + EXPLOSION_HOLD;
-    const fadeLen = EXPLOSION_VISUAL_SECONDS - fadeStart;
-    const thin = age <= fadeStart ? 1 : Math.max(0, 1 - (age - fadeStart) / fadeLen); // 1 -> 0: afina
-    const cx = (center.x + 0.5) * s;
-    const cy = (center.y + 0.5) * s;
-    const flicker = Math.sin(game.time * 60 + center.x * 3 + center.y) > 0 ? 2 : 0;
-    for (const layer of EXPLOSION_LAYERS) {
-      // Largura em passos de 2 px, para manter o visual em pixel.
-      const w = Math.round(((layer.width + (layer.width > 10 ? flicker : 0)) * thin) / 2) * 2;
-      if (w <= 0) continue;
-      const h = w / 2;
-      ctx.fillStyle = layer.color;
-      const len = (n) => n * s * reach;
-      // Braços (terminam meia célula depois do centro da última célula, com ponta arredondada).
-      const r = len(arms[0]), l = len(arms[1]), d = len(arms[2]), u = len(arms[3]);
-      const tip = (n) => (n > 0 ? s * 0.42 * reach : 0);
-      ctx.fillRect(cx, cy - h, r + tip(arms[0]) - h, w);
-      ctx.fillRect(cx - l - tip(arms[1]) + h, cy - h, l + tip(arms[1]) - h, w);
-      ctx.fillRect(cx - h, cy, w, d + tip(arms[2]) - h);
-      ctx.fillRect(cx - h, cy - u - tip(arms[3]) + h, w, u + tip(arms[3]) - h);
-      const dot = (x, y, radius) => { ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill(); };
-      if (arms[0]) dot(cx + r + tip(arms[0]) - h, cy, h);
-      if (arms[1]) dot(cx - l - tip(arms[1]) + h, cy, h);
-      if (arms[2]) dot(cx, cy + d + tip(arms[2]) - h, h);
-      if (arms[3]) dot(cx, cy - u - tip(arms[3]) + h, h);
-      // Centro: uma bola um pouco maior que o raio.
-      dot(cx, cy, h * 1.35);
-    }
+    const frame = Math.floor((EXPLOSION_VISUAL_SECONDS - e.timer) * EXPLOSION_FPS);
+    if (frame >= EXPLOSION_SIZE_BY_FRAME.length) continue;
+    const size = EXPLOSION_SIZE_BY_FRAME[frame];
+    const phase = frame % 2;
+    // Comprimento de cada braço: direita, baixo, esquerda, cima.
+    const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    const arms = dirs.map(([dx, dy]) => {
+      let n = 0;
+      for (const c of e.cells) {
+        const k = dx ? (c.x - center.x) * dx : (c.y - center.y) * dy;
+        if (k > 0 && (dx ? c.y === center.y : c.x === center.x)) n = Math.max(n, k);
+      }
+      return n;
+    });
+    const draw = (sprite, x, y, angle, half = false) => {
+      ctx.save();
+      ctx.translate((x + 0.5) * s, (y + 0.5) * s);
+      ctx.rotate(angle);
+      if (half) ctx.drawImage(sprite, 8, 0, 8, 16, 0, -s / 2, s / 2, s);
+      else ctx.drawImage(sprite, -s / 2, -s / 2, s, s);
+      ctx.restore();
+    };
+    dirs.forEach(([dx, dy], d) => {
+      const full = arms[d];
+      if (!full) return;
+      // 1º quadro: o raio está na metade do caminho.
+      const reach = frame === 0 ? Math.max(1, Math.ceil(full / 2)) : full;
+      const angle = (d * Math.PI) / 2;
+      draw(explosionSprite('mid', size, phase), center.x, center.y, angle, true); // do centro até a borda
+      for (let i = 1; i <= reach; i++) {
+        draw(explosionSprite(i === reach ? 'end' : 'mid', size, phase), center.x + dx * i, center.y + dy * i, angle);
+      }
+    });
+    draw(explosionSprite('center', size, phase), center.x, center.y, 0);
   }
 }
 

@@ -157,6 +157,16 @@
       image-rendering: pixelated;
     }
     .detail-stats .stat-icon { width: 20px; height: 20px; vertical-align: -4px; }
+    /* Ícone de atributo com balão do nome (mouse ou toque) */
+    .stat-tip { position: relative; display: inline-block; cursor: help; outline: none; }
+    .stat-pair { white-space: nowrap; margin-right: 6px; }
+    #stat-tooltip {
+      position: fixed; z-index: 1000; transform: translate(-50%, -100%);
+      padding: 3px 8px; border-radius: 4px; background: #111320; color: #fff;
+      border: 1px solid #4a4e6e; font-size: 12px; font-weight: bold; white-space: nowrap;
+      pointer-events: none;
+    }
+    .result-row .hero-portrait { flex: none; }
     body.admin canvas { cursor: crosshair; }
 
     /* ---------- Modo Usuário / Administrador ---------- */
@@ -537,6 +547,31 @@
     .house-scene-wrap { overflow-x: auto; overflow-y: hidden; margin: 0 0 16px; border-radius: 10px; -webkit-overflow-scrolling: touch; }
     #house-scene { display: block; image-rendering: pixelated; margin: 0 auto; border: 4px solid #111; border-radius: 8px; }
     [hidden] { display: none !important; }
+    /* Loja: carrossel de heróis (0.9.8e) */
+    .shop-buy-row > .shop-card { min-width: 0; }
+    .shop-buy-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    @media (max-width: 800px) { .shop-buy-row { grid-template-columns: minmax(0, 1fr); } }
+    body.mobile .shop-buy-row { grid-template-columns: minmax(0, 1fr); }
+    .hero-carousel { max-width: 100%; min-width: 0; overflow: hidden; margin: 8px 0; border-radius: 10px; background: rgba(0,0,0,0.25); padding: 8px 0;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+    .hero-carousel-track { display: flex; gap: 10px; width: max-content; animation: hero-carousel 30s linear infinite; }
+    .hero-carousel:hover .hero-carousel-track { animation-play-state: paused; }
+    @keyframes hero-carousel { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 5px)); } }
+    .carousel-card { width: 84px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px;
+      border-radius: 8px; background: #262838; border: 2px solid var(--rc); font-size: 10px; font-weight: 800; letter-spacing: 0.4px; text-align: center; }
+    .hero-portrait.carousel-img { width: 56px; height: 56px; animation: carousel-bob 0.9s ease-in-out infinite alternate; }
+    @keyframes carousel-bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+    /* Loja: prévia das casas (0.9.8e) */
+    .house-preview { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; }
+    .house-preview-arrow { flex: none; width: 34px; height: 34px; padding: 0; font-size: 22px; line-height: 1; border-radius: 50%; }
+    .house-preview-view { flex: 1; min-width: 0; overflow: hidden; border-radius: 8px; touch-action: pan-y; cursor: grab; user-select: none; }
+    .house-preview-track { display: flex; transition: transform 0.35s ease; }
+    .house-slide { flex: 0 0 100%; text-align: center; }
+    .house-slide canvas { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; width: 100%; height: 190px; object-fit: contain; image-rendering: pixelated; display: block; pointer-events: none; }
+    .house-slide-info { font-size: 12px; margin-top: 4px; }
+    .house-preview-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 6px; }
+    #house-preview-dots button { flex: none; width: 9px; height: 9px; padding: 0; min-height: 0; min-width: 0; border-radius: 50%; border: none; background: #4a4d63; }
+    #house-preview-dots button.active { background: #e8b923; }
     .fusion {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -933,6 +968,7 @@
         <!-- Compra de heróis -->
         <div class="shop-card">
           <h3>Heróis</h3>
+          <div class="hero-carousel" aria-hidden="true"><div class="hero-carousel-track" id="hero-carousel-track"></div></div>
           <div class="muted">Cada compra sorteia a raridade do herói.</div>
           <div class="buy-group">
             <button class="primary" id="shop-buy"></button>
@@ -945,6 +981,12 @@
         <!-- Compra de casa (ao lado direito da compra de heróis) -->
         <div class="shop-card">
           <h3>Casa</h3>
+          <div class="house-preview">
+            <button class="secondary house-preview-arrow" id="house-preview-prev" aria-label="Casa anterior">‹</button>
+            <div class="house-preview-view" id="house-preview-view"><div class="house-preview-track" id="house-preview-track"></div></div>
+            <button class="secondary house-preview-arrow" id="house-preview-next" aria-label="Próxima casa">›</button>
+          </div>
+          <div class="house-preview-dots" id="house-preview-dots"></div>
           <div class="muted" id="house-shop-note"></div>
           <div class="buy-group">
             <button class="primary" id="buy-house"></button>
@@ -957,7 +999,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.8d</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.8f</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1160,22 +1202,23 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.8e"></script>
-  <script src="src/map.js?v=0.9.8e"></script>
-  <script src="src/generator.js?v=0.9.8e"></script>
-  <script src="src/heroes.js?v=0.9.8e"></script>
-  <script src="src/wallet.js?v=0.9.8e"></script>
-  <script src="src/house.js?v=0.9.8e"></script>
-  <script src="src/shop.js?v=0.9.8e"></script>
-  <script src="src/wheel.js?v=0.9.8e"></script>
-  <script src="src/missions.js?v=0.9.8e"></script>
-  <script src="src/ai.js?v=0.9.8e"></script>
-  <script src="src/game.js?v=0.9.8e"></script>
-  <script src="src/sprites.js?v=0.9.8e"></script>
-  <script src="src/render.js?v=0.9.8e"></script>
-  <script src="src/save.js?v=0.9.8e"></script>
-  <script src="src/main.js?v=0.9.8e"></script>
-  <script src="src/wheel-ui.js?v=0.9.8e"></script>
-  <script src="src/house-ui.js?v=0.9.8e"></script>
+  <script src="src/objects.js?v=0.9.8g"></script>
+  <script src="src/map.js?v=0.9.8g"></script>
+  <script src="src/generator.js?v=0.9.8g"></script>
+  <script src="src/heroes.js?v=0.9.8g"></script>
+  <script src="src/wallet.js?v=0.9.8g"></script>
+  <script src="src/house.js?v=0.9.8g"></script>
+  <script src="src/shop.js?v=0.9.8g"></script>
+  <script src="src/wheel.js?v=0.9.8g"></script>
+  <script src="src/missions.js?v=0.9.8g"></script>
+  <script src="src/ai.js?v=0.9.8g"></script>
+  <script src="src/game.js?v=0.9.8g"></script>
+  <script src="src/sprites.js?v=0.9.8g"></script>
+  <script src="src/render.js?v=0.9.8g"></script>
+  <script src="src/save.js?v=0.9.8g"></script>
+  <script src="src/main.js?v=0.9.8g"></script>
+  <script src="src/wheel-ui.js?v=0.9.8g"></script>
+  <script src="src/house-ui.js?v=0.9.8g"></script>
+  <script src="src/shop-ui.js?v=0.9.8g"></script>
 </body>
 </html>
