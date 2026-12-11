@@ -195,6 +195,7 @@ function heroBombCost(hero) {
 const HERO_NAMES = Object.freeze([
   'Cavaleiro', 'Ninja', 'Sapo', 'Bruxa', 'Gato Gordo', 'Doge', 'Cowboy',
   'Sapo Pero', 'Samurai', 'Kakatorto', 'Vampiro',
+  'Morcegão', 'Lanterna', 'Super M',
 ]);
 
 // Nomes trocados na 0.9.5v (saves antigos são renomeados ao carregar).

@@ -347,6 +347,8 @@ class Game {
     for (const key of FUSION_STATS) {
       gained[key] = heroStat(right, key);
       left.fusionBonus[key] += gained[key];
+      // Estamina recebida: a Energia atual sobe junto com a Bateria.
+      if (key === 'estamina') left.energy += gained[key] * ENERGY_PER_STAMINA;
     }
     const list = this.heroes.includes(right) ? this.heroes : this.depot;
     list.splice(list.indexOf(right), 1);
@@ -387,6 +389,8 @@ class Game {
     const key = HERO_UPGRADE_STATS[Math.floor(this.rng() * HERO_UPGRADE_STATS.length)];
     hero.level++;
     hero.upgradeBonus[key] += 1;
+    // Estamina a mais: a Bateria cresce e a Energia atual sobe junto.
+    if (key === 'estamina') hero.energy += ENERGY_PER_STAMINA;
     return key;
   }
 
