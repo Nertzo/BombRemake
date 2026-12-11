@@ -67,6 +67,7 @@ function serializeGame(game) {
     nextHeroId,
     wallet: game.wallet.cents,
     houseTier: game.house.tier,
+    houseUpgrade: game.house.upgradeLevel,
     wheelLastSpinDay: game.wheel.lastSpinDay,
     wheelExtraSpins: game.wheel.extraSpins,
     shopQuantity: game.shop.quantity,
@@ -97,6 +98,7 @@ function restoreGame(data) {
   game.time = data.time || 0;
   game.wallet.cents = data.wallet;
   game.house.tier = Math.max(0, Math.min(HOUSE_TIERS.length, data.houseTier || 0));
+  game.house.upgradeLevel = Math.max(0, Math.min(HOUSE_UPGRADE_MAX, Math.floor(data.houseUpgrade || 0)));
   game.wheel.lastSpinDay = data.wheelLastSpinDay || null; // saves antigos: giro liberado
   game.wheel.extraSpins = data.wheelExtraSpins || 0;
 
@@ -136,6 +138,8 @@ function restoreGame(data) {
   for (const h of game.mapHeroes) {
     if (h.state === 'descansando' || !hasEnergyForBomb(h)) Object.assign(h, { location: HeroLocation.RESERVA, state: 'trabalhando', autoRest: true });
   }
+  // 0.9.8a: cada casa tem limite de heróis; o excesso vai para o Descanso.
+  game.fitHouseCapacity();
   game.depot = (data.depot || []).map((d) => Object.assign(restoreHero(d), { location: HeroLocation.DEPOSITO }));
   game.pendingPurchase = data.pendingPurchase || null;
   // Heróis ainda não criados (jaulas, compra pendente): nomes trocados na 0.9.5v.

@@ -282,7 +282,7 @@ function renderPanels() {
 
     const owned = house.current;
     $('house-shop-note').textContent = owned
-      ? `Sua casa: ${owned.id} · recarrega ${owned.energyPerMinute} de Energia por minuto`
+      ? `Sua casa: ${owned.name} · ${owned.capacity} heróis · recarrega ${owned.energyPerMinute} de Energia por minuto`
       : 'Na casa, os heróis alocados descansam e recarregam a Bateria.';
     if (selectedHouseTier <= house.tier) selectedHouseTier = Math.min(HOUSE_TIERS.length, house.tier + 1);
     const tierSelect = $('house-tier-select');
@@ -300,7 +300,7 @@ function renderPanels() {
       houseBtn.textContent = `${def.price.toLocaleString('pt-BR')} Compra`;
       houseBtn.disabled = !house.canBuy(selectedHouseTier, wallet);
     }
-    setHTML('house-tier-list', HOUSE_TIERS.map((t) => `<span>${house.tier === t.tier ? '✔ ' : ''}<b>Tier ${t.tier}</b> · ${t.energyPerMinute} energia/min · ${t.price.toLocaleString('pt-BR')}</span>`).join(''));
+    setHTML('house-tier-list', HOUSE_TIERS.map((t) => `<span>${house.tier === t.tier ? '✔ ' : ''}<b>Tier ${t.tier} · ${t.name}</b> · ${t.capacity} heróis · ${t.energyPerMinute} energia/min · ${t.price.toLocaleString('pt-BR')}</span>`).join(''));
   }
 
   if (activeTab === 'casa') {
@@ -310,13 +310,24 @@ function renderPanels() {
     $('house-content').hidden = !house.owned;
     if (house.owned) {
       const c = house.current;
-      $('house-info').innerHTML = `<b>${c.id}</b> · Tier ${c.tier} · recarrega <b>${c.energyPerMinute}</b> de Energia por minuto`;
+      const cut = Math.round(house.upgradeLevel * HOUSE_UPGRADE_TIME_CUT * 100);
+      setHTML('house-info', `<b>${c.name}</b> · Tier ${c.tier} · Heróis <b>${game.houseHeroes.length}/${c.capacity}</b> · recarrega <b>${c.energyPerMinute}</b> de Energia por minuto`
+        + (cut ? ` · Upgrade: <b>-${cut}%</b> no tempo de recarga` : ''));
+      const cost = house.nextUpgradeCost;
+      const up = $('house-upgrade');
+      const label = cost === null ? `Upgrade máximo (-${cut}%)`
+        : `Upgrade · Nv. ${house.upgradeLevel}/${HOUSE_UPGRADE_MAX} → <span class="coin"></span> ${cost.toLocaleString('pt-BR')}`;
+      if (up.dataset.label !== label) { up.innerHTML = label; up.dataset.label = label; }
+      up.disabled = !house.canUpgrade(game.wallet);
+      setHTML('house-upgrade-note', cost === null
+        ? 'A casa chegou ao upgrade máximo: o tempo de recarga na casa caiu 50%.'
+        : `Cada upgrade corta 1% do tempo de recarga dos heróis na casa (até 50%). Próximo: -${cut + 1}%.`);
     }
 
     const inHouse = game.houseHeroes;
     // Lado direito: quem pode ir para a casa (no mapa ou descansando fora dela)
     const onMap = game.heroes.filter((h) => h.location !== HeroLocation.CASA);
-    $('house-title').textContent = `Na casa (${inHouse.length})`;
+    $('house-title').textContent = `Na casa (${inHouse.length}/${house.capacity})`;
     $('field-title').textContent = `Fora da casa (${onMap.length})`;
     setHTML('house-heroes', inHouse.length
       ? inHouse.map((h) => heroCard(h, { action: {
@@ -324,7 +335,9 @@ function renderPanels() {
         act: 'to-map', disabled: !game.canSendToMap(h) } })).join('')
       : emptyBox('Nenhum herói na casa.'));
     setHTML('field-heroes', onMap.length
-      ? onMap.map((h) => heroCard(h, { action: { label: 'Enviar para a casa', act: 'to-house' } })).join('')
+      ? onMap.map((h) => heroCard(h, { action: {
+        label: game.hasHouseRoom ? 'Enviar para a casa' : `Casa cheia (${house.capacity})`,
+        act: 'to-house', disabled: !game.hasHouseRoom } })).join('')
       : emptyBox('Nenhum herói no mapa.'));
   }
 }
@@ -429,6 +442,8 @@ function frame(now) {
   try {
     // O alvo do herói selecionado (Tracking) só aparece para o Administrador.
     if (activeTab === 'mapa') drawGame(ctx, game, hover, selectedId, isAdmin());
+    // Aba Casa: cena da casa com os heróis andando (house-ui.js).
+    if (activeTab === 'casa' && typeof drawHouseScene === 'function') drawHouseScene();
   } catch (err) {
     logError('desenho do mapa', err);
   }
@@ -595,7 +610,13 @@ $('upgrade-confirm').addEventListener('click', () => {
 let selectedHouseTier = Math.min(HOUSE_TIERS.length, game.house.tier + 1);
 
 $('house-tier-select').innerHTML = HOUSE_TIERS
-  .map((t) => `<option value="${t.tier}">Tier ${t.tier}</option>`).join('');
+  .map((t) => `<option value="${t.tier}">Tier ${t.tier} · ${t.name}</option>`).join('');
+$('house-upgrade').addEventListener('click', () => {
+  if (!game.upgradeHouse()) return;
+  saveGame(game);
+  showToast(`🏠 Upgrade da casa: Nv. ${game.house.upgradeLevel}/${HOUSE_UPGRADE_MAX} · -${Math.round(game.house.upgradeLevel * HOUSE_UPGRADE_TIME_CUT * 100)}% no tempo de recarga.`);
+  renderPanels();
+});
 $('shop-coupon').addEventListener('change', (e) => {
   game.shop.selectCoupon(Number(e.target.value));
   saveGame(game);

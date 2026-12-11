@@ -162,7 +162,7 @@ class Game {
   // jogador manda descansar pelo botão fica descansando até clicar em Trabalho.
   // Descanso automático (Bateria esgotada): Casa se houver, senão Descanso.
   restAutomatically(hero) {
-    if (this.house.owned) {
+    if (this.hasHouseRoom) {
       this.sendToHouse(hero, true);
       hero.state = 'trabalhando';
     } else {
@@ -451,13 +451,25 @@ class Game {
   get houseHeroes() {
     return this.heroes.filter((h) => h.location === HeroLocation.CASA);
   }
+  // Cada casa tem um limite de heróis (Quarto Comunitário 4 ... Ilha 15).
+  get hasHouseRoom() {
+    return this.house.owned && this.houseHeroes.length < this.house.capacity;
+  }
+  // Heróis além do limite da casa voltam para o Descanso (ex.: saves antigos).
+  fitHouseCapacity() {
+    const extra = this.houseHeroes.slice(this.house.capacity);
+    for (const h of extra) this.sendToReserve(h, h.autoRest);
+  }
+  upgradeHouse() {
+    return this.house.upgrade(this.wallet);
+  }
 
   // Só é possível alocar heróis na casa depois de comprá-la.
   // auto = true: foi descansar sozinho (Bateria esgotada). Como no Descanso,
   // volta sozinho ao mapa com a Bateria 100% (se houver vaga), e o botão
   // Trabalho manda trabalhar antes disso.
   sendToHouse(hero, auto = false) {
-    if (!this.house.owned || hero.location === HeroLocation.CASA) return false;
+    if (!this.hasHouseRoom || hero.location === HeroLocation.CASA) return false;
     releaseFocus(hero);
     hero.location = HeroLocation.CASA;
     hero.autoRest = auto;
@@ -494,7 +506,9 @@ class Game {
       + (a.has(Ability.REGEN_APRIMORADA) ? ABILITY_VALUES.regenAprimoradaPorMinuto : 0)
       + (a.has(Ability.REGEN_MASTER) ? ABILITY_VALUES.regenMasterPorMinuto : 0);
     // Regeneração Acelerada: +50% sobre tudo (mapa/Descanso/Casa + habilidades).
-    return (base + extra) * heroRegenMultiplier(hero);
+    // Upgrade da casa: na casa, o tempo de recarga cai 1% por nível.
+    const houseSpeed = hero.location === HeroLocation.CASA ? this.house.speedMultiplier : 1;
+    return (base + extra) * heroRegenMultiplier(hero) * houseSpeed;
   }
 
   regenEnergy(hero, dt) {
@@ -857,7 +871,7 @@ class Game {
     }
     for (const hero of this.reserveHeroes) {
       // Quem descansa sozinho vai para a Casa assim que o jogador tiver uma.
-      if (hero.autoRest && this.house.owned) {
+      if (hero.autoRest && this.hasHouseRoom) {
         this.sendToHouse(hero, true);
         continue;
       }
