@@ -128,7 +128,7 @@ function restoreGame(data) {
 
   // Se algum herói do mapa ficou numa posição inválida, reposiciona
   for (const h of game.mapHeroes) {
-    if (!game.map.inBounds(h.x, h.y) || !game.canHeroEnter(h, h.x, h.y)) game.placeHeroRandomly(h);
+    if (!game.map.inBounds(h.x, h.y) || !game.map.isEmpty(h.x, h.y)) game.placeHeroRandomly(h);
   }
   return game;
 }
@@ -191,7 +191,14 @@ function simulateOffline(game, seconds, onProgress, onDone) {
     const start = performance.now();
     while (done < seconds && performance.now() - start < OFFLINE_CHUNK_MS) {
       const dt = Math.min(OFFLINE_STEP_SECONDS, seconds - done);
-      game.update(dt);
+      try {
+        game.update(dt);
+      } catch (err) {
+        // Um erro não pode deixar o jogo preso na tela de cálculo: encerra aqui.
+        console.error('Erro no progresso offline:', err);
+        done = seconds;
+        break;
+      }
       done += dt;
     }
     onProgress(done / seconds);

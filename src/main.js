@@ -382,22 +382,28 @@ function handlePanelPress(target) {
 let last = performance.now();
 let panelTimer = 0;
 function frame(now) {
+  // Agenda o próximo quadro antes de tudo: se algo der erro neste quadro, o
+  // jogo continua rodando em vez de travar de vez.
+  requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  if (!paused && !offlineRunning) {
-    const speed = Number(speedSelect.value);
-    // Passos pequenos para a simulação ficar estável em velocidade alta
-    const steps = Math.ceil(speed);
-    for (let i = 0; i < steps; i++) game.update((dt * speed) / steps);
+  try {
+    if (!paused && !offlineRunning) {
+      const speed = Number(speedSelect.value);
+      // Passos pequenos para a simulação ficar estável em velocidade alta
+      const steps = Math.ceil(speed);
+      for (let i = 0; i < steps; i++) game.update((dt * speed) / steps);
+    }
+    if (!offlineRunning) drainEvents();
+    if (activeTab === 'mapa') drawGame(ctx, game, hover, selectedId);
+    panelTimer -= dt;
+    if (panelTimer <= 0) {
+      renderPanels();
+      panelTimer = PANEL_REFRESH_SECONDS;
+    }
+  } catch (err) {
+    console.error('Erro no quadro do jogo:', err);
   }
-  if (!offlineRunning) drainEvents();
-  if (activeTab === 'mapa') drawGame(ctx, game, hover, selectedId);
-  panelTimer -= dt;
-  if (panelTimer <= 0) {
-    renderPanels();
-    panelTimer = PANEL_REFRESH_SECONDS;
-  }
-  requestAnimationFrame(frame);
 }
 
 // ---------- Controles ----------
@@ -1070,14 +1076,43 @@ let autosaveBlocked = false;
 function autosave() {
   // Durante o cálculo offline não salva: se o jogador fechar no meio,
   // o save antigo continua valendo e o cálculo é refeito na próxima vez.
-  if (!autosaveBlocked && !offlineRunning) saveGame(game);
+  // Com a aba escondida também não: o jogo está congelado, e salvar de novo
+  // apagaria o tempo fora (que é calculado ao voltar ou ao reabrir).
+  if (!autosaveBlocked && !offlineRunning && hiddenAt === null) saveGame(game);
+}
+
+// ---------- Saiu da tela e voltou ----------
+// Com a aba escondida (outra aba, outro app no celular, tela bloqueada) o
+// navegador congela o jogo. Ao voltar, o tempo fora é simulado: até 10s na
+// hora, sem aviso; mais que isso com a tela de "Bem-vindo de volta!".
+let hiddenAt = null;
+
+function onLeave() {
+  if (hiddenAt !== null) return;
+  autosave();
+  hiddenAt = Date.now();
+}
+
+function onReturn() {
+  if (hiddenAt === null) return;
+  const away = (Date.now() - hiddenAt) / 1000;
+  hiddenAt = null;
+  last = performance.now(); // o primeiro quadro não conta o tempo fora
+  if (offlineRunning || away <= 0) return;
+  if (away < OFFLINE_MIN_SECONDS) {
+    for (let t = 0; t < away; t += OFFLINE_STEP_SECONDS) game.update(Math.min(OFFLINE_STEP_SECONDS, away - t));
+    autosave();
+  } else {
+    runOfflineProgress(Math.min(away, OFFLINE_MAX_SECONDS));
+  }
 }
 
 setInterval(autosave, AUTOSAVE_SECONDS * 1000);
-// Salva também ao fechar/recarregar/trocar de aba do navegador
-window.addEventListener('pagehide', autosave);
+window.addEventListener('pagehide', onLeave);
+window.addEventListener('pageshow', (e) => { if (e.persisted) onReturn(); }); // voltou do cache (celular)
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') autosave();
+  if (document.visibilityState === 'hidden') onLeave();
+  else onReturn();
 });
 
 $('reset-save').addEventListener('click', () => {
@@ -1110,6 +1145,7 @@ function runOfflineProgress(seconds) {
     (p) => { $('offline-progress').style.width = `${Math.round(p * 100)}%`; },
     (r) => {
       offlineRunning = false;
+      last = performance.now();
       saveGame(game);
       const coins = r.coins.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const events = game.events.splice(0);
