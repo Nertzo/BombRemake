@@ -638,6 +638,15 @@ $('buy-result-ok').addEventListener('click', () => $('buy-result-modal').classLi
 let fusionLeftId = null;
 let fusionRightId = null;
 let fusionConfirming = false;
+let lastFusionText = '';
+
+// Fundir um herói destas raridades (o da direita, que é destruído) não pede
+// confirmação: é rápido fundir vários seguidos.
+const FUSION_NO_CONFIRM_RARITIES = Object.freeze(['Comum', 'Raro', 'Super Raro']);
+
+function fusionNeedsConfirm(right) {
+  return !FUSION_NO_CONFIRM_RARITIES.includes(right.rarity);
+}
 
 function heroOptionLabel(h) {
   return `#${h.id} ${h.name} · ${h.rarity} · P ${heroStat(h, 'poder')} V ${heroStat(h, 'velocidade')} E ${heroStat(h, 'estamina')}`;
@@ -693,6 +702,7 @@ function renderFusion() {
     preview = `<div>${lines.join(' · ')}</div><div class="muted">${right.name} será destruído.</div>`;
   }
   setHTML('fusion-preview', preview);
+  setHTML('fusion-result', lastFusionText);
   const btn = $('fusion-confirm');
   btn.disabled = !ok;
   btn.className = fusionConfirming && ok ? 'danger' : 'primary';
@@ -701,6 +711,7 @@ function renderFusion() {
 
 $('open-lab').addEventListener('click', () => {
   fusionConfirming = false;
+  lastFusionText = '';
   renderFusion();
   $('lab-modal').classList.add('open');
 });
@@ -719,19 +730,20 @@ $('fusion-confirm').addEventListener('click', () => {
   const left = findOwnedHero(fusionLeftId);
   const right = findOwnedHero(fusionRightId);
   if (!game.canFuse(left, right)) return;
-  if (!fusionConfirming) {
-    fusionConfirming = true; // primeiro clique: pede confirmação
+  if (!fusionConfirming && fusionNeedsConfirm(right)) {
+    fusionConfirming = true; // primeiro clique: pede confirmação (Épico para cima)
     renderFusion();
     return;
   }
-  game.fuseHeroes(left, right);
+  const gained = game.fuseHeroes(left, right);
   if (selectedId === right.id) selectedId = null;
   fusionConfirming = false;
-  fusionRightId = null;
+  fusionRightId = null; // o herói da esquerda continua escolhido para a próxima fusão
   saveGame(game);
-  $('lab-modal').classList.remove('open');
-  showHeroPopup(left, 'Fusão concluída!', `${right.name} foi destruído e os atributos dele viraram bônus.`
-    + (left.location === HeroLocation.DEPOSITO ? ` ${left.name} continua no Depósito.` : ''));
+  // O Laboratório continua aberto para fundir de novo.
+  lastFusionText = `✔ ${right.name} (${right.rarity}) foi fundido em ${left.name}: `
+    + FUSION_STATS.map((k) => `${ATTRIBUTES[k].label} +${gained[k]}`).join(' · ');
+  renderFusion();
   renderPanels();
 });
 
