@@ -162,13 +162,15 @@ function renderPanels() {
   $('missions-badge').textContent = missionsLeft > 0 ? missionsLeft : '';
   if ($('missions-modal').classList.contains('open')) renderMissions();
   if ($('lab-modal').classList.contains('open')) renderFusion();
+  $('depot-badge').textContent = game.depot.length > 0 ? game.depot.length : '';
+  if ($('depot-modal').classList.contains('open')) renderDepot();
 
   if (activeTab === 'roleta' && typeof renderWheelPanel === 'function') renderWheelPanel();
 
   if (activeTab === 'herois') {
     const full = game.isHeroLimitReached;
-    $('heroes-count').textContent = `${game.heroes.length}/${HERO_LIMIT} heróis`
-      + (full ? ' · limite atingido (funda heróis no Laboratório para liberar vaga)' : '');
+    $('heroes-count').textContent = `${game.heroes.length}/${HERO_LIMIT} heróis · Depósito ${game.depot.length}/${DEPOT_LIMIT}`
+      + (full ? ' · limite atingido: novos heróis vão para o Depósito' : '');
     $('caged-count').textContent = caged > 0
       ? `${caged} herói(s) preso(s) em jaula esperando para ser libertado(s)`
       : 'Nenhum herói preso em jaula';
@@ -179,7 +181,8 @@ function renderPanels() {
 
   if (activeTab === 'loja') {
     const { shop, wallet, house } = game;
-    $('shop-note').textContent = `${game.heroes.length}/${HERO_LIMIT} heróis · com o limite cheio, os heróis comprados esperam em "Libertar" na aba Heróis.`;
+    $('shop-note').textContent = `Heróis ${game.heroes.length}/${HERO_LIMIT} · Depósito ${game.depot.length}/${DEPOT_LIMIT}`
+      + ` · com a aba Heróis cheia, os heróis comprados vão para o Depósito.`;
     const buy = $('shop-buy');
     buy.textContent = `${shop.price.toLocaleString('pt-BR')} Compra`;
     buy.disabled = wallet.coins < shop.price;
@@ -242,10 +245,7 @@ document.querySelector('main').addEventListener('pointerdown', (e) => {
   }
   const shopBuy = e.target.closest('#shop-buy');
   if (shopBuy) {
-    if (!shopBuy.disabled) {
-      const results = game.buyShopHeroes();
-      if (results) showBuyResults(results);
-    }
+    if (!shopBuy.disabled) tryShopPurchase();
     renderPanels();
     return;
   }
@@ -396,21 +396,241 @@ $('shop-chances').innerHTML = RARITY_CHANCES
   .map((r) => `<span><i style="background:${rarityColor(r.rarity)}"></i>${r.rarity} · ${r.chance.toLocaleString('pt-BR')}%</span>`)
   .join('');
 
-function showBuyResults(results) {
-  const caged = results.filter((r) => r.caged).length;
+const PLACE_LABELS = { [HeroPlace.DEPOSITO]: 'Depósito', [HeroPlace.LIBERTAR]: 'Libertar' };
+
+function showBuyResults(results, discarded = 0) {
   $('buy-result-title').textContent = results.length === 1 ? 'Herói comprado!' : `${results.length} heróis comprados!`;
-  $('buy-result-note').textContent = caged > 0
-    ? `${caged} herói(s) ficaram esperando em "Libertar" na aba Heróis (limite de ${HERO_LIMIT}).`
-    : 'Os heróis já foram para o mapa trabalhar.';
+  const inDepot = results.filter((r) => r.place === HeroPlace.DEPOSITO).length;
+  const notes = [];
+  if (results.length - inDepot > 0) notes.push(`${results.length - inDepot} foram para o mapa trabalhar`);
+  if (inDepot > 0) notes.push(`${inDepot} foram para o Depósito`);
+  if (discarded > 0) notes.push(`${discarded} excluído(s)`);
+  $('buy-result-note').textContent = notes.length ? `${notes.join(' · ')}.` : 'Nenhum herói foi guardado.';
   const sorted = [...results].sort((a, b) => Rarity.indexOf(b.hero.rarity) - Rarity.indexOf(a.hero.rarity));
-  $('buy-result-list').innerHTML = sorted.map(({ hero: h, caged: c }) => `
+  $('buy-result-list').innerHTML = sorted.map(({ hero: h, place }) => `
     <div class="result-row">
       <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
+      <b>${h.name}</b>
       <span class="stats">${statsLine(h)} · ${h.abilities.size} hab.</span>
-      ${c ? '<span class="badge">Libertar</span>' : ''}
+      ${PLACE_LABELS[place] ? `<span class="badge">${PLACE_LABELS[place]}</span>` : ''}
     </div>`).join('');
   $('buy-result-modal').classList.add('open');
 }
+
+// ---------- Mensagem / confirmação genérica ----------
+
+let messageOnOk = null;
+
+// Sem onOk: só mensagem (botão OK). Com onOk: confirmação (Cancelar / okLabel).
+function showMessage(title, text, { onOk = null, okLabel = 'OK' } = {}) {
+  $('message-title').textContent = title;
+  $('message-text').textContent = text;
+  $('message-ok').textContent = okLabel;
+  $('message-cancel').hidden = !onOk;
+  messageOnOk = onOk;
+  $('message-modal').classList.add('open');
+}
+
+function closeMessage() {
+  $('message-modal').classList.remove('open');
+  messageOnOk = null;
+}
+
+$('message-cancel').addEventListener('click', closeMessage);
+$('message-ok').addEventListener('click', () => {
+  const fn = messageOnOk;
+  closeMessage();
+  if (fn) fn();
+});
+
+// ---------- Compra de heróis: limite do Depósito ----------
+
+function doShopPurchase() {
+  const r = game.buyShopHeroes();
+  if (r.error === 'depot_full') {
+    showMessage('Depósito cheio', 'Você atingiu o limite máximo no depósito.');
+  } else if (r.results) {
+    showBuyResults(r.results);
+  } else if (r.pending) {
+    openOverflow();
+  }
+  saveGame(game);
+  renderPanels();
+}
+
+function tryShopPurchase() {
+  const free = game.freeHeroSlots;
+  const qty = game.shop.quantity;
+  if (free === 0) {
+    showMessage('Depósito cheio', 'Você atingiu o limite máximo no depósito.');
+    return;
+  }
+  // Ex.: x10 com 291+ no Depósito (aba Heróis cheia), x15 com 286+.
+  if (qty > free) {
+    showMessage('Você tem certeza?',
+      `Você está com quase o limite e provavelmente perderá personagem nessa compra. `
+      + `Só há ${free} vaga(s) livre(s) para ${qty} herói(s); você vai escolher quais excluir.`,
+      { onOk: doShopPurchase, okLabel: 'Comprar mesmo assim' });
+    return;
+  }
+  doShopPurchase();
+}
+
+// ---------- Compra que passou do limite: escolher quem excluir ----------
+
+let overflowMarked = new Set();
+
+function openOverflow() {
+  const list = game.pendingPurchase;
+  if (!list) return;
+  // Sugestão inicial: marca os mais fracos (menor raridade, menor soma de atributos).
+  const need = Math.max(0, list.length - game.freeHeroSlots);
+  const power = (d) => Rarity.indexOf(d.rarity) * 1000 + d.stats.poder + d.stats.velocidade + d.stats.estamina;
+  const order = list.map((d, i) => i).sort((a, b) => power(list[a]) - power(list[b]));
+  overflowMarked = new Set(order.slice(0, need));
+  renderOverflow();
+  $('overflow-modal').classList.add('open');
+}
+
+function renderOverflow() {
+  const list = game.pendingPurchase || [];
+  const free = game.freeHeroSlots;
+  const need = Math.max(0, list.length - free);
+  const keep = list.length - overflowMarked.size;
+  $('overflow-note').textContent = `Você comprou ${list.length} herói(s), mas só há ${free} vaga(s) livre(s). `
+    + `Marque pelo menos ${need} para excluir; os demais vão para a aba Heróis/Depósito.`;
+  const ok = keep <= free;
+  const status = $('overflow-status');
+  status.textContent = ok
+    ? `Ficam ${keep} de ${list.length} · ${overflowMarked.size} serão excluído(s)`
+    : `Ficam ${keep}, mas só cabem ${free}: marque mais ${keep - free}`;
+  status.className = `overflow-status ${ok ? 'ok' : 'bad'}`;
+  $('overflow-confirm').disabled = !ok;
+  $('overflow-list').innerHTML = list.map((d, i) => {
+    const s = d.stats;
+    const marked = overflowMarked.has(i);
+    return `
+      <div class="depot-row ${marked ? 'marked' : ''}">
+        <span class="rarity-pill" style="background:${rarityColor(d.rarity)}">${d.rarity}</span>
+        <b>${d.heroName || 'Herói'}</b>
+        <div class="depot-info stats">P ${s.poder} · V ${s.velocidade} · E ${s.estamina} · B ${s.bombas} · D ${s.distancia}
+          · ${d.abilities.length ? d.abilities.join(', ') : 'sem habilidades'}</div>
+        <label><input type="checkbox" data-overflow="${i}" ${marked ? 'checked' : ''}> Excluir</label>
+      </div>`;
+  }).join('');
+}
+
+$('overflow-list').addEventListener('change', (e) => {
+  const box = e.target.closest('input[data-overflow]');
+  if (!box) return;
+  const i = Number(box.dataset.overflow);
+  if (box.checked) overflowMarked.add(i);
+  else overflowMarked.delete(i);
+  renderOverflow();
+});
+$('overflow-confirm').addEventListener('click', () => {
+  const discarded = overflowMarked.size;
+  const results = game.resolvePendingPurchase([...overflowMarked]);
+  if (!results) return;
+  overflowMarked = new Set();
+  $('overflow-modal').classList.remove('open');
+  saveGame(game);
+  showBuyResults(results, discarded);
+  renderPanels();
+});
+
+// ---------- Depósito (aba Heróis) ----------
+
+let pendingDeleteId = null; // herói esperando o clique de confirmação da exclusão
+let swapDepotId = null;     // herói do Depósito escolhido para a Troca
+
+function heroInfoBlock(h, extra = '') {
+  return `
+    <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
+    <div class="depot-info">
+      <div><b>${h.name}</b> <span class="badge">Nv. ${h.level}</span>${extra}</div>
+      <div class="stats">${statsLine(h)} · ${h.abilities.size ? [...h.abilities].join(', ') : 'sem habilidades'}</div>
+    </div>`;
+}
+
+function renderDepot() {
+  const swapHero = game.depot.find((h) => h.id === swapDepotId) || null;
+  if (!swapHero) swapDepotId = null;
+
+  // Troca: escolher qual herói ativo vai para o Depósito no lugar dele.
+  if (swapHero) {
+    $('depot-note').textContent = `Troca: escolha o herói ativo que vai para o Depósito. ${swapHero.name} assume o lugar dele.`;
+    const where = (h) => `<span class="badge">${h.location === HeroLocation.CASA ? 'Na casa' : 'No mapa'}</span>`;
+    setHTML('depot-list', `
+      <div class="depot-row marked-swap">${heroInfoBlock(swapHero, ' <span class="badge">Depósito</span>')}
+        <button class="secondary" data-depot-act="swap-cancel" data-id="${swapHero.id}">Cancelar</button>
+      </div>
+      <div class="muted" style="margin:4px 0">Trocar com:</div>
+      ${game.heroes.map((h) => `
+        <div class="depot-row">${heroInfoBlock(h, ` ${where(h)}`)}
+          <button class="primary" data-depot-act="swap-with" data-id="${h.id}">Trocar</button>
+        </div>`).join('') || emptyBox('Nenhum herói ativo.')}`);
+    return;
+  }
+
+  $('depot-note').textContent = `${game.depot.length}/${DEPOT_LIMIT} heróis guardados. `
+    + 'Heróis do Depósito ficam fora do jogo (não trabalham). Use "Troca" para trocar com um herói ativo; também podem ser usados na Fusão.';
+  const sorted = [...game.depot].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity) || a.id - b.id);
+  setHTML('depot-list', sorted.length ? sorted.map((h) => {
+    const confirming = pendingDeleteId === h.id;
+    return `
+      <div class="depot-row">${heroInfoBlock(h)}
+        <button class="primary" data-depot-act="swap" data-id="${h.id}" ${game.heroes.length ? '' : 'disabled'}>Troca</button>
+        <button class="danger" data-depot-act="delete" data-id="${h.id}">${confirming ? 'Confirmar exclusão' : 'Excluir'}</button>
+      </div>`;
+  }).join('') : emptyBox('O Depósito está vazio.'));
+}
+
+$('open-depot').addEventListener('click', () => {
+  pendingDeleteId = null;
+  swapDepotId = null;
+  renderDepot();
+  $('depot-modal').classList.add('open');
+});
+$('depot-close').addEventListener('click', () => $('depot-modal').classList.remove('open'));
+$('depot-list').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-depot-act]');
+  if (!btn || btn.disabled) return;
+  const id = Number(btn.dataset.id);
+  const act = btn.dataset.depotAct;
+  if (act === 'swap-cancel') {
+    swapDepotId = null;
+    renderDepot();
+    return;
+  }
+  if (act === 'swap-with') {
+    const incoming = game.depot.find((h) => h.id === swapDepotId);
+    const outgoing = game.heroes.find((h) => h.id === id);
+    if (incoming && outgoing && game.swapWithDepot(incoming, outgoing)) {
+      if (selectedId === outgoing.id) selectedId = null;
+      showToast(`Troca feita: ${incoming.name} entrou no lugar de ${outgoing.name}, que foi para o Depósito.`);
+    }
+    swapDepotId = null;
+    saveGame(game);
+    renderDepot();
+    renderPanels();
+    return;
+  }
+  const hero = game.depot.find((h) => h.id === id);
+  if (!hero) return;
+  if (act === 'swap') {
+    swapDepotId = id;
+    pendingDeleteId = null;
+  } else if (pendingDeleteId !== id) {
+    pendingDeleteId = id; // primeiro clique: pede confirmação
+  } else {
+    game.deleteDepotHero(hero);
+    pendingDeleteId = null;
+  }
+  saveGame(game);
+  renderDepot();
+  renderPanels();
+});
 $('buy-result-ok').addEventListener('click', () => $('buy-result-modal').classList.remove('open'));
 
 // ---------- Laboratório · Fusão (aba Heróis) ----------
@@ -423,9 +643,21 @@ function heroOptionLabel(h) {
   return `#${h.id} ${h.name} · ${h.rarity} · P ${heroStat(h, 'poder')} V ${heroStat(h, 'velocidade')} E ${heroStat(h, 'estamina')}`;
 }
 
+// Heróis que podem entrar na Fusão: os da aba Heróis e os do Depósito.
+function fusionCandidates() {
+  return [...game.heroes, ...game.depot];
+}
+
+function findOwnedHero(id) {
+  return fusionCandidates().find((h) => h.id === id) || null;
+}
+
 function fillHeroSelect(id, selected, exclude) {
-  const html = '<option value="">Escolha um herói</option>' + game.heroes
+  const options = (list) => list
     .map((h) => `<option value="${h.id}" ${h.id === exclude ? 'disabled' : ''}>${heroOptionLabel(h)}</option>`).join('');
+  const html = '<option value="">Escolha um herói</option>'
+    + `<optgroup label="Heróis (${game.heroes.length})">${options(game.heroes)}</optgroup>`
+    + (game.depot.length ? `<optgroup label="Depósito (${game.depot.length})">${options(game.depot)}</optgroup>` : '');
   const el = $(id);
   if (el.dataset.html !== html) {
     el.innerHTML = html;
@@ -436,22 +668,22 @@ function fillHeroSelect(id, selected, exclude) {
 
 function fusionSlotInfo(h) {
   if (!h) return '<div class="muted">Nenhum herói escolhido.</div>';
-  return `<div><span class="rarity">${h.rarity}</span> · Nv. ${h.level}</div><div class="stats">${statsLine(h)}</div>`;
+  const where = h.location === HeroLocation.DEPOSITO ? ' · <span class="badge">Depósito</span>' : '';
+  return `<div><span class="rarity">${h.rarity}</span> · Nv. ${h.level}${where}</div><div class="stats">${statsLine(h)}</div>`;
 }
 
 function renderFusion() {
-  const byId = (id) => game.heroes.find((h) => h.id === id) || null;
-  if (!byId(fusionLeftId)) fusionLeftId = null;
-  if (!byId(fusionRightId)) fusionRightId = null;
-  const left = byId(fusionLeftId);
-  const right = byId(fusionRightId);
+  if (!findOwnedHero(fusionLeftId)) fusionLeftId = null;
+  if (!findOwnedHero(fusionRightId)) fusionRightId = null;
+  const left = findOwnedHero(fusionLeftId);
+  const right = findOwnedHero(fusionRightId);
   fillHeroSelect('fusion-left', fusionLeftId, fusionRightId);
   fillHeroSelect('fusion-right', fusionRightId, fusionLeftId);
   setHTML('fusion-left-info', fusionSlotInfo(left));
   setHTML('fusion-right-info', fusionSlotInfo(right));
 
   const ok = game.canFuse(left, right);
-  let preview = game.heroes.length < 2 ? '<span class="muted">Você precisa de pelo menos 2 heróis.</span>' : '';
+  let preview = fusionCandidates().length < 2 ? '<span class="muted">Você precisa de pelo menos 2 heróis.</span>' : '';
   if (ok) {
     const lines = FUSION_STATS.map((k) => {
       const before = heroStat(left, k);
@@ -484,8 +716,8 @@ $('fusion-right').addEventListener('change', (e) => {
   renderFusion();
 });
 $('fusion-confirm').addEventListener('click', () => {
-  const left = game.heroes.find((h) => h.id === fusionLeftId);
-  const right = game.heroes.find((h) => h.id === fusionRightId);
+  const left = findOwnedHero(fusionLeftId);
+  const right = findOwnedHero(fusionRightId);
   if (!game.canFuse(left, right)) return;
   if (!fusionConfirming) {
     fusionConfirming = true; // primeiro clique: pede confirmação
@@ -498,7 +730,8 @@ $('fusion-confirm').addEventListener('click', () => {
   fusionRightId = null;
   saveGame(game);
   $('lab-modal').classList.remove('open');
-  showHeroPopup(left, 'Fusão concluída!', `${right.name} foi destruído e os atributos dele viraram bônus.`);
+  showHeroPopup(left, 'Fusão concluída!', `${right.name} foi destruído e os atributos dele viraram bônus.`
+    + (left.location === HeroLocation.DEPOSITO ? ` ${left.name} continua no Depósito.` : ''));
   renderPanels();
 });
 
@@ -644,6 +877,9 @@ function runOfflineProgress(seconds) {
 }
 
 $('offline-ok').addEventListener('click', () => $('offline-modal').classList.remove('open'));
+
+// Compra que passou do limite e ficou sem escolha (ex.: a página foi fechada).
+if (game.pendingPurchase) openOverflow();
 
 if (starterHero) {
   showHeroPopup(starterHero, 'Seu primeiro herói!', 'Presente de boas-vindas. Ele já está no mapa trabalhando.');

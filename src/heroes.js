@@ -149,7 +149,16 @@ function heroMaxStamina(hero) {
   return heroStat(hero, 'estamina');
 }
 
-function createHero({ name, rarity = 'Comum', stats, abilities = [], level = 1, fusionBonus = null }) {
+// Nomes que um herói pode receber, todos com a mesma chance. Só visual:
+// não mudam nenhum atributo. O nome final leva o número do herói ("Ninja #12").
+const HERO_NAMES = Object.freeze(['Cavaleiro', 'Ninja', 'Sapo', 'Bruxa', 'Princesa', 'Arqueiro', 'Rei']);
+
+function randomHeroName(rng = Math.random) {
+  return HERO_NAMES[Math.floor(rng() * HERO_NAMES.length)];
+}
+
+// name: nome completo (saves). heroName: só o nome base, sorteado se faltar.
+function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], level = 1, fusionBonus = null }) {
   if (!Number.isInteger(level) || level < 1 || level > HERO_MAX_LEVEL) {
     throw new Error(`Nível deve ser inteiro entre 1 e ${HERO_MAX_LEVEL}; recebeu ${level}`);
   }
@@ -164,7 +173,7 @@ function createHero({ name, rarity = 'Comum', stats, abilities = [], level = 1, 
   const id = nextHeroId++;
   return {
     id,
-    name: name || `Herói #${id}`,
+    name: name || `${heroName || randomHeroName()} #${id}`,
     rarity,
     level,
     stats: s,
@@ -207,7 +216,7 @@ function randomHeroData(rng = Math.random, rarity = rollRarity(rng)) {
       abilities.push(remaining[Math.floor(rng() * remaining.length)]);
     }
   }
-  return { rarity, stats, abilities };
+  return { heroName: randomHeroName(rng), rarity, stats, abilities };
 }
 
 function randomHero(rng = Math.random) {

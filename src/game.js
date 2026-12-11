@@ -17,9 +17,18 @@ const COIN_POPUP_SECONDS = 1.2;
 const HeroLocation = Object.freeze({
   MAPA: 'mapa',         // trabalhando no mapa
   CASA: 'casa',         // descansando na casa (taxa do tier)
+  DEPOSITO: 'deposito', // guardado no Depósito (não trabalha nem recupera estamina)
 });
 
-const HERO_LIMIT = 15;                     // máximo de heróis por jogador
+const HERO_LIMIT = 15;                     // máximo de heróis na aba Heróis
+const DEPOT_LIMIT = 300;                   // máximo de heróis no Depósito
+
+// Onde um herói novo foi parar.
+const HeroPlace = Object.freeze({
+  HEROIS: 'herois',     // aba Heróis (vai direto trabalhar no mapa)
+  DEPOSITO: 'deposito', // aba Heróis estava cheia
+  LIBERTAR: 'libertar', // Heróis e Depósito cheios: espera em "Libertar" para não se perder
+});
 
 // Recompensas por mapas concluídos (mapa concluído = todos os baús e jaulas destruídos).
 const MAP_REWARD_CHEST_EVERY = 5;   // a cada 5 mapas: 5 baús abertos na hora
@@ -32,6 +41,13 @@ const MAP_REWARD_CHEST_CHANCES = Object.freeze([
   { type: ObjectType.BAU_TIER04, chance: 0.01 },
   { type: ObjectType.BAU_TIER05, chance: 0.001 },
 ]);
+
+// Texto curto de onde um herói novo foi parar (para avisos).
+function placeNote(place) {
+  if (place === HeroPlace.DEPOSITO) return ' (guardado no Depósito)';
+  if (place === HeroPlace.LIBERTAR) return ' (Depósito cheio: esperando em "Libertar")';
+  return '';
+}
 
 // Velocidade 1..30 -> células por segundo (provisório): 1 = 1,0 · 15 = 3,8 · 30 = 6,8
 function tilesPerSecond(velocidade) {
@@ -50,6 +66,10 @@ class Game {
     this.explosions = [];
     this.popups = [];       // textos flutuando no mapa ("+0,50", "+1 Herói!")
     this.cagedHeroes = [];  // heróis das jaulas quebradas, esperando "Libertar"
+    this.depot = [];        // heróis guardados no Depósito (até DEPOT_LIMIT)
+    // Compra da Loja que passou do espaço livre: dados dos heróis sorteados,
+    // esperando o jogador escolher quais excluir.
+    this.pendingPurchase = null;
     this.missions = new DailyMissions();
     this.events = [];       // avisos para a interface (recompensas, missões)
     this.time = 0;
@@ -99,22 +119,92 @@ class Game {
     return data ? this.addHero(createHero(data)) : null;
   }
 
-  // Entrega um herói novo: vai para o mapa, ou, com 15 heróis, fica
-  // esperando em "Libertar" na aba Heróis. Retorna { hero, caged }.
-  grantHero(data) {
-    const hero = createHero(data);
-    if (this.isHeroLimitReached) {
-      this.cagedHeroes.push(data);
-      return { hero, caged: true };
-    }
-    this.addHero(hero);
-    return { hero, caged: false };
+  get isDepotFull() {
+    return this.depot.length >= DEPOT_LIMIT;
   }
 
-  // Compra na Loja (x1, x10 ou x15). Retorna a lista de { hero, caged }, ou null sem saldo.
+  // Vagas livres somando a aba Heróis e o Depósito.
+  get freeHeroSlots() {
+    return Math.max(0, HERO_LIMIT - this.heroes.length) + Math.max(0, DEPOT_LIMIT - this.depot.length);
+  }
+
+  // Guarda um herói no Depósito. Retorna false se estiver cheio.
+  addToDepot(hero) {
+    if (this.isDepotFull) return false;
+    Object.assign(hero, { location: HeroLocation.DEPOSITO, moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
+    this.depot.push(hero);
+    return true;
+  }
+
+  // Entrega um herói novo: aba Heróis (mapa) se houver vaga, senão Depósito.
+  // Com os dois cheios, espera em "Libertar" para não se perder.
+  // Retorna { hero, place } (place: HeroPlace).
+  grantHero(data) {
+    const hero = createHero(data);
+    if (this.addHero(hero)) return { hero, place: HeroPlace.HEROIS };
+    if (this.addToDepot(hero)) return { hero, place: HeroPlace.DEPOSITO };
+    this.cagedHeroes.push(data);
+    return { hero, place: HeroPlace.LIBERTAR };
+  }
+
+  // Compra na Loja (x1, x10 ou x15).
+  // - { error: 'depot_full' }: sem nenhuma vaga (nada é cobrado);
+  // - { error: 'no_coins' }: sem saldo;
+  // - { results: [{ hero, place }] }: todos couberam;
+  // - { pending: true }: passou do espaço livre; os heróis sorteados ficam em
+  //   pendingPurchase até o jogador escolher quais excluir (resolvePendingPurchase).
   buyShopHeroes(quantity = this.shop.quantity) {
+    if (this.pendingPurchase) return { error: 'pending' };
+    const free = this.freeHeroSlots;
+    if (free === 0) return { error: 'depot_full' };
     const list = this.shop.buy(this.wallet, quantity);
-    return list ? list.map((data) => this.grantHero(data)) : null;
+    if (!list) return { error: 'no_coins' };
+    if (list.length <= free) return { results: list.map((data) => this.grantHero(data)) };
+    this.pendingPurchase = list;
+    return { pending: true };
+  }
+
+  // Conclui a compra pendente: `discard` são os índices dos heróis que o
+  // jogador quer excluir. O restante precisa caber nas vagas livres.
+  resolvePendingPurchase(discard) {
+    const list = this.pendingPurchase;
+    if (!list) return null;
+    const drop = new Set(discard);
+    const keep = list.filter((_, i) => !drop.has(i));
+    if (keep.length > this.freeHeroSlots) return null;
+    this.pendingPurchase = null;
+    return keep.map((data) => this.grantHero(data));
+  }
+
+  // Troca: o herói do Depósito assume o lugar de um herói ativo (no mapa,
+  // na mesma célula, ou na casa) e o herói ativo vai para o Depósito, na
+  // mesma posição da lista. O Depósito nunca manda heróis para o jogo sozinho.
+  swapWithDepot(depotHero, activeHero) {
+    const di = this.depot.indexOf(depotHero);
+    const ai = this.heroes.indexOf(activeHero);
+    if (di === -1 || ai === -1) return false;
+    const { location, x, y } = activeHero;
+    Object.assign(activeHero, { location: HeroLocation.DEPOSITO, moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
+    this.depot[di] = activeHero;
+    this.heroes[ai] = depotHero;
+    Object.assign(depotHero, { location, moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false, thinkCooldown: 0 });
+    depotHero.state = hasStaminaForBomb(depotHero) ? 'trabalhando' : 'descansando';
+    if (location === HeroLocation.MAPA) {
+      depotHero.x = x;
+      depotHero.y = y;
+      // Célula com bloco (o herói que saiu atravessava blocos): vai para outra.
+      if (!this.map.isEmpty(x, y) && !this.canHeroEnter(depotHero, x, y)) this.placeHeroRandomly(depotHero);
+    }
+    return true;
+  }
+
+  // Exclui um herói do Depósito de vez.
+  deleteDepotHero(hero) {
+    const idx = this.depot.indexOf(hero);
+    if (idx === -1) return false;
+    this.depot.splice(idx, 1);
+    hero.location = null;
+    return true;
   }
 
   buyHouse(tier) {
@@ -124,9 +214,13 @@ class Game {
   // Laboratório · Fusão: o herói da direita é destruído e o da esquerda recebe
   // o Poder, a Velocidade e a Estamina dele (valores efetivos), guardados como
   // bônus separado dos atributos base.
+  // Os dois heróis podem estar na aba Heróis ou no Depósito.
+  ownsHero(hero) {
+    return this.heroes.includes(hero) || this.depot.includes(hero);
+  }
+
   canFuse(left, right) {
-    return !!left && !!right && left !== right
-      && this.heroes.includes(left) && this.heroes.includes(right);
+    return !!left && !!right && left !== right && this.ownsHero(left) && this.ownsHero(right);
   }
 
   fuseHeroes(left, right) {
@@ -136,7 +230,8 @@ class Game {
       gained[key] = heroStat(right, key);
       left.fusionBonus[key] += gained[key];
     }
-    this.heroes.splice(this.heroes.indexOf(right), 1);
+    const list = this.heroes.includes(right) ? this.heroes : this.depot;
+    list.splice(list.indexOf(right), 1);
     right.location = null;
     return gained;
   }
@@ -147,14 +242,14 @@ class Game {
     const index = this.wheel.spin(this.rng, now);
     if (index === null) return null;
     const slice = WHEEL_SLICES[index];
-    const result = { index, slice, coins: 0, hero: null, caged: false };
+    const result = { index, slice, coins: 0, hero: null, place: null };
     if (slice.type === WheelPrize.MOEDAS) {
       this.wallet.add(slice.amount);
       result.coins = slice.amount;
     } else if (slice.type === WheelPrize.HEROI) {
       const rarity = rollRarityAmong(slice.rarities, this.rng);
       const data = randomHeroData(this.rng, rarity);
-      // Com 15 heróis, o prêmio não se perde: fica esperando em "Libertar".
+      // Com 15 heróis, o prêmio vai para o Depósito.
       Object.assign(result, this.grantHero(data));
     }
     return result;
@@ -232,8 +327,8 @@ class Game {
       this.pushEvent(`${n} mapas concluídos! ${MAP_REWARD_CHEST_COUNT} baús abertos (${opened.join(', ')}): +${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} moedas`);
     }
     if (n % MAP_REWARD_HERO_EVERY === 0) {
-      const { hero, caged } = this.grantHero(randomHeroData(this.rng));
-      this.pushEvent(`${n} mapas concluídos! Novo herói ${hero.rarity}${caged ? ' (esperando em "Libertar")' : ''}`);
+      const { hero, place } = this.grantHero(randomHeroData(this.rng));
+      this.pushEvent(`${n} mapas concluídos! Novo herói ${hero.rarity}${placeNote(place)}`);
     }
   }
 
@@ -243,8 +338,8 @@ class Game {
       let extra = '';
       if (m.reward.coins) this.wallet.add(m.reward.coins);
       if (m.reward.hero) {
-        const { hero, caged } = this.grantHero(randomHeroData(this.rng));
-        extra = ` · herói ${hero.rarity}${caged ? ' (esperando em "Libertar")' : ''}`;
+        const { hero, place } = this.grantHero(randomHeroData(this.rng));
+        extra = ` · herói ${hero.rarity}${placeNote(place)}`;
       }
       this.pushEvent(`Missão diária concluída: ${m.label} · ${missionRewardText(m)}${extra}`);
     }
