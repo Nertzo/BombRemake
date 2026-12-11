@@ -698,7 +698,7 @@ function renderDepot() {
   }
 
   $('depot-note').textContent = `${game.depot.length}/${DEPOT_LIMIT} heróis guardados. `
-    + 'Heróis do Depósito de Heróis ficam fora do jogo (não trabalham). "Alocar" coloca o herói direto num espaço vazio do Banco de Heróis; com o Banco cheio, escolha um herói ativo para trocar. Também podem ser usados na Fusão.';
+    + 'Heróis do Depósito de Heróis ficam fora do jogo (não trabalham). Quando abre vaga no Banco de Heróis, o herói de maior Tier do Depósito entra sozinho. "Alocar" coloca o herói direto num espaço vazio do Banco de Heróis; com o Banco cheio, escolha um herói ativo para trocar. Também podem ser usados na Fusão.';
   const sorted = [...game.depot].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity) || a.id - b.id);
   setHTML('depot-list', sorted.length ? sorted.map((h) => {
     const confirming = pendingDeleteId === h.id;
