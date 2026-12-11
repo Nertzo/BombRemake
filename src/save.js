@@ -40,6 +40,7 @@ function restoreHero(d) {
   // Saves antes da versão 0.7 guardavam a estamina atual (0 a Estamina): vira
   // Energia na mesma proporção da Bateria (x50).
   const energy = d.energy ?? (d.stamina ?? 0) * ENERGY_PER_STAMINA;
+  // 0.8v: Quantidade de Bombas e Range da Bomba vêm da raridade (createHero).
   Object.assign(h, { id: d.id, energy: Math.min(energy, heroMaxEnergy(h)), location: d.location, state: d.state, x: d.x, y: d.y });
   return h;
 }

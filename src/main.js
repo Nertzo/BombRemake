@@ -65,7 +65,7 @@ function statText(h, key) {
 
 function statsLine(h) {
   return `Poder ${statText(h, 'poder')} · Velocidade ${statText(h, 'velocidade')} · Estamina ${statText(h, 'estamina')}`
-    + ` · Bombas ${h.stats.bombas} · Distância ${h.stats.distancia}`;
+    + ` · Quantidade de Bombas ${h.stats.bombas} · Range da Bomba ${h.stats.distancia}`;
 }
 
 function heroStatus(h) {
@@ -369,9 +369,9 @@ function showHeroPopup(h, title, note = 'O herói já foi para o mapa trabalhar.
     <div class="released-rarity" style="background:${rarityColor(h.rarity)}">${h.rarity}</div>
     <div class="released-stats">
       <span>Poder ${statText(h, 'poder')}</span><span>Velocidade ${statText(h, 'velocidade')}</span>
-      <span>Estamina ${statText(h, 'estamina')}</span><span>Bombas ${s.bombas}</span>
+      <span>Estamina ${statText(h, 'estamina')}</span><span>Quantidade de Bombas ${s.bombas}</span>
       <span>🔋 Bateria ${heroMaxEnergy(h)}</span>
-      <span>Distância ${s.distancia}</span>
+      <span>Range da Bomba ${s.distancia}</span>
     </div>
     <div class="muted">Habilidades: ${abilities}</div>
     <div class="muted" style="margin-top:6px">${note}</div>`;
@@ -565,7 +565,7 @@ function renderOverflow() {
       <div class="depot-row ${marked ? 'marked' : ''}">
         <span class="rarity-pill" style="background:${rarityColor(d.rarity)}">${d.rarity}</span>
         <b>${d.heroName || 'Herói'}</b>
-        <div class="depot-info stats">P ${s.poder} · V ${s.velocidade} · E ${s.estamina} · B ${s.bombas} · D ${s.distancia}
+        <div class="depot-info stats">P ${s.poder} · V ${s.velocidade} · E ${s.estamina} · Bombas ${s.bombas} · Range ${s.distancia}
           · ${d.abilities.length ? d.abilities.join(', ') : 'sem habilidades'}</div>
         <label><input type="checkbox" data-overflow="${i}" ${marked ? 'checked' : ''}> Excluir</label>
       </div>`;

@@ -132,7 +132,7 @@ class Game {
   // Tira o herói do mapa (ou da casa) e deixa na Reserva do Banco.
   sendToReserve(hero) {
     if (!this.heroes.includes(hero) || hero.location === HeroLocation.RESERVA) return false;
-    if (hero.focus) releaseFocus(hero);
+    releaseFocus(hero);
     Object.assign(hero, { location: HeroLocation.RESERVA, moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
     return true;
   }
@@ -149,7 +149,7 @@ class Game {
       if (!fresh) return;
       const { x, y } = tired;
       const freshWasHome = fresh.location === HeroLocation.CASA;
-      if (tired.focus) releaseFocus(tired);
+      releaseFocus(tired);
       Object.assign(tired, { location: freshWasHome || this.house.owned ? HeroLocation.CASA : HeroLocation.RESERVA,
         moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
       Object.assign(fresh, { location: HeroLocation.MAPA, state: 'trabalhando', x, y,
@@ -355,7 +355,7 @@ class Game {
   // Só é possível alocar heróis na casa depois de comprá-la.
   sendToHouse(hero) {
     if (!this.house.owned || hero.location === HeroLocation.CASA) return false;
-    if (hero.focus) releaseFocus(hero);
+    releaseFocus(hero);
     hero.location = HeroLocation.CASA;
     Object.assign(hero, { moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
     return true;
