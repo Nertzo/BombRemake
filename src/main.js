@@ -141,7 +141,7 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
 // Botão "Melhorar" dos cartões da aba Heróis
 function upgradeAction(h) {
   return {
-    label: `Melhorar · ${HERO_UPGRADE_COST} moedas`,
+    label: game.upgradePerks > 0 ? `Melhorar · Perk (${game.upgradePerks})` : `Melhorar · ${HERO_UPGRADE_COST} moedas`,
     act: 'upgrade',
     cls: 'primary',
     disabled: !game.canUpgradeHero(h),
@@ -207,7 +207,7 @@ function renderPanels() {
   $('caged-badge').textContent = caged > 0 ? caged : '';
   $('wheel-badge').textContent = game.wheel.spinsAvailable() || '';
   game.missions.refresh();
-  const missionsLeft = DAILY_MISSIONS.filter((m) => !game.missions.isCompleted(m)).length;
+  const missionsLeft = WEEKLY_MISSIONS.filter((m) => !game.missions.isCompleted(m)).length;
   $('missions-badge').textContent = missionsLeft > 0 ? missionsLeft : '';
   if ($('missions-modal').classList.contains('open')) renderMissions();
   // Laboratório e Depósito de Heróis não são redesenhados sozinhos: com
@@ -620,7 +620,12 @@ function openUpgradeConfirm(hero) {
       <div>+1 num atributo sorteado: ${statIcon('poder')}<b>${heroStat(hero, 'poder')}</b>, ${statIcon('velocidade')}<b>${heroStat(hero, 'velocidade')}</b> ou ${statIcon('estamina')}<b>${heroStat(hero, 'estamina')}</b></div>
       <div class="muted">Limite do ${hero.rarity}: ${heroStatLimit(hero).toLocaleString('pt-BR')} por atributo. Só sobem os atributos abaixo do limite.</div>
     </div>
-    <div class="price"><span class="coin"></span> ${HERO_UPGRADE_COST}</div>`;
+    <div class="price"><span class="coin"></span> ${HERO_UPGRADE_COST}</div>
+    ${game.upgradePerks > 0 ? `<div class="muted">Você tem <b>${game.upgradePerks}</b> Perk(s) de Upgrade grátis: use um no lugar das moedas.</div>` : ''}`;
+  const perkBtn = $('upgrade-perk');
+  perkBtn.hidden = game.upgradePerks <= 0;
+  perkBtn.textContent = `Usar Perk grátis (${game.upgradePerks})`;
+  $('upgrade-confirm').disabled = game.wallet.coins < HERO_UPGRADE_COST;
   $('upgrade-modal').classList.add('open');
 }
 
@@ -630,22 +635,24 @@ function closeUpgradeConfirm() {
 }
 
 $('upgrade-cancel').addEventListener('click', closeUpgradeConfirm);
-$('upgrade-confirm').addEventListener('click', () => {
+function confirmUpgrade(usePerk) {
   const hero = game.heroes.find((h) => h.id === pendingUpgradeId);
   if (hero && isHeroAtStatLimit(hero)) {
     closeUpgradeConfirm();
     showStatLimit();
     return;
   }
-  const key = hero && game.upgradeHero(hero);
+  const key = hero && game.upgradeHero(hero, usePerk);
   if (key) {
     const v = heroStat(hero, key);
-    showToast(`⬆ ${hero.name} subiu para o Nv. ${hero.level}: ${ATTRIBUTES[key].label} +1 (${v - 1} → ${v}).`);
+    showToast(`⬆ ${hero.name} subiu para o Nv. ${hero.level}: ${ATTRIBUTES[key].label} +1 (${v - 1} → ${v})${usePerk ? ' · Perk usado' : ''}.`);
     saveGame(game);
   }
   closeUpgradeConfirm();
   renderPanels();
-});
+}
+$('upgrade-confirm').addEventListener('click', () => confirmUpgrade(false));
+$('upgrade-perk').addEventListener('click', () => confirmUpgrade(true));
 
 // ---------- Loja: compra de heróis e casa ----------
 
@@ -1324,22 +1331,30 @@ $('evolution-confirm').addEventListener('click', () => {
   renderPanels();
 });
 
-// ---------- Missões diárias (aba Mapa) ----------
+// ---------- Missões semanais (aba Mapa, 0.9.9a) ----------
 
 function renderMissions() {
   game.missions.refresh();
-  const s = secondsUntilMidnight();
-  const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+  const s = secondsUntilWeekReset();
+  const dd = Math.floor(s / 86400);
+  const hh = Math.floor((s % 86400) / 3600);
   const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-  $('missions-reset').textContent = `As missões resetam em ${hh}:${mm} (meia-noite). Cada uma só pode ser concluída 1 vez por dia; a recompensa é entregue na hora.`;
-  setHTML('missions-list', DAILY_MISSIONS.map((m) => {
+  $('missions-reset').textContent = `As missões resetam em ${dd}d ${hh}h ${mm}min (toda segunda-feira, 00:00). `
+    + 'A cada etapa alcançada a recompensa é entregue na hora; a última etapa dá também a recompensa de conclusão.';
+  const num = (v) => Math.floor(v).toLocaleString('pt-BR');
+  setHTML('missions-list', WEEKLY_MISSIONS.map((m) => {
     const done = game.missions.isCompleted(m);
-    const prog = game.missions.progress(m);
+    const stage = game.missions.stage(m);
+    const count = game.missions.count(m);
+    const goal = game.missions.nextGoal(m);
+    const steps = m.goals.map((g, i) => `<span class="mission-step ${i < stage ? 'ok' : i === stage ? 'now' : ''}">${i < stage ? '✔ ' : ''}${num(g)}</span>`).join('');
     return `
       <div class="mission ${done ? 'done' : ''}">
-        <div class="mission-head"><b>${m.label}</b><span>${done ? 'Concluída ✔' : `${prog}/${m.goal}`}</span></div>
-        <div class="bar"><div style="width:${(100 * prog) / m.goal}%"></div></div>
-        <div class="muted">Recompensa: ${missionRewardText(m)}</div>
+        <div class="mission-head"><b>${m.label}</b><span>${done ? 'Concluída ✔' : `Etapa ${stage + 1}/${m.goals.length} · ${num(count)}/${num(goal)}`}</span></div>
+        <div class="muted">${m.desc}</div>
+        <div class="bar"><div style="width:${Math.min(100, (100 * count) / goal)}%"></div></div>
+        <div class="mission-steps">${steps}</div>
+        <div class="muted">Por etapa: <b>${missionRewardText(m.stageReward)}</b> · Conclusão: <b>${missionRewardText(m.finalReward)}</b></div>
       </div>`;
   }).join(''));
 }

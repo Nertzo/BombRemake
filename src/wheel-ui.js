@@ -18,6 +18,7 @@ const SLICE_COLORS = {
 
 let wheelRotation = 0;   // rotação atual da roda (radianos, sentido horário)
 let wheelSpinning = false;
+let autoSpin = null;      // Girar tudo em andamento: { results: [], stop }
 
 function sliceColor(slice, i) {
   if (slice.type === WheelPrize.VAZIO) return SLICE_COLORS.vazio[i % 2];
@@ -94,7 +95,7 @@ function drawWheel() {
 }
 
 // Rotação que deixa o centro da fatia `index` embaixo do ponteiro.
-function targetRotationFor(index) {
+function targetRotationFor(index, turns = WHEEL_EXTRA_TURNS) {
   const twoPi = Math.PI * 2;
   const base = -(index + 0.5) * SLICE_ANGLE;
   // Pequena variação para não parar sempre no meio exato da fatia
@@ -102,14 +103,14 @@ function targetRotationFor(index) {
   let target = base + jitter;
   // Sempre gira para frente, com voltas extras
   while (target < wheelRotation) target += twoPi;
-  return target + WHEEL_EXTRA_TURNS * twoPi;
+  return target + turns * twoPi;
 }
 
-function animateSpin(target, onDone) {
+function animateSpin(target, onDone, seconds = WHEEL_SPIN_SECONDS) {
   const from = wheelRotation;
   const start = performance.now();
   function step(now) {
-    const t = Math.min(1, (now - start) / (WHEEL_SPIN_SECONDS * 1000));
+    const t = Math.min(1, (now - start) / (seconds * 1000));
     const ease = 1 - Math.pow(1 - t, 4); // desacelera no final
     wheelRotation = from + (target - from) * ease;
     drawWheel();
@@ -145,13 +146,19 @@ function renderWheelPanel() {
   const extra = game.wheel.extraSpins;
   const btn = $('wheel-spin');
   btn.disabled = !can || wheelSpinning;
+  // Girar tudo: aparece com 2 ou mais giros; durante o giro automático vira "Parar".
+  const all = $('wheel-spin-all');
+  const spins = game.wheel.spinsAvailable();
+  all.hidden = !autoSpin && spins < 2;
+  all.disabled = autoSpin ? autoSpin.stop : wheelSpinning;
+  all.textContent = autoSpin ? (autoSpin.stop ? 'Parando...' : `Parar (${autoSpin.results.length} girados · faltam ${spins})`) : `Girar tudo (${spins})`;
   btn.textContent = wheelSpinning ? 'Girando...'
     : daily ? 'Girar (grátis)' : extra > 0 ? `Girar (giro extra · ${extra})` : 'Já girou hoje';
-  const extraText = extra > 0 ? ` + ${extra} giro${extra > 1 ? 's' : ''} extra${extra > 1 ? 's' : ''} ganho${extra > 1 ? 's' : ''} em baús` : '';
+  const extraText = extra > 0 ? ` + ${extra} giro${extra > 1 ? 's' : ''} extra${extra > 1 ? 's' : ''}` : '';
   if (daily) {
     $('wheel-status').textContent = `Você tem 1 giro gratuito hoje${extraText}.`;
   } else if (extra > 0) {
-    $('wheel-status').textContent = `Você tem ${extra} giro${extra > 1 ? 's' : ''} extra${extra > 1 ? 's' : ''} ganho${extra > 1 ? 's' : ''} em baús.`;
+    $('wheel-status').textContent = `Você tem ${extra} giro${extra > 1 ? 's' : ''} extra${extra > 1 ? 's' : ''}.`;
   } else {
     const s = secondsUntilMidnight();
     const hh = String(Math.floor(s / 3600)).padStart(2, '0');
@@ -173,6 +180,54 @@ $('wheel-spin').addEventListener('click', () => {
     renderPanels();
     showWheelResult(result);
   });
+});
+
+// ---------- Girar tudo (0.9.9a) ----------
+// Gira todos os giros disponíveis seguidos, com um giro curto, sem precisar
+// clicar. No fim mostra o resumo (moedas somadas e heróis ganhos).
+const AUTO_SPIN_SECONDS = 0.9;
+
+function autoSpinNext() {
+  if (!autoSpin) return;
+  const result = !autoSpin.stop && game.spinWheel();
+  if (!result) { finishAutoSpin(); return; }
+  saveGame(game);
+  autoSpin.results.push(result);
+  wheelSpinning = true;
+  renderWheelPanel();
+  animateSpin(targetRotationFor(result.index, 1), () => {
+    wheelSpinning = false;
+    renderPanels();
+    autoSpinNext();
+  }, AUTO_SPIN_SECONDS);
+}
+
+function finishAutoSpin() {
+  const results = autoSpin.results;
+  autoSpin = null;
+  wheelSpinning = false;
+  renderPanels();
+  if (!results.length) return;
+  const coins = results.reduce((sum, r) => sum + r.coins, 0);
+  const heroes = results.filter((r) => r.hero);
+  const empty = results.filter((r) => !r.coins && !r.hero).length;
+  $('wheel-result-title').textContent = `${results.length} giros!`;
+  $('wheel-result-body').innerHTML = `
+    <div class="price"><span class="coin"></span> +${coins.toLocaleString('pt-BR')} moedas</div>
+    <p class="muted">${results.length - empty - heroes.length} com moedas · ${empty} vazio(s) · ${heroes.length} herói(s)</p>
+    ${heroes.length ? `<div class="result-list">${heroes.map(({ hero: h, place }) => `
+      <div class="result-row">${heroPortrait(h)}
+        <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
+        <b>${h.name}</b>${PLACE_LABELS[place] ? `<span class="badge">${PLACE_LABELS[place]}</span>` : ''}
+      </div>`).join('')}</div>` : ''}`;
+  $('wheel-result-modal').classList.add('open');
+}
+
+$('wheel-spin-all').addEventListener('click', () => {
+  if (autoSpin) { autoSpin.stop = true; renderWheelPanel(); return; }
+  if (wheelSpinning || game.wheel.spinsAvailable() < 1) return;
+  autoSpin = { results: [], stop: false };
+  autoSpinNext();
 });
 
 $('wheel-result-ok').addEventListener('click', () => $('wheel-result-modal').classList.remove('open'));
