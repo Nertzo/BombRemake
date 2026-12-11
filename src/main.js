@@ -90,8 +90,9 @@ function statText(h, key) {
 }
 
 function statsLine(h) {
-  return `Poder ${statText(h, 'poder')} · Velocidade ${statText(h, 'velocidade')} · Estamina ${statText(h, 'estamina')}`
-    + ` · Quantidade de Bombas ${h.stats.bombas} · Range da Bomba ${h.stats.distancia}`;
+  return `${statIcon('poder')}Poder ${statText(h, 'poder')} · ${statIcon('velocidade')}Velocidade ${statText(h, 'velocidade')}`
+    + ` · ${statIcon('estamina')}Estamina ${statText(h, 'estamina')}`
+    + ` · ${statIcon('bombas')}Quantidade de Bombas ${h.stats.bombas} · ${statIcon('distancia')}Range da Bomba ${h.stats.distancia}`;
 }
 
 function heroStatus(h) {
@@ -455,10 +456,10 @@ function showHeroPopup(h, title, note = 'O herói já foi para o mapa trabalhar.
     <div><b>${h.name}</b></div>
     <div class="released-rarity" style="background:${rarityColor(h.rarity)}">${h.rarity}</div>
     <div class="released-stats">
-      <span>Poder ${statText(h, 'poder')}</span><span>Velocidade ${statText(h, 'velocidade')}</span>
-      <span>Estamina ${statText(h, 'estamina')}</span><span>Quantidade de Bombas ${s.bombas}</span>
+      <span>${statIcon('poder')}Poder ${statText(h, 'poder')}</span><span>${statIcon('velocidade')}Velocidade ${statText(h, 'velocidade')}</span>
+      <span>${statIcon('estamina')}Estamina ${statText(h, 'estamina')}</span><span>${statIcon('bombas')}Quantidade de Bombas ${s.bombas}</span>
       <span>🔋 Bateria ${heroMaxEnergy(h)}</span>
-      <span>Range da Bomba ${s.distancia}</span>
+      <span>${statIcon('distancia')}Range da Bomba ${s.distancia}</span>
     </div>
     <div class="muted">Habilidades: ${abilities}</div>
     <div class="muted" style="margin-top:6px">${note}</div>`;
@@ -1101,11 +1102,11 @@ function renderHeroDetail() {
     </div>
     <div class="muted">${heroStatus(h)}</div>
     <div class="detail-stats">
-      <span>Poder <b>${statText(h, 'poder')}</b></span>
-      <span>Velocidade <b>${statText(h, 'velocidade')}</b></span>
-      <span>Estamina <b>${statText(h, 'estamina')}</b></span>
-      <span>Quantidade de Bombas <b>${s.bombas}</b></span>
-      <span>Range da Bomba <b>${s.distancia}</b></span>
+      <span>${statIcon('poder')}Poder <b>${statText(h, 'poder')}</b></span>
+      <span>${statIcon('velocidade')}Velocidade <b>${statText(h, 'velocidade')}</b></span>
+      <span>${statIcon('estamina')}Estamina <b>${statText(h, 'estamina')}</b></span>
+      <span>${statIcon('bombas')}Quantidade de Bombas <b>${s.bombas}</b></span>
+      <span>${statIcon('distancia')}Range da Bomba <b>${s.distancia}</b></span>
       <span>Bombas disponíveis <b>${s.bombas - h.activeBombs}/${s.bombas}</b></span>
     </div>
     <div class="bar energy ${energyPct < LOW_ENERGY_PERCENT ? 'low' : ''}"><div style="width:${energyPct}%"></div></div>
