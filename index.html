@@ -336,26 +336,6 @@
     }
     .shop-bar b { font-variant-numeric: tabular-nums; }
     .shop-actions { display: flex; gap: 8px; }
-    .sell-modal { width: min(560px, 92vw); }
-    #sell-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 55vh;
-      overflow-y: auto;
-      text-align: left;
-    }
-    .sell-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 6px;
-      background: #1f2130;
-      font-size: 13px;
-    }
-    .sell-info { flex: 1; min-width: 0; }
-    .sell-row button { min-width: 150px; padding: 6px 10px; }
     .danger {
       background: #ff5252;
       border: none;
@@ -692,9 +672,6 @@
       <h2>Loja</h2>
       <div class="shop-bar">
         <div class="muted" id="shop-note"></div>
-        <div class="shop-actions">
-          <button class="secondary" id="open-sell">Venda</button>
-        </div>
       </div>
       <div class="shop-buy-row">
         <!-- Compra de heróis -->
@@ -751,18 +728,6 @@
       <div class="modal-actions">
         <button class="secondary" id="upgrade-cancel">Cancelar</button>
         <button class="primary" id="upgrade-confirm">Confirmar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Pop-up de venda de heróis (Loja) -->
-  <div class="modal-backdrop" id="sell-modal">
-    <div class="modal sell-modal">
-      <h3>Vender Personagem</h3>
-      <p id="sell-note"></p>
-      <div id="sell-list"></div>
-      <div class="modal-actions">
-        <button class="secondary" id="sell-close">Fechar</button>
       </div>
     </div>
   </div>

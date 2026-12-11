@@ -168,7 +168,7 @@ function renderPanels() {
   if (activeTab === 'herois') {
     const full = game.isHeroLimitReached;
     $('heroes-count').textContent = `${game.heroes.length}/${HERO_LIMIT} heróis`
-      + (full ? ' · limite atingido (venda ou funda heróis para liberar vaga)' : '');
+      + (full ? ' · limite atingido (funda heróis no Laboratório para liberar vaga)' : '');
     $('caged-count').textContent = caged > 0
       ? `${caged} herói(s) preso(s) em jaula esperando para ser libertado(s)`
       : 'Nenhum herói preso em jaula';
@@ -378,56 +378,6 @@ $('upgrade-confirm').addEventListener('click', () => {
   const hero = game.heroes.find((h) => h.id === pendingUpgradeId);
   if (hero) game.upgradeHero(hero);
   closeUpgradeConfirm();
-  renderPanels();
-});
-
-// ---------- Venda de heróis (Loja) ----------
-
-let pendingSellId = null; // herói esperando o clique de confirmação
-
-function renderSellList() {
-  const onlyOne = game.heroes.length <= 1;
-  $('sell-note').textContent = onlyOne
-    ? 'Você precisa manter pelo menos 1 herói.'
-    : `Valor de venda: ${Math.round(SELL_RATE * 100)}% do preço da loja.`;
-  $('sell-list').innerHTML = game.heroes.map((h) => {
-    const s = h.stats;
-    const value = heroSellValue(h).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-    const confirming = pendingSellId === h.id;
-    const where = h.location === HeroLocation.CASA ? 'Na casa' : 'No mapa';
-    return `
-      <div class="sell-row">
-        <span class="dot" style="background:${rarityColor(h.rarity)}">${h.id}</span>
-        <div class="sell-info">
-          <div><b>${h.name}</b> <span class="rarity">${h.rarity}</span> <span class="badge">${where}</span></div>
-          <div class="stats">P ${heroStat(h, 'poder')} · V ${heroStat(h, 'velocidade')} · E ${heroStat(h, 'estamina')} · B ${s.bombas} · D ${s.distancia} · ${h.abilities.size} hab.</div>
-        </div>
-        <button class="${confirming ? 'danger' : 'primary'}" data-sell="${h.id}" ${onlyOne ? 'disabled' : ''}>
-          ${confirming ? `Confirmar · +${value}` : `Vender · ${value}`}
-        </button>
-      </div>`;
-  }).join('');
-}
-
-$('open-sell').addEventListener('click', () => {
-  pendingSellId = null;
-  renderSellList();
-  $('sell-modal').classList.add('open');
-});
-$('sell-close').addEventListener('click', () => $('sell-modal').classList.remove('open'));
-$('sell-list').addEventListener('click', (e) => {
-  const btn = e.target.closest('button[data-sell]');
-  if (!btn || btn.disabled) return;
-  const id = Number(btn.dataset.sell);
-  if (pendingSellId !== id) {
-    pendingSellId = id; // primeiro clique: pede confirmação
-  } else {
-    const hero = game.heroes.find((h) => h.id === id);
-    if (hero) game.sellHero(hero);
-    if (selectedId === id) selectedId = null;
-    pendingSellId = null;
-  }
-  renderSellList();
   renderPanels();
 });
 

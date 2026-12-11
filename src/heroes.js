@@ -56,47 +56,47 @@ const ATTRIBUTES = Object.freeze({
   distancia:  { label: 'Distância',  min: 1, max: 10 },
 });
 
-// Por raridade: preço na loja, faixa [mín, máx] de cada atributo e o máximo
+// Por raridade: faixa [mín, máx] de cada atributo e o máximo
 // de habilidades. allAbilities = nasce com todas as habilidades.
 const RARITY_DEFS = Object.freeze({
   'Comum': {
-    price: 10, maxAbilities: 1,
+    maxAbilities: 1,
     stats: { poder: [1, 3], velocidade: [1, 3], estamina: [1, 3], bombas: [1, 1], distancia: [1, 1] },
   },
   'Raro': {
-    price: 20, maxAbilities: 2,
+    maxAbilities: 2,
     stats: { poder: [3, 6], velocidade: [3, 6], estamina: [3, 6], bombas: [1, 2], distancia: [1, 2] },
   },
   'Super Raro': {
-    price: 50, maxAbilities: 3,
+    maxAbilities: 3,
     stats: { poder: [6, 9], velocidade: [6, 9], estamina: [6, 9], bombas: [1, 3], distancia: [1, 3] },
   },
   'Épico': {
-    price: 100, maxAbilities: 4,
+    maxAbilities: 4,
     stats: { poder: [9, 12], velocidade: [9, 12], estamina: [9, 12], bombas: [1, 4], distancia: [1, 4] },
   },
   'Lendário': {
-    price: 500, maxAbilities: 5,
+    maxAbilities: 5,
     stats: { poder: [12, 15], velocidade: [12, 15], estamina: [12, 15], bombas: [1, 5], distancia: [1, 5] },
   },
   'Super Lendário': {
-    price: 1000, maxAbilities: 6,
+    maxAbilities: 6,
     stats: { poder: [15, 18], velocidade: [15, 18], estamina: [15, 18], bombas: [1, 6], distancia: [1, 6] },
   },
   'Mega': {
-    price: 5000, maxAbilities: 7,
+    maxAbilities: 7,
     stats: { poder: [18, 21], velocidade: [18, 21], estamina: [18, 21], bombas: [1, 7], distancia: [1, 7] },
   },
   'Super Mega': {
-    price: 10000, maxAbilities: 7, allAbilities: true,
+    maxAbilities: 7, allAbilities: true,
     stats: { poder: [21, 24], velocidade: [21, 24], estamina: [21, 24], bombas: [1, 8], distancia: [1, 8] },
   },
   'Místico': {
-    price: 50000, maxAbilities: 7, allAbilities: true,
+    maxAbilities: 7, allAbilities: true,
     stats: { poder: [24, 27], velocidade: [24, 27], estamina: [24, 27], bombas: [1, 9], distancia: [1, 9] },
   },
   'Super Místico': {
-    price: 100000, maxAbilities: 7, allAbilities: true,
+    maxAbilities: 7, allAbilities: true,
     stats: { poder: [27, 30], velocidade: [27, 30], estamina: [27, 30], bombas: [1, 10], distancia: [1, 10] },
   },
 });
@@ -104,17 +104,6 @@ const RARITY_DEFS = Object.freeze({
 // Até Mega: cada vaga de habilidade (maxAbilities) tem 25% de chance de
 // receber 1 habilidade sorteada entre as que o herói ainda não tem.
 const ABILITY_SLOT_CHANCE = 0.25;
-
-function rarityPrice(rarity) {
-  return RARITY_DEFS[rarity].price;
-}
-
-// Venda: 80% do preço de compra da raridade na loja.
-const SELL_RATE = 0.8;
-
-function heroSellValue(hero) {
-  return rarityPrice(hero.rarity) * SELL_RATE;
-}
 
 const Ability = Object.freeze({
   DANO_BAU: 'Dano de Baú',
