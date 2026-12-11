@@ -542,7 +542,7 @@ $('overflow-confirm').addEventListener('click', () => {
 // ---------- Depósito (aba Heróis) ----------
 
 let pendingDeleteId = null; // herói esperando o clique de confirmação da exclusão
-let swapDepotId = null;     // herói do Depósito escolhido para a Troca
+let swapDepotId = null;     // herói do Depósito escolhido para Alocar
 
 function heroInfoBlock(h, extra = '') {
   return `
@@ -557,30 +557,39 @@ function renderDepot() {
   const swapHero = game.depot.find((h) => h.id === swapDepotId) || null;
   if (!swapHero) swapDepotId = null;
 
-  // Troca: escolher qual herói ativo vai para o Depósito no lugar dele.
+  // Alocar: escolher um espaço vazio da aba Heróis ou um herói ativo para trocar.
   if (swapHero) {
-    $('depot-note').textContent = `Troca: escolha o herói ativo que vai para o Depósito. ${swapHero.name} assume o lugar dele.`;
+    const free = HERO_LIMIT - game.heroes.length;
+    $('depot-note').textContent = `Alocar ${swapHero.name}: escolha um espaço vazio ou um herói ativo para trocar `
+      + '(o herói ativo escolhido vai para o Depósito).';
     const where = (h) => `<span class="badge">${h.location === HeroLocation.CASA ? 'Na casa' : 'No mapa'}</span>`;
+    const emptySlot = free > 0 ? `
+      <div class="depot-row empty-slot">
+        <div class="depot-info"><b>Espaço vazio</b> <span class="badge">${free} de ${HERO_LIMIT} livre(s)</span>
+          <div class="stats">${swapHero.name} sai do Depósito e vai trabalhar no mapa.</div></div>
+        <button class="primary" data-depot-act="allocate-empty" data-id="${swapHero.id}">Alocar aqui</button>
+      </div>` : '';
     setHTML('depot-list', `
       <div class="depot-row marked-swap">${heroInfoBlock(swapHero, ' <span class="badge">Depósito</span>')}
         <button class="secondary" data-depot-act="swap-cancel" data-id="${swapHero.id}">Cancelar</button>
       </div>
-      <div class="muted" style="margin:4px 0">Trocar com:</div>
+      <div class="muted" style="margin:4px 0">Alocar em:</div>
+      ${emptySlot}
       ${game.heroes.map((h) => `
         <div class="depot-row">${heroInfoBlock(h, ` ${where(h)}`)}
           <button class="primary" data-depot-act="swap-with" data-id="${h.id}">Trocar</button>
-        </div>`).join('') || emptyBox('Nenhum herói ativo.')}`);
+        </div>`).join('')}`);
     return;
   }
 
   $('depot-note').textContent = `${game.depot.length}/${DEPOT_LIMIT} heróis guardados. `
-    + 'Heróis do Depósito ficam fora do jogo (não trabalham). Use "Troca" para trocar com um herói ativo; também podem ser usados na Fusão.';
+    + 'Heróis do Depósito ficam fora do jogo (não trabalham). Use "Alocar" para colocá-lo num espaço vazio ou trocar com um herói ativo; também podem ser usados na Fusão.';
   const sorted = [...game.depot].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity) || a.id - b.id);
   setHTML('depot-list', sorted.length ? sorted.map((h) => {
     const confirming = pendingDeleteId === h.id;
     return `
       <div class="depot-row">${heroInfoBlock(h)}
-        <button class="primary" data-depot-act="swap" data-id="${h.id}" ${game.heroes.length ? '' : 'disabled'}>Troca</button>
+        <button class="primary" data-depot-act="swap" data-id="${h.id}">Alocar</button>
         <button class="danger" data-depot-act="delete" data-id="${h.id}">${confirming ? 'Confirmar exclusão' : 'Excluir'}</button>
       </div>`;
   }).join('') : emptyBox('O Depósito está vazio.'));
@@ -603,12 +612,21 @@ $('depot-list').addEventListener('click', (e) => {
     renderDepot();
     return;
   }
+  if (act === 'allocate-empty') {
+    const hero = game.depot.find((h) => h.id === swapDepotId);
+    if (hero && game.allocateFromDepot(hero)) showToast(`${hero.name} foi alocado num espaço vazio e já está no mapa.`);
+    swapDepotId = null;
+    saveGame(game);
+    renderDepot();
+    renderPanels();
+    return;
+  }
   if (act === 'swap-with') {
     const incoming = game.depot.find((h) => h.id === swapDepotId);
     const outgoing = game.heroes.find((h) => h.id === id);
     if (incoming && outgoing && game.swapWithDepot(incoming, outgoing)) {
       if (selectedId === outgoing.id) selectedId = null;
-      showToast(`Troca feita: ${incoming.name} entrou no lugar de ${outgoing.name}, que foi para o Depósito.`);
+      showToast(`${incoming.name} foi alocado no lugar de ${outgoing.name}, que foi para o Depósito.`);
     }
     swapDepotId = null;
     saveGame(game);
