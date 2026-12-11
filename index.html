@@ -56,13 +56,57 @@
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
+    /* Ícone de moeda (pixel art de sprites.js, posto em --coin-icon) */
     .coin {
+      display: inline-block;
       width: 16px;
       height: 16px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #fff1a8, #e8b923 60%, #a87a10);
-      box-shadow: 0 0 0 1px #6b4d08;
+      background: var(--coin-icon) center / contain no-repeat;
+      image-rendering: pixelated;
     }
+    .wallet .coin { width: 22px; height: 22px; }
+    .wallet.bump { animation: wallet-bump 0.25s ease-out; }
+    @keyframes wallet-bump { 50% { transform: scale(1.12); } }
+    .coin-fly {
+      position: fixed; width: 22px; height: 22px; z-index: 60;
+      pointer-events: none; image-rendering: pixelated;
+      transform: translate(-50%, -50%);
+    }
+    /* Aura da raridade nos retratos */
+    .hero-portrait, .hcard-img { filter: drop-shadow(0 0 3px var(--aura, transparent)); }
+
+    /* Cartas da animação de compra */
+    .modal.summon-modal { width: min(760px, 96vw); max-width: 96vw; }
+    .summon-window {
+      position: relative; overflow: hidden; height: 196px; margin: 10px 0;
+      border-radius: 10px; background: #15161f; box-shadow: inset 0 0 18px rgba(0,0,0,0.8);
+    }
+    /* Marcadores (triângulos) em cima e embaixo do centro da faixa */
+    .summon-window::before, .summon-window::after {
+      content: ''; position: absolute; left: 50%; z-index: 2; transform: translateX(-50%);
+      border: 9px solid transparent; filter: drop-shadow(0 0 4px #ffd23f);
+    }
+    .summon-window::before { top: 0; border-top-color: #ffd23f; }
+    .summon-window::after { bottom: 0; border-bottom-color: #ffd23f; }
+    .summon-track { display: flex; gap: 10px; padding: 14px 0; will-change: transform; }
+    .hcard {
+      flex: none; width: 112px; height: 164px; box-sizing: border-box;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      padding: 8px 6px 10px; border-radius: 10px;
+      border: 4px solid var(--pastel); background: linear-gradient(#2c2e40, #1d1e2a);
+      box-shadow: 0 0 0 1px #0d0e14, inset 0 0 14px color-mix(in srgb, var(--rc) 35%, transparent);
+    }
+    .hcard-img { width: 80px; height: 80px; image-rendering: pixelated; margin-bottom: auto; --aura: var(--rc); }
+    .hcard-rarity { font-size: 11px; font-weight: 700; color: var(--pastel); }
+    .hcard-name { font-size: 14px; font-weight: 800; letter-spacing: 0.5px; text-align: center; line-height: 1.1; }
+    .hcard-id { font-size: 10px; opacity: 0.6; }
+    .hcard.win { transform: scale(1.06); box-shadow: 0 0 18px var(--rc), 0 0 0 2px #fff; transition: transform 0.2s, box-shadow 0.2s; }
+    .summon-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-height: 46vh; overflow-y: auto; }
+    .hcard.small { width: 92px; height: 132px; }
+    .hcard.small .hcard-img { width: 60px; height: 60px; }
+    .hcard.small .hcard-name { font-size: 12px; }
+    .hcard.reveal { animation: card-in 0.35s ease-out both; }
+    @keyframes card-in { from { opacity: 0; transform: translateY(12px) scale(0.9); } }
 
     /* ---------- Conteúdo das abas ---------- */
     main { padding: 16px 0 32px; }
@@ -843,8 +887,8 @@
       <div id="wheel-status"></div>
       <button class="primary wheel-btn" id="wheel-spin">Girar</button>
       <div class="wheel-legend">
-        <span><i style="background:#a66cff"></i>Herói Super Lendário · 1/32</span>
-        <span><i style="background:#ff5e7e"></i>150 moedas · 1/32</span>
+        <span><i style="background:#ef1a74"></i>Herói Super Lendário · 1/32</span>
+        <span><i style="background:#3fd0c9"></i>150 moedas · 1/32</span>
         <span><i style="background:#ff9f43"></i>50 moedas · 4/32</span>
         <span><i style="background:#e8b923"></i>10 moedas · 6/32</span>
         <span><i style="background:#c99a1e"></i>5 moedas · 12/32</span>
@@ -886,7 +930,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.5v</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.6v</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -923,6 +967,20 @@
   </div>
 
   <!-- Resultado da compra de heróis na Loja -->
+  <!-- Loja: animação de cartas da compra de heróis -->
+  <div class="modal-backdrop" id="summon-modal">
+    <div class="modal summon-modal">
+      <h3 id="summon-title"></h3>
+      <div class="summon-window" id="summon-window"><div class="summon-track" id="summon-track"></div></div>
+      <div class="summon-grid" id="summon-grid"></div>
+      <p class="muted" id="summon-note"></p>
+      <div class="modal-actions">
+        <button class="secondary" id="summon-skip">Pular</button>
+        <button class="primary" id="summon-ok" hidden>OK</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="buy-result-modal">
     <div class="modal result-modal">
       <h3 id="buy-result-title"></h3>
@@ -1053,21 +1111,21 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.5b"></script>
-  <script src="src/map.js?v=0.9.5b"></script>
-  <script src="src/generator.js?v=0.9.5b"></script>
-  <script src="src/heroes.js?v=0.9.5b"></script>
-  <script src="src/wallet.js?v=0.9.5b"></script>
-  <script src="src/house.js?v=0.9.5b"></script>
-  <script src="src/shop.js?v=0.9.5b"></script>
-  <script src="src/wheel.js?v=0.9.5b"></script>
-  <script src="src/missions.js?v=0.9.5b"></script>
-  <script src="src/ai.js?v=0.9.5b"></script>
-  <script src="src/game.js?v=0.9.5b"></script>
-  <script src="src/sprites.js?v=0.9.5b"></script>
-  <script src="src/render.js?v=0.9.5b"></script>
-  <script src="src/save.js?v=0.9.5b"></script>
-  <script src="src/main.js?v=0.9.5b"></script>
-  <script src="src/wheel-ui.js?v=0.9.5b"></script>
+  <script src="src/objects.js?v=0.9.6"></script>
+  <script src="src/map.js?v=0.9.6"></script>
+  <script src="src/generator.js?v=0.9.6"></script>
+  <script src="src/heroes.js?v=0.9.6"></script>
+  <script src="src/wallet.js?v=0.9.6"></script>
+  <script src="src/house.js?v=0.9.6"></script>
+  <script src="src/shop.js?v=0.9.6"></script>
+  <script src="src/wheel.js?v=0.9.6"></script>
+  <script src="src/missions.js?v=0.9.6"></script>
+  <script src="src/ai.js?v=0.9.6"></script>
+  <script src="src/game.js?v=0.9.6"></script>
+  <script src="src/sprites.js?v=0.9.6"></script>
+  <script src="src/render.js?v=0.9.6"></script>
+  <script src="src/save.js?v=0.9.6"></script>
+  <script src="src/main.js?v=0.9.6"></script>
+  <script src="src/wheel-ui.js?v=0.9.6"></script>
 </body>
 </html>

@@ -12,8 +12,8 @@ const SLICE_COLORS = {
   moedas5: '#c99a1e',
   moedas10: '#e8b923',
   moedas50: '#ff9f43',
-  moedas150: '#ff5e7e',
-  superLendario: '#a66cff',
+  moedas150: '#3fd0c9',
+  superLendario: rarityColor('Super Lendário'),
 };
 
 let wheelRotation = 0;   // rotação atual da roda (radianos, sentido horário)

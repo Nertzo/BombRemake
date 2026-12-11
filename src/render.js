@@ -60,10 +60,18 @@ function drawMap(ctx, map, hover) {
   }
 }
 
+// Cores das raridades (0.9.6v), na ordem de Rarity: Comum ... Super Místico.
 const RARITY_COLORS = [
-  '#d9d9d9', '#4cd964', '#2fb8a6', '#4aa8ff', '#a66cff',
-  '#ff6ad5', '#ffb142', '#ff5252', '#00e5ff', '#fff36b',
+  '#c7cdd2', '#30e930', '#3098e9', '#8d1aef', '#efb01a',
+  '#ef1a74', '#ef4c1a', '#b02222', '#abdaf8', '#f8dcab',
 ];
+
+// Versão em tom pastel (misturada com branco), para as bordas das cartas.
+function rarityPastel(rarity, mix = 0.45) {
+  const hex = rarityColor(rarity).slice(1);
+  const c = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgb(${c.map((v) => Math.round(v + (255 - v) * mix)).join(',')})`;
+}
 
 function rarityColor(rarity) {
   return RARITY_COLORS[Rarity.indexOf(rarity)] || '#fff';
@@ -127,13 +135,24 @@ function drawHeroes(ctx, game, selectedId, showTargets) {
     if (h.moveTo && h.moveTo.x !== h.x) h.facingLeft = h.moveTo.x < h.x;
     const bob = h.moveTo ? Math.abs(Math.sin(h.progress * Math.PI)) * 2 : 0;
     const selected = h.id === selectedId;
+    // Aura da raridade: brilho na cor da raridade que pulsa devagar.
+    const color = rarityColor(h.rarity);
+    const pulse = 0.75 + 0.25 * Math.sin(game.time * 3 + h.id);
+    const aura = ctx.createRadialGradient(cx, cy - bob, s * 0.1, cx, cy - bob, s * 0.62);
+    aura.addColorStop(0, `${color}00`);
+    aura.addColorStop(0.55, `${color}${Math.round(150 * pulse).toString(16).padStart(2, '0')}`);
+    aura.addColorStop(1, `${color}00`);
+    ctx.fillStyle = aura;
+    ctx.fillRect(cx - s * 0.65, cy - bob - s * 0.65, s * 1.3, s * 1.3);
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
     ctx.ellipse(cx, cy + s * 0.4, s * 0.34, s * 0.11, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = selected ? '#ffffff' : rarityColor(h.rarity);
-    ctx.lineWidth = selected ? 3 : 2;
-    ctx.stroke();
+    if (selected) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     ctx.imageSmoothingEnabled = false;
     ctx.save();
     ctx.translate(cx, cy - bob);
