@@ -1,60 +1,19 @@
-// Desenho do mapa em um <canvas>. Gráficos provisórios: formas e cores simples.
+// Desenho do mapa em um <canvas>. Chão, paredes, blocos, baús, jaula e bomba
+// usam os sprites em pixel art de sprites.js (ampliados sem suavização).
 
 const TILE_SIZE = 32;
 
 const COLORS = {
-  floor: '#243D00',
-  grid: 'rgba(0, 0, 0, 0.25)',
   hover: 'rgba(255, 255, 255, 0.35)',
-  [ObjectType.PAREDE]: '#E8EEFC',
-  [ObjectType.DESTRUTIVO]: '#57240A',
-  [ObjectType.BAU_TIER01]: '#a0652e',
-  [ObjectType.BAU_TIER02]: '#9aa3ad',
-  [ObjectType.BAU_TIER03]: '#e8b923',
-  [ObjectType.BAU_TIER04]: '#5fd4f0',
-  [ObjectType.JAULA]: '#6b6b78',
 };
-
-const RAINBOW = ['#ff5252', '#ffb142', '#ffe74c', '#4cd964', '#4aa8ff', '#a66cff'];
 
 function drawObject(ctx, obj, px, py) {
   const s = TILE_SIZE;
-  const def = getObjectDef(obj.type);
-
-  if (obj.type === ObjectType.PAREDE) {
-    ctx.fillStyle = COLORS[obj.type];
-    ctx.fillRect(px, py, s, s);
-    return;
-  }
-
-  if (obj.type === ObjectType.DESTRUTIVO) {
-    // Sem número nem barra de vida: qualquer explosão destrói o bloco.
-    ctx.fillStyle = COLORS[obj.type];
-    ctx.fillRect(px + 3, py + 3, s - 6, s - 6);
-  } else if (def.category === Category.BAU) {
-    if (obj.type === ObjectType.BAU_TIER05) {
-      const grad = ctx.createLinearGradient(px + 4, 0, px + s - 4, 0);
-      RAINBOW.forEach((c, i) => grad.addColorStop(i / (RAINBOW.length - 1), c));
-      ctx.fillStyle = grad;
-    } else {
-      ctx.fillStyle = COLORS[obj.type];
-    }
-    ctx.fillRect(px + 4, py + 8, s - 8, s - 14);
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.fillRect(px + 4, py + 14, s - 8, 2);   // tampa
-    ctx.fillRect(px + s / 2 - 2, py + 13, 4, 5); // fechadura
-  } else if (obj.type === ObjectType.JAULA) {
-    ctx.strokeStyle = COLORS[obj.type];
-    ctx.lineWidth = 2;
-    ctx.strokeRect(px + 5, py + 5, s - 10, s - 10);
-    for (let i = 1; i <= 3; i++) {
-      const bx = px + 5 + ((s - 10) / 4) * i;
-      ctx.beginPath();
-      ctx.moveTo(bx, py + 5);
-      ctx.lineTo(bx, py + s - 5);
-      ctx.stroke();
-    }
-  }
+  const sprite = obj.type === ObjectType.BAU_TIER05
+    ? rainbowChestFrame(performance.now() / 1000) // brilho em onda, animado
+    : SPRITES[obj.type];
+  if (sprite) ctx.drawImage(sprite, px, py, s, s);
+  if (obj.type === ObjectType.PAREDE || obj.type === ObjectType.DESTRUTIVO) return;
 
   // Barra de vida de baús e jaulas (só quando já tomaram dano)
   if (obj.hp < obj.maxHp) {
@@ -66,9 +25,27 @@ function drawObject(ctx, obj, px, py) {
   }
 }
 
+// Chão pré-desenhado uma vez (o tamanho do mapa não muda).
+let floorCache = null;
+
+function floorLayer(map) {
+  const w = map.cols * TILE_SIZE;
+  const h = map.rows * TILE_SIZE;
+  if (floorCache && floorCache.width === w && floorCache.height === h) return floorCache;
+  floorCache = document.createElement('canvas');
+  floorCache.width = w;
+  floorCache.height = h;
+  const g = floorCache.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  for (let y = 0; y < map.rows; y++) {
+    for (let x = 0; x < map.cols; x++) g.drawImage(SPRITES.floor, x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+  }
+  return floorCache;
+}
+
 function drawMap(ctx, map, hover) {
-  ctx.fillStyle = COLORS.floor;
-  ctx.fillRect(0, 0, map.cols * TILE_SIZE, map.rows * TILE_SIZE);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(floorLayer(map), 0, 0);
 
   for (let y = 0; y < map.rows; y++) {
     for (let x = 0; x < map.cols; x++) {
@@ -76,19 +53,6 @@ function drawMap(ctx, map, hover) {
       if (obj) drawObject(ctx, obj, x * TILE_SIZE, y * TILE_SIZE);
     }
   }
-
-  ctx.strokeStyle = COLORS.grid;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = 0; x <= map.cols; x++) {
-    ctx.moveTo(x * TILE_SIZE + 0.5, 0);
-    ctx.lineTo(x * TILE_SIZE + 0.5, map.rows * TILE_SIZE);
-  }
-  for (let y = 0; y <= map.rows; y++) {
-    ctx.moveTo(0, y * TILE_SIZE + 0.5);
-    ctx.lineTo(map.cols * TILE_SIZE, y * TILE_SIZE + 0.5);
-  }
-  ctx.stroke();
 
   if (hover) {
     ctx.fillStyle = COLORS.hover;
@@ -111,19 +75,17 @@ function drawBombs(ctx, game) {
     const off = b.slide ? b.slide.progress : 0;
     const cx = (b.x + (b.slide ? b.slide.dx * off : 0) + 0.5) * s;
     const cy = (b.y + (b.slide ? b.slide.dy * off : 0) + 0.5) * s;
+    // pulsa mais rápido perto de explodir; a faísca do pavio pisca
     const pulse = 1 + 0.08 * Math.sin(game.time * (12 - b.timer * 1.5));
-    ctx.fillStyle = '#111';
+    const size = s * pulse;
+    const spark = Math.floor(game.time * 8) % 2 === 0;
+    ctx.imageSmoothingEnabled = false;
+    // sombra no chão
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
     ctx.beginPath();
-    ctx.arc(cx, cy, s * 0.32 * pulse, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + s * 0.36, s * 0.3, s * 0.09, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = rarityColor(b.owner.rarity);
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 10px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(Math.ceil(b.timer), cx, cy);
+    ctx.drawImage(spark ? SPRITES.bombSpark : SPRITES.bomb, cx - size / 2, cy - size / 2, size, size);
   }
 }
 

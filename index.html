@@ -82,6 +82,28 @@
       image-rendering: pixelated;
       border: 4px solid #2c2e40;
     }
+    /* Mapa: moldura de metal com rebites e luzes amarelas (estilo 16 bits).
+       A moldura fica no contêiner; o canvas não tem borda, para o clique
+       cair na célula certa. */
+    #game { border: 0; }
+    .map-wrap {
+      padding: 14px;
+      border-radius: 6px;
+      border: 2px solid #1b1d24;
+      background:
+        radial-gradient(circle, #ffe066 0 2px, #b8860b 2.5px, transparent 3.5px) 24px 0 / 64px 14px repeat-x,
+        radial-gradient(circle, #ffe066 0 2px, #b8860b 2.5px, transparent 3.5px) 24px 100% / 64px 14px repeat-x,
+        radial-gradient(circle, #ffe066 0 2px, #b8860b 2.5px, transparent 3.5px) 0 24px / 14px 64px repeat-y,
+        radial-gradient(circle, #ffe066 0 2px, #b8860b 2.5px, transparent 3.5px) 100% 24px / 14px 64px repeat-y,
+        linear-gradient(#a3aab6, #7c8390);
+      box-shadow: inset 0 0 0 2px #c9cfd9, 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    .map-wrap #game { box-shadow: 0 0 0 3px #3c414c, 0 0 0 4px #c9cfd9; }
+    .stat-icon {
+      width: 16px; height: 16px; vertical-align: -3px; margin-right: 2px;
+      image-rendering: pixelated;
+    }
+    .detail-stats .stat-icon { width: 20px; height: 20px; vertical-align: -4px; }
     body.admin canvas { cursor: crosshair; }
 
     /* ---------- Modo Usuário / Administrador ---------- */
@@ -490,7 +512,7 @@
     .hero-detail[hidden] { display: none; }
     .hero-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
     .hero-detail-head .detail-close { margin-left: auto; padding: 2px 10px; }
-    .detail-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; margin: 8px 0; font-size: 14px; }
+    .detail-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 12px; margin: 8px 0; font-size: 14px; }
     .detail-abilities-title { margin-top: 8px; font-weight: 700; }
     .detail-abilities { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
     #game { cursor: pointer; }
@@ -644,7 +666,8 @@
 
     /* Mapa: inteiro na tela; "Ampliar" deixa as células maiores e arrasta para o lado */
     body.mobile .map-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 4px; }
-    body.mobile .map-wrap canvas { width: 100%; border-width: 2px; }
+    body.mobile .map-wrap canvas { width: 100%; }
+    body.mobile .map-wrap { padding: 8px; }
     body.mobile.map-zoomed .map-wrap canvas { width: 840px; max-width: none; }
 
     /* Cartões e botões maiores para o dedo */
@@ -857,7 +880,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.4v</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.5v</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1024,20 +1047,21 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.4"></script>
-  <script src="src/map.js?v=0.9.4"></script>
-  <script src="src/generator.js?v=0.9.4"></script>
-  <script src="src/heroes.js?v=0.9.4"></script>
-  <script src="src/wallet.js?v=0.9.4"></script>
-  <script src="src/house.js?v=0.9.4"></script>
-  <script src="src/shop.js?v=0.9.4"></script>
-  <script src="src/wheel.js?v=0.9.4"></script>
-  <script src="src/missions.js?v=0.9.4"></script>
-  <script src="src/ai.js?v=0.9.4"></script>
-  <script src="src/game.js?v=0.9.4"></script>
-  <script src="src/render.js?v=0.9.4"></script>
-  <script src="src/save.js?v=0.9.4"></script>
-  <script src="src/main.js?v=0.9.4"></script>
-  <script src="src/wheel-ui.js?v=0.9.4"></script>
+  <script src="src/objects.js?v=0.9.5"></script>
+  <script src="src/map.js?v=0.9.5"></script>
+  <script src="src/generator.js?v=0.9.5"></script>
+  <script src="src/heroes.js?v=0.9.5"></script>
+  <script src="src/wallet.js?v=0.9.5"></script>
+  <script src="src/house.js?v=0.9.5"></script>
+  <script src="src/shop.js?v=0.9.5"></script>
+  <script src="src/wheel.js?v=0.9.5"></script>
+  <script src="src/missions.js?v=0.9.5"></script>
+  <script src="src/ai.js?v=0.9.5"></script>
+  <script src="src/game.js?v=0.9.5"></script>
+  <script src="src/sprites.js?v=0.9.5"></script>
+  <script src="src/render.js?v=0.9.5"></script>
+  <script src="src/save.js?v=0.9.5"></script>
+  <script src="src/main.js?v=0.9.5"></script>
+  <script src="src/wheel-ui.js?v=0.9.5"></script>
 </body>
 </html>
