@@ -97,14 +97,62 @@ function drawBombs(ctx, game) {
   }
 }
 
+// Explosão (0.9.8d): um raio de fogo em cruz, como nas referências.
+// 1) O raio sai do centro e corre até o fim do alcance (EXPLOSION_GROW).
+// 2) Fica cheio um instante.
+// 3) Vai afinando no próprio raio até sumir.
+// Camadas de fora para dentro: vermelho, laranja, amarelo e o miolo branco.
+const EXPLOSION_GROW = 0.12;   // segundos para o raio chegar ao fim
+const EXPLOSION_HOLD = 0.1;    // segundos cheio antes de afinar
+const EXPLOSION_LAYERS = [
+  { color: '#d8321a', width: 24 },
+  { color: '#ff8a1c', width: 18 },
+  { color: '#ffd23a', width: 12 },
+  { color: '#fff8d0', width: 5 },
+];
+
 function drawExplosions(ctx, game) {
   const s = TILE_SIZE;
   for (const e of game.explosions) {
-    const a = Math.max(0, e.timer / EXPLOSION_VISUAL_SECONDS);
-    ctx.fillStyle = `rgba(255, 140, 30, ${0.75 * a})`;
-    for (const c of e.cells) ctx.fillRect(c.x * s + 2, c.y * s + 2, s - 4, s - 4);
-    ctx.fillStyle = `rgba(255, 240, 140, ${0.8 * a})`;
-    for (const c of e.cells) ctx.fillRect(c.x * s + 10, c.y * s + 10, s - 20, s - 20);
+    const center = e.cells[0];
+    const age = EXPLOSION_VISUAL_SECONDS - e.timer;
+    // Comprimento de cada braço (em células), a partir das células atingidas.
+    const arms = [0, 0, 0, 0]; // direita, esquerda, baixo, cima
+    for (const c of e.cells) {
+      if (c.y === center.y && c.x > center.x) arms[0] = Math.max(arms[0], c.x - center.x);
+      if (c.y === center.y && c.x < center.x) arms[1] = Math.max(arms[1], center.x - c.x);
+      if (c.x === center.x && c.y > center.y) arms[2] = Math.max(arms[2], c.y - center.y);
+      if (c.x === center.x && c.y < center.y) arms[3] = Math.max(arms[3], center.y - c.y);
+    }
+    const reach = Math.min(1, age / EXPLOSION_GROW);           // 0 -> 1: o raio corre até o fim
+    const fadeStart = EXPLOSION_GROW + EXPLOSION_HOLD;
+    const fadeLen = EXPLOSION_VISUAL_SECONDS - fadeStart;
+    const thin = age <= fadeStart ? 1 : Math.max(0, 1 - (age - fadeStart) / fadeLen); // 1 -> 0: afina
+    const cx = (center.x + 0.5) * s;
+    const cy = (center.y + 0.5) * s;
+    const flicker = Math.sin(game.time * 60 + center.x * 3 + center.y) > 0 ? 2 : 0;
+    for (const layer of EXPLOSION_LAYERS) {
+      // Largura em passos de 2 px, para manter o visual em pixel.
+      const w = Math.round(((layer.width + (layer.width > 10 ? flicker : 0)) * thin) / 2) * 2;
+      if (w <= 0) continue;
+      const h = w / 2;
+      ctx.fillStyle = layer.color;
+      const len = (n) => n * s * reach;
+      // Braços (terminam meia célula depois do centro da última célula, com ponta arredondada).
+      const r = len(arms[0]), l = len(arms[1]), d = len(arms[2]), u = len(arms[3]);
+      const tip = (n) => (n > 0 ? s * 0.42 * reach : 0);
+      ctx.fillRect(cx, cy - h, r + tip(arms[0]) - h, w);
+      ctx.fillRect(cx - l - tip(arms[1]) + h, cy - h, l + tip(arms[1]) - h, w);
+      ctx.fillRect(cx - h, cy, w, d + tip(arms[2]) - h);
+      ctx.fillRect(cx - h, cy - u - tip(arms[3]) + h, w, u + tip(arms[3]) - h);
+      const dot = (x, y, radius) => { ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill(); };
+      if (arms[0]) dot(cx + r + tip(arms[0]) - h, cy, h);
+      if (arms[1]) dot(cx - l - tip(arms[1]) + h, cy, h);
+      if (arms[2]) dot(cx, cy + d + tip(arms[2]) - h, h);
+      if (arms[3]) dot(cx, cy - u - tip(arms[3]) + h, h);
+      // Centro: uma bola um pouco maior que o raio.
+      dot(cx, cy, h * 1.35);
+    }
   }
 }
 
