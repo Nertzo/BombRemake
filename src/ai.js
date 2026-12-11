@@ -14,13 +14,20 @@
 //
 // Objetos que já vão ser destruídos por bombas colocadas são ignorados.
 //
-// Tracking de Objetivo: quando um herói escolhe um baú/jaula (hero.focus),
-// ele reserva esse alvo (obj.claimedBy). Os outros heróis ignoram alvos
-// reservados e vão atrás dos livres mais próximos deles. Assim eles não se
-// amontoam no mesmo baú, um travando a bomba do outro. O herói fica com o
-// alvo até destruí-lo (ou até o alvo já ter dano suficiente reservado por
-// bombas), só recalculando a rota até ele. A reserva cai se o herói sair do
-// mapa, ficar sem Energia (descansando) ou trocar de alvo.
+// Tracking de Objetivo: quando um herói escolhe um baú/jaula, ele reserva
+// esse alvo (obj.claimedBy). Os outros heróis ignoram alvos reservados e vão
+// atrás dos livres mais próximos deles. hero.focus é o alvo atual.
+//
+// Lista de prioridade (hero.claims): o herói reserva até 1 alvo por bomba que
+// pode ter no mapa, sempre escolhendo o mais próximo pela melhor rota.
+// Com bombas sobrando, depois de colocar uma bomba num baú/jaula ele segue
+// para o próximo alvo da lista que dá para alcançar sem esperar — o mesmo
+// baú por outro lado, o 2º mais próximo, o 3º, e assim por diante. Se o
+// caminho travar (bomba ou bloco que já vai explodir), desvia para outro
+// alvo alcançável por caminho aberto. Espera quando todas as bombas dele já
+// estão no mapa ou quando não há outro alvo alcançável sem quebrar blocos.
+// As reservas caem quando o alvo já tem dano suficiente a caminho, quando o
+// herói sai do mapa ou fica sem Energia (descansando).
 // Se não sobrar nenhum alvo livre, o herói ajuda num alvo já reservado.
 
 const IDLE_RETHINK_SECONDS = 1;
@@ -48,7 +55,7 @@ function usefulHits(game, hero, x, y) {
 function claimIsActive(obj) {
   const h = obj.claimedBy;
   return !!h && h.location === HeroLocation.MAPA && h.state === 'trabalhando'
-    && !!h.focus && h.focus.obj === obj;
+    && !!h.claims && h.claims.some((c) => c.obj === obj);
 }
 
 function claimedByOther(obj, hero) {
@@ -63,16 +70,43 @@ function focusIsValid(game, hero) {
   return f.shared || !claimedByOther(f.obj, hero);
 }
 
+// Define o alvo atual e o coloca na lista de prioridade (reserva).
+// A lista guarda no máximo 1 alvo por bomba; os mais antigos saem primeiro.
 function setFocus(hero, target, shared = false) {
-  releaseFocus(hero);
   hero.focus = { ...target, shared };
-  if (!shared) target.obj.claimedBy = hero;
+  if (shared) return;
+  if (!hero.claims) hero.claims = [];
+  if (!hero.claims.some((c) => c.obj === target.obj)) hero.claims.push({ x: target.x, y: target.y, obj: target.obj });
+  target.obj.claimedBy = hero;
+  const max = Math.max(1, hero.stats.bombas);
+  while (hero.claims.length > max) dropClaim(hero, hero.claims.findIndex((c) => c.obj !== target.obj));
 }
 
+function dropClaim(hero, i) {
+  const [c] = hero.claims.splice(i, 1);
+  if (c && c.obj.claimedBy === hero) c.obj.claimedBy = null;
+}
+
+// Tira da lista os alvos destruídos ou que já têm dano suficiente a caminho.
+function pruneClaims(game, hero) {
+  if (!hero.claims) return;
+  for (let i = hero.claims.length - 1; i >= 0; i--) {
+    const c = hero.claims[i];
+    if (game.map.getObject(c.x, c.y) !== c.obj || !needsDamage(c.obj)) dropClaim(hero, i);
+  }
+}
+
+// Solta o alvo atual e todas as reservas (herói saiu do mapa, descansando...).
 function releaseFocus(hero) {
+  if (hero.claims) while (hero.claims.length) dropClaim(hero, 0);
   const f = hero.focus;
   if (f && f.obj.claimedBy === hero) f.obj.claimedBy = null;
   hero.focus = null;
+}
+
+// O herói tem bomba sobrando (e Energia para ela)?
+function hasSpareBomb(hero) {
+  return hero.activeBombs < hero.stats.bombas && hasEnergyForBomb(hero);
 }
 
 // Baús e jaulas que o herói conhece e que ainda precisam de dano.
@@ -135,7 +169,11 @@ const prevBuf = new Int32Array(MAX_CELLS);
 
 // Custo para o herói entrar na célula k, ou Infinity se impossível.
 // walkOnly: só células por onde dá para andar agora (sem quebrar nada).
-function stepCost(game, hero, k, bombs, passBlocks, bombStepCost, walkOnly) {
+// noWait: sem nada que obrigue a esperar (bomba no caminho, bloco que já vai
+// explodir, células em `avoid`); blocos que ainda precisam de dano valem,
+// porque o herói gasta uma bomba neles.
+function stepCost(game, hero, k, bombs, passBlocks, bombStepCost, walkOnly, noWait, avoid) {
+  if (avoid && avoid.has(k)) return Infinity;
   const obj = game.map.cells[k];
   if (obj) {
     const def = getObjectDef(obj.type);
@@ -143,16 +181,16 @@ function stepCost(game, hero, k, bombs, passBlocks, bombStepCost, walkOnly) {
     if (passBlocks) return 1;
     if (walkOnly) return Infinity;
     const remaining = obj.hp - (obj.pending || 0);
-    if (remaining <= 0) return 1 + RESERVED_BLOCK_COST;
+    if (remaining <= 0) return noWait ? Infinity : 1 + RESERVED_BLOCK_COST;
     return 1 + Math.ceil(remaining / heroStat(hero, 'poder')) * bombStepCost;
   }
-  if (bombs.has(k) && !passBlocks) return 1 + BOMB_IN_PATH_COST;
+  if (bombs.has(k) && !passBlocks) return noWait ? Infinity : 1 + BOMB_IN_PATH_COST;
   return 1;
 }
 
 // Melhor rota até a célula de bomba mais próxima dos alvos.
 // Sem `targets`, os alvos são os baús e jaulas que o herói conhece.
-function findPlan(game, hero, targets = knownTargets(game, hero), { walkOnly = false } = {}) {
+function findPlan(game, hero, targets = knownTargets(game, hero), { walkOnly = false, noWait = false, avoid = null } = {}) {
   const { map } = game;
   if (!targets.length) return null;
   const bombs = bombCells(game);
@@ -224,7 +262,7 @@ function findPlan(game, hero, targets = knownTargets(game, hero), { walkOnly = f
       const ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= map.cols || ny >= map.rows) continue;
       const nk = ny * map.cols + nx;
-      const nc = cost + stepCost(game, hero, nk, bombs, passBlocks, bombStepCost, walkOnly);
+      const nc = cost + stepCost(game, hero, nk, bombs, passBlocks, bombStepCost, walkOnly, noWait, avoid);
       if (nc < dist[nk]) {
         dist[nk] = nc;
         prev[nk] = k;
@@ -243,27 +281,59 @@ function planIsValid(game, hero) {
   return game.map.getObject(t.x, t.y) === t.obj && needsDamage(t.obj);
 }
 
-// Rota até o alvo em foco; sem foco válido, escolhe o alvo livre mais
-// próximo (ou, sem nenhum livre, ajuda num reservado) e o reserva.
-function makePlan(game, hero) {
+// Escolhe o próximo alvo:
+// 1) logo depois de bombar um baú/jaula, com bomba sobrando: o alvo mais
+//    próximo da lista de prioridade (as reservas do herói e os livres) que dá
+//    para alcançar sem esperar nada — pode ser o mesmo baú por outro lado, o
+//    2º mais próximo, o 3º...;
+// 2) senão: o alvo atual (rota que pode esperar bombas/blocos);
+// 3) senão: o alvo livre mais próximo; 4) sem nenhum livre, ajuda num reservado.
+function makePlan(game, hero, avoid = null) {
+  pruneClaims(game, hero);
+  if (hero.focus && !focusIsValid(game, hero)) hero.focus = null;
   let plan = null;
-  if (focusIsValid(game, hero) && !hero.focus.shared) plan = findPlan(game, hero, [hero.focus]);
+  let shared = false;
+  const spare = hasSpareBomb(hero);
+  const focus = hero.focus && !hero.focus.shared ? hero.focus : null;
+  const next = hero.nextTarget;
+  hero.nextTarget = false;
+  if (next && spare) plan = findPlan(game, hero, knownTargets(game, hero), { noWait: true, avoid });
+  if (!plan && focus) plan = findPlan(game, hero, [focus]);
+  if (!plan) plan = findPlan(game, hero, knownTargets(game, hero));
   if (!plan) {
-    releaseFocus(hero);
-    plan = findPlan(game, hero, knownTargets(game, hero));
-    if (plan) setFocus(hero, plan.target);
-    else {
-      plan = findPlan(game, hero, knownTargets(game, hero, { includeClaimed: true }));
-      if (plan) setFocus(hero, plan.target, claimedByOther(plan.target.obj, hero));
-    }
+    plan = findPlan(game, hero, knownTargets(game, hero, { includeClaimed: true }));
+    shared = !!plan && claimedByOther(plan.target.obj, hero);
   }
   if (!plan) {
+    hero.focus = null;
     hero.plan = null;
     hero.path = [];
     hero.idle = true;
     hero.thinkCooldown = IDLE_RETHINK_SECONDS;
     return false;
   }
+  setFocus(hero, plan.target, shared);
+  hero.idle = false;
+  hero.plan = { spot: plan.spot, target: plan.target, createdAt: game.time };
+  hero.path = plan.path;
+  return true;
+}
+
+// Caminho travado (bomba, bloco que já vai explodir...): com bomba sobrando,
+// segue para o próximo alvo da lista que dá para alcançar andando por
+// caminho já aberto, em vez de ficar parado. Não abre caminho novo quebrando
+// blocos só para não esperar: nos testes isso gastava a Bateria em blocos e
+// destruía bem menos baús. Retorna true se achou outro caminho.
+const DETOUR_RETRY_SECONDS = 1;        // sem desvio possível: tenta de novo depois
+
+function detour(game, hero, avoid = null) {
+  if (!hasSpareBomb(hero) || game.time < (hero.noDetourUntil || 0)) return false;
+  const plan = findPlan(game, hero, knownTargets(game, hero), { noWait: true, walkOnly: true, avoid });
+  if (!plan) {
+    hero.noDetourUntil = game.time + DETOUR_RETRY_SECONDS;
+    return false;
+  }
+  setFocus(hero, plan.target);
   hero.idle = false;
   hero.plan = { spot: plan.spot, target: plan.target, createdAt: game.time };
   hero.path = plan.path;
@@ -281,7 +351,7 @@ function heroThink(game, hero, dt) {
     return;
   }
   hero.waitingBomb = false;
-  if (hero.focus && !focusIsValid(game, hero)) releaseFocus(hero);
+  if (hero.focus && !focusIsValid(game, hero)) hero.focus = null;
 
   if (!planIsValid(game, hero) && !makePlan(game, hero)) return;
 
@@ -296,6 +366,7 @@ function heroThink(game, hero, dt) {
     if (game.canPlaceBomb(hero)) {
       game.placeBomb(hero);
       hero.plan = null;
+      hero.nextTarget = true;
     } else {
       waitABit(hero, true); // todas as bombas no mapa: espera uma explodir
     }
@@ -319,7 +390,7 @@ function heroThink(game, hero, dt) {
   if (bomb && game.map.isEmpty(next.x, next.y)) {
     if (hero.abilities.has(Ability.ARREMESSAR_BOMBA) && (bomb.slide || game.kick(bomb, dx, dy))) {
       hero.thinkCooldown = 0.1; // espera a bomba sair da frente
-    } else {
+    } else if (!detour(game, hero)) {
       waitABit(hero);
     }
     return;
@@ -329,7 +400,7 @@ function heroThink(game, hero, dt) {
   const obj = game.map.getObject(next.x, next.y);
   if (obj && getObjectDef(obj.type).destructible) {
     if (!needsDamage(obj)) {
-      waitABit(hero);
+      if (!detour(game, hero)) waitABit(hero); // bloco já vai explodir
     } else if (game.canPlaceBomb(hero)) {
       game.placeBomb(hero);
     } else if (hero.activeBombs < hero.stats.bombas && !game.isFreeForBomb(hero.x, hero.y)) {
@@ -343,7 +414,7 @@ function heroThink(game, hero, dt) {
       if (alt && alt.path.length && (!bombHere || walkSeconds < bombHere.timer)) {
         hero.plan = { spot: alt.spot, target: block, createdAt: game.time };
         hero.path = alt.path;
-      } else {
+      } else if (!detour(game, hero, new Set([game.map.index(next.x, next.y)]))) {
         // Não há outra célula melhor: espera a bomba daqui explodir.
         hero.waitingBomb = true;
         hero.thinkCooldown = bombHere ? bombHere.timer + 0.05 : IDLE_RETHINK_SECONDS;

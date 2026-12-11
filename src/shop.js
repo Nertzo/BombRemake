@@ -7,14 +7,58 @@
 const SHOP_HERO_PRICE = 10;
 const SHOP_QUANTITIES = Object.freeze([1, 10, 15]);
 
+// Cupons de desconto: caem dos Objeto_Destrutivo (0,1% por bloco destruído)
+// e valem só para a compra de heróis. Um cupom por compra (x1, x10 ou x15).
+const COUPON_DROP_CHANCE = 0.001;
+const COUPONS = Object.freeze([
+  { discount: 5, chance: 80 },
+  { discount: 10, chance: 15 },
+  { discount: 15, chance: 4.85 },
+  { discount: 50, chance: 0.15 },
+]);
+
+function emptyCoupons() {
+  return Object.fromEntries(COUPONS.map((c) => [c.discount, 0]));
+}
+
+// Sorteia o desconto de um cupom (5, 10, 15 ou 50) pela tabela COUPONS.
+function rollCoupon(rng = Math.random) {
+  const total = COUPONS.reduce((s, c) => s + c.chance, 0);
+  let r = rng() * total;
+  for (const c of COUPONS) {
+    if (r < c.chance) return c.discount;
+    r -= c.chance;
+  }
+  return COUPONS[0].discount;
+}
+
 class Shop {
   constructor(rng = Math.random) {
     this.rng = rng;
     this.quantity = SHOP_QUANTITIES[0];
+    this.coupons = emptyCoupons(); // { 5: qtd, 10: qtd, 15: qtd, 50: qtd }
+    this.selectedCoupon = 0;       // desconto escolhido para a próxima compra (0 = nenhum)
+  }
+
+  get basePrice() {
+    return SHOP_HERO_PRICE * this.quantity;
+  }
+
+  // Desconto que vale na próxima compra (0 se o cupom escolhido acabou).
+  get activeDiscount() {
+    return this.coupons[this.selectedCoupon] > 0 ? this.selectedCoupon : 0;
   }
 
   get price() {
-    return SHOP_HERO_PRICE * this.quantity;
+    return Math.round(this.basePrice * (100 - this.activeDiscount)) / 100;
+  }
+
+  addCoupon(discount) {
+    this.coupons[discount] = (this.coupons[discount] || 0) + 1;
+  }
+
+  selectCoupon(discount) {
+    this.selectedCoupon = this.coupons[discount] > 0 ? discount : 0;
   }
 
   // Alterna x1 -> x10 -> x15 -> x1.
@@ -25,8 +69,15 @@ class Shop {
   }
 
   // Cobra e sorteia `quantity` heróis. Retorna a lista de dados, ou null sem saldo.
+  // Com um cupom escolhido, aplica o desconto e gasta 1 cupom.
   buy(wallet, quantity = this.quantity) {
-    if (!wallet.spend(SHOP_HERO_PRICE * quantity)) return null;
+    const discount = this.activeDiscount;
+    const price = Math.round(SHOP_HERO_PRICE * quantity * (100 - discount)) / 100;
+    if (!wallet.spend(price)) return null;
+    if (discount) {
+      this.coupons[discount]--;
+      if (this.coupons[discount] <= 0) this.selectedCoupon = 0;
+    }
     return Array.from({ length: quantity }, () => randomHeroData(this.rng));
   }
 }

@@ -24,6 +24,7 @@ function serializeHero(h) {
     abilities: [...h.abilities],
     energy: h.energy,
     location: h.location,
+    autoRest: !!h.autoRest,
     state: h.state,
     x: h.x,
     y: h.y,
@@ -40,7 +41,8 @@ function restoreHero(d) {
   // Saves antes da versão 0.7 guardavam a estamina atual (0 a Estamina): vira
   // Energia na mesma proporção da Bateria (x50).
   const energy = d.energy ?? (d.stamina ?? 0) * ENERGY_PER_STAMINA;
-  Object.assign(h, { id: d.id, energy: Math.min(energy, heroMaxEnergy(h)), location: d.location, state: d.state, x: d.x, y: d.y });
+  // 0.8v: Quantidade de Bombas e Range da Bomba vêm da raridade (createHero).
+  Object.assign(h, { id: d.id, energy: Math.min(energy, heroMaxEnergy(h)), location: d.location, state: d.state, autoRest: !!d.autoRest, x: d.x, y: d.y });
   return h;
 }
 
@@ -54,6 +56,8 @@ function serializeGame(game) {
     houseTier: game.house.tier,
     wheelLastSpinDay: game.wheel.lastSpinDay,
     shopQuantity: game.shop.quantity,
+    coupons: game.shop.coupons,
+    selectedCoupon: game.shop.selectedCoupon,
     mapsCompleted: game.mapsCompleted,
     missions: {
       day: game.missions.day,
@@ -81,6 +85,8 @@ function restoreGame(data) {
   game.wheel.lastSpinDay = data.wheelLastSpinDay || null; // saves antigos: giro liberado
 
   if (SHOP_QUANTITIES.includes(data.shopQuantity)) game.shop.quantity = data.shopQuantity;
+  for (const c of COUPONS) game.shop.coupons[c.discount] = Math.max(0, (data.coupons && data.coupons[c.discount]) || 0);
+  game.shop.selectCoupon(data.selectedCoupon || 0);
   game.mapsCompleted = data.mapsCompleted || 0;
   if (data.missions) Object.assign(game.missions, data.missions);
   game.missions.refresh();
@@ -103,6 +109,10 @@ function restoreGame(data) {
   });
   // Máximo de 10 heróis ativos no mapa (saves antigos tinham até 15): o resto vai para a Reserva.
   for (const h of game.mapHeroes.slice(MAP_ACTIVE_LIMIT)) h.location = HeroLocation.RESERVA;
+  // 0.8.1v: herói sem Energia não fica mais no mapa; vai para o Descanso.
+  for (const h of game.mapHeroes) {
+    if (h.state === 'descansando' || !hasEnergyForBomb(h)) Object.assign(h, { location: HeroLocation.RESERVA, state: 'trabalhando', autoRest: true });
+  }
   game.depot = (data.depot || []).map((d) => Object.assign(restoreHero(d), { location: HeroLocation.DEPOSITO }));
   game.pendingPurchase = data.pendingPurchase || null;
   nextHeroId = data.nextHeroId;

@@ -51,14 +51,16 @@ const ATTRIBUTES = Object.freeze({
   velocidade: { label: 'Velocidade', min: 1, max: 30 }, // velocidade de locomoção
   // Estamina define o tamanho da Bateria: 1 de Estamina = 50 de Energia.
   estamina:   { label: 'Estamina',   min: 1, max: 30 },
-  bombas:     { label: 'Bombas',     min: 1, max: 10 }, // bombas no mapa ao mesmo tempo
-  // Distância: quantas células a explosão vai a partir do centro da bomba,
+  // Quantidade de Bombas: bombas no mapa ao mesmo tempo (fixa por raridade: Comum 1 ... Super Místico 10).
+  bombas:     { label: 'Quantidade de Bombas', min: 1, max: 10 },
+  // Range da Bomba: quantas células a explosão vai a partir do centro da bomba,
   // em cada direção (1 = só as células adjacentes, 10 = até 10 células).
-  distancia:  { label: 'Distância',  min: 1, max: 10 },
+  // Fixo por raridade: Comum 1 ... Super Místico 10.
+  distancia:  { label: 'Range da Bomba', min: 1, max: 10 },
 });
 
 // Por raridade: faixa [mín, máx] de cada atributo e o máximo
-// de habilidades. allAbilities = nasce com todas as habilidades.
+// de habilidades. Quantidade de Bombas e Range da Bomba são fixos por raridade. allAbilities = nasce com todas as habilidades.
 const RARITY_DEFS = Object.freeze({
   'Comum': {
     maxAbilities: 1,
@@ -66,39 +68,39 @@ const RARITY_DEFS = Object.freeze({
   },
   'Raro': {
     maxAbilities: 2,
-    stats: { poder: [3, 6], velocidade: [3, 6], estamina: [3, 6], bombas: [1, 2], distancia: [1, 2] },
+    stats: { poder: [3, 6], velocidade: [3, 6], estamina: [3, 6], bombas: [2, 2], distancia: [2, 2] },
   },
   'Super Raro': {
     maxAbilities: 3,
-    stats: { poder: [6, 9], velocidade: [6, 9], estamina: [6, 9], bombas: [1, 3], distancia: [1, 3] },
+    stats: { poder: [6, 9], velocidade: [6, 9], estamina: [6, 9], bombas: [3, 3], distancia: [3, 3] },
   },
   'Épico': {
     maxAbilities: 4,
-    stats: { poder: [9, 12], velocidade: [9, 12], estamina: [9, 12], bombas: [1, 4], distancia: [1, 4] },
+    stats: { poder: [9, 12], velocidade: [9, 12], estamina: [9, 12], bombas: [4, 4], distancia: [4, 4] },
   },
   'Lendário': {
     maxAbilities: 5,
-    stats: { poder: [12, 15], velocidade: [12, 15], estamina: [12, 15], bombas: [1, 5], distancia: [1, 5] },
+    stats: { poder: [12, 15], velocidade: [12, 15], estamina: [12, 15], bombas: [5, 5], distancia: [5, 5] },
   },
   'Super Lendário': {
     maxAbilities: 6,
-    stats: { poder: [15, 18], velocidade: [15, 18], estamina: [15, 18], bombas: [1, 6], distancia: [1, 6] },
+    stats: { poder: [15, 18], velocidade: [15, 18], estamina: [15, 18], bombas: [6, 6], distancia: [6, 6] },
   },
   'Mega': {
     maxAbilities: 7,
-    stats: { poder: [18, 21], velocidade: [18, 21], estamina: [18, 21], bombas: [1, 7], distancia: [1, 7] },
+    stats: { poder: [18, 21], velocidade: [18, 21], estamina: [18, 21], bombas: [7, 7], distancia: [7, 7] },
   },
   'Super Mega': {
     maxAbilities: 7, allAbilities: true,
-    stats: { poder: [21, 24], velocidade: [21, 24], estamina: [21, 24], bombas: [1, 8], distancia: [1, 8] },
+    stats: { poder: [21, 24], velocidade: [21, 24], estamina: [21, 24], bombas: [8, 8], distancia: [8, 8] },
   },
   'Místico': {
     maxAbilities: 7, allAbilities: true,
-    stats: { poder: [24, 27], velocidade: [24, 27], estamina: [24, 27], bombas: [1, 9], distancia: [1, 9] },
+    stats: { poder: [24, 27], velocidade: [24, 27], estamina: [24, 27], bombas: [9, 9], distancia: [9, 9] },
   },
   'Super Místico': {
     maxAbilities: 7, allAbilities: true,
-    stats: { poder: [27, 30], velocidade: [27, 30], estamina: [27, 30], bombas: [1, 10], distancia: [1, 10] },
+    stats: { poder: [27, 30], velocidade: [27, 30], estamina: [27, 30], bombas: [10, 10], distancia: [10, 10] },
   },
 });
 
@@ -181,6 +183,10 @@ function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], l
   }
   const s = {};
   for (const key of Object.keys(ATTRIBUTES)) s[key] = clampAttribute(key, stats[key]);
+  // Quantidade de Bombas e Range da Bomba são fixos por raridade (0.8v): vale
+  // também para heróis antigos, das jaulas e de compras pendentes.
+  s.bombas = RARITY_DEFS[rarity].stats.bombas[0];
+  s.distancia = RARITY_DEFS[rarity].stats.distancia[0];
 
   const id = nextHeroId++;
   return {
