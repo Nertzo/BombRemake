@@ -143,7 +143,24 @@ function clampAttribute(key, value) {
 
 let nextHeroId = 1;
 
-function createHero({ name, rarity = 'Comum', stats, abilities = [], level = 1 }) {
+// Atributos que a Fusão transfere. O bônus fica separado do valor base
+// (hero.stats) em hero.fusionBonus e só é somado no valor efetivo.
+const FUSION_STATS = Object.freeze(['poder', 'velocidade', 'estamina']);
+
+function emptyFusionBonus() {
+  return { poder: 0, velocidade: 0, estamina: 0 };
+}
+
+// Valor efetivo de um atributo: base + bônus de fusão.
+function heroStat(hero, key) {
+  return hero.stats[key] + ((hero.fusionBonus && hero.fusionBonus[key]) || 0);
+}
+
+function heroMaxStamina(hero) {
+  return heroStat(hero, 'estamina');
+}
+
+function createHero({ name, rarity = 'Comum', stats, abilities = [], level = 1, fusionBonus = null }) {
   if (!Number.isInteger(level) || level < 1 || level > HERO_MAX_LEVEL) {
     throw new Error(`Nível deve ser inteiro entre 1 e ${HERO_MAX_LEVEL}; recebeu ${level}`);
   }
@@ -162,8 +179,12 @@ function createHero({ name, rarity = 'Comum', stats, abilities = [], level = 1 }
     rarity,
     level,
     stats: s,
+    fusionBonus: { ...emptyFusionBonus(), ...(fusionBonus || {}) },
     abilities: new Set(abilities),
-    stamina: s.estamina,
+    stamina: s.estamina + ((fusionBonus && fusionBonus.estamina) || 0),
+    // Visão através das paredes: o herói sempre sabe onde estão todos os
+    // baús e jaulas do mapa (a IA usa isso para escolher o alvo).
+    seeThroughWalls: true,
     // Estado no mapa (preenchido ao entrar no jogo)
     x: 0, y: 0,          // célula atual
     moveTo: null,        // próxima célula enquanto anda

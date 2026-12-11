@@ -11,12 +11,12 @@ const FILL_CHANCE = 0.75;
 
 const SPAWN_TABLE = [
   { type: ObjectType.DESTRUTIVO, chance: 0.90 },      // 90%
-  { type: ObjectType.BAU_MADEIRA, chance: 0.0867 },   // 8,67%
-  { type: ObjectType.BAU_FERRO, chance: 0.03 },       // 3%
+  { type: ObjectType.BAU_TIER01, chance: 0.0867 },   // 8,67%
+  { type: ObjectType.BAU_TIER02, chance: 0.03 },       // 3%
   { type: ObjectType.JAULA, chance: 0.005 },          // 0,5%
-  { type: ObjectType.BAU_OURO, chance: 0.001 },       // 0,1%
-  { type: ObjectType.BAU_DIAMANTE, chance: 0.0005 },  // 0,05%
-  { type: ObjectType.BAU_ARCO_IRIS, chance: 0.0002 }, // 0,02%
+  { type: ObjectType.BAU_TIER03, chance: 0.001 },       // 0,1%
+  { type: ObjectType.BAU_TIER04, chance: 0.0005 },  // 0,05%
+  { type: ObjectType.BAU_TIER05, chance: 0.0002 }, // 0,02%
 ];
 
 // Quando sai um Objeto_Destrutivo, a vida dele é sorteada com estas chances.
@@ -54,4 +54,17 @@ function populateMap(map, rng = Math.random) {
       if (obj) map.placeObject(x, y, obj);
     }
   }
+  ensurePriorityObject(map, rng);
+}
+
+// O mapa reseta quando não há mais baús nem jaulas. Se o sorteio não gerou
+// nenhum, um bloco (ou célula vazia) aleatório vira um BauTier01.
+function ensurePriorityObject(map, rng = Math.random) {
+  if (map.cells.some((o) => o && isPriorityObject(o))) return;
+  const spots = [];
+  for (let y = 0; y < map.rows; y++) {
+    for (let x = 0; x < map.cols; x++) if (!map.isWallPosition(x, y)) spots.push({ x, y });
+  }
+  const { x, y } = spots[Math.floor(rng() * spots.length)];
+  map.cells[map.index(x, y)] = createObject(ObjectType.BAU_TIER01);
 }

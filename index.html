@@ -223,25 +223,6 @@
     }
     .house h3 { margin: 0 0 8px; font-size: 15px; }
     .house .hero-grid { width: 100%; grid-template-columns: 1fr; }
-    /* ---------- Casa: upgrades e pop-up ---------- */
-    .upgrades {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      width: min(1120px, 95vw);
-    }
-    .tier {
-      padding: 10px 12px;
-      border-radius: 6px;
-      background: #262838;
-      border: 2px solid #2c2e40;
-      font-size: 13px;
-    }
-    .tier.owned { border-color: #4cd964; }
-    .tier.locked { opacity: 0.5; }
-    .tier h4 { margin: 0 0 4px; font-size: 14px; }
-    .tier .tier-state { margin-top: 6px; font-weight: 600; }
-    .tier button { margin-top: 6px; width: 100%; }
     .primary {
       background: #e8b923;
       border: none;
@@ -299,8 +280,6 @@
     }
     .offline-summary .coin { display: inline-block; vertical-align: -2px; }
     #offline-ok[hidden] { display: none; }
-    .inline-panel { margin-top: 24px; }
-    .inline-panel[hidden], .house-content[hidden] { display: none; }
     .house-content {
       display: flex;
       flex-direction: column;
@@ -357,7 +336,6 @@
     }
     .shop-bar b { font-variant-numeric: tabular-nums; }
     .shop-actions { display: flex; gap: 8px; }
-    #shop-reroll { min-width: 200px; }
     .sell-modal { width: min(560px, 92vw); }
     #sell-list {
       display: flex;
@@ -385,15 +363,6 @@
       color: #fff;
       font-weight: 700;
     }
-    .shop-grid { grid-template-columns: repeat(5, 1fr); }
-    .shop-grid .hero { border-top: 4px solid var(--rarity); }
-    .shop-grid .hero-head { flex-wrap: wrap; }
-    .shop-grid .stat-list { margin: 6px 0; line-height: 1.6; }
-    .shop-grid .hero { display: flex; flex-direction: column; }
-    .shop-grid .hero button { margin-top: auto; }
-    .shop-grid .hero .stats + button { margin-top: 8px; }
-    .shop-grid .sold { justify-content: center; border-top-color: #3a3d52; }
-    @media (max-width: 1000px) { .shop-grid { grid-template-columns: repeat(2, 1fr); } }
 
     .tab-badge:empty { display: none; }
     .tab-badge {
@@ -423,6 +392,154 @@
       text-align: left;
       font-size: 13px;
       margin: 8px 0;
+    }
+
+    /* ---------- Loja: compra de heróis e de casa ---------- */
+    .shop-buy-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: min(1120px, 95vw);
+    }
+    .shop-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: #262838;
+      border: 2px solid #2c2e40;
+      font-size: 13px;
+    }
+    .shop-card h3 { margin: 0; font-size: 16px; }
+    .buy-group { display: flex; gap: 8px; }
+    .buy-group .primary { flex: 1; font-size: 15px; padding: 10px 14px; }
+    .buy-group .secondary, .buy-group select {
+      min-width: 90px;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      border-radius: 4px;
+      background: #3a3d52;
+      color: inherit;
+    }
+    .chance-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2px 14px;
+      font-size: 12px;
+      opacity: 0.85;
+    }
+    .chance-list i {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-right: 5px;
+      border-radius: 50%;
+    }
+    @media (max-width: 800px) { .shop-buy-row { grid-template-columns: 1fr; } }
+    .result-modal { width: min(520px, 92vw); }
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 50vh;
+      overflow-y: auto;
+      text-align: left;
+      font-size: 13px;
+    }
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: #1f2130;
+    }
+    .result-row .rarity-pill {
+      padding: 1px 8px;
+      border-radius: 10px;
+      color: #111;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* ---------- Casa ---------- */
+    .house-info {
+      padding: 10px 16px;
+      border-radius: 6px;
+      background: #262838;
+      border: 2px solid #4cd964;
+      font-size: 14px;
+      text-align: center;
+    }
+    #house-empty[hidden], .house-content[hidden] { display: none; }
+
+    /* ---------- Laboratório ---------- */
+    .lab-modal { width: min(640px, 94vw); }
+    .lab-options { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
+    .lab-options button.active { outline: 2px solid #e8b923; }
+    .fusion {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: start;
+      text-align: left;
+    }
+    .fusion-slot {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #1f2130;
+      font-size: 12px;
+    }
+    .fusion-slot h4 { margin: 0; font-size: 13px; }
+    .fusion-slot select { width: 100%; padding: 6px; }
+    .fusion-slot.right { border: 2px solid #ff5252; }
+    .fusion-slot.left { border: 2px solid #4cd964; }
+    .fusion-arrow { align-self: center; font-size: 24px; opacity: 0.7; }
+    .fusion-preview { margin-top: 10px; font-size: 13px; }
+    .bonus { color: #4cd964; font-weight: 700; }
+
+    /* ---------- Missões diárias ---------- */
+    .missions-modal { width: min(520px, 92vw); }
+    .mission {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      border-radius: 6px;
+      background: #1f2130;
+      text-align: left;
+      font-size: 13px;
+    }
+    .mission.done { border: 2px solid #4cd964; }
+    .mission-head { display: flex; justify-content: space-between; gap: 8px; }
+    .mission .bar div { background: #e8b923; }
+    .mission.done .bar div { background: #4cd964; }
+    .map-top { display: flex; align-items: center; gap: 12px; }
+
+    /* ---------- Avisos (recompensas, missões) ---------- */
+    #toasts {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: min(420px, 90vw);
+    }
+    .toast {
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #262838;
+      border: 2px solid #e8b923;
+      font-size: 13px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     }
 
     .empty {
@@ -481,7 +598,10 @@
   <main>
     <!-- Aba Mapa -->
     <section class="page active" id="page-mapa">
-      <div class="muted" id="map-title"></div>
+      <div class="map-top">
+        <div class="muted" id="map-title"></div>
+        <button class="primary" id="open-missions">Missão Diária <span class="tab-badge" id="missions-badge"></span></button>
+      </div>
       <canvas id="game"></canvas>
       <!-- Ferramentas de teste: só aparecem no modo Administrador -->
       <div class="admin-panel admin-only">
@@ -517,7 +637,10 @@
           <div><b id="caged-count"></b></div>
           <div class="muted">Quebre jaulas no mapa para resgatar heróis gratuitos.</div>
         </div>
-        <button class="primary" id="release-hero">Libertar</button>
+        <div class="shop-actions">
+          <button class="secondary" id="open-lab">Laboratório</button>
+          <button class="primary" id="release-hero">Libertar</button>
+        </div>
       </div>
       <div class="hero-grid" id="all-heroes"></div>
     </section>
@@ -526,19 +649,15 @@
     <section class="page" id="page-casa">
       <h2>Casa</h2>
 
-      <!-- Compra da casa: painel dentro da aba (não bloqueia as outras abas) -->
-      <div class="modal inline-panel" id="buy-house-panel">
-        <h3>Comprar Casa</h3>
-        <p>Na casa, os heróis alocados descansam e recuperam estamina.</p>
-        <div class="price"><span class="coin"></span> <span id="house-price"></span></div>
-        <div class="muted" id="house-balance"></div>
-        <div class="modal-actions">
-          <button class="primary" id="buy-house">Comprar Casa</button>
-        </div>
+      <!-- Sem casa: só a mensagem (a casa é comprada na Loja) -->
+      <div class="empty" id="house-empty">
+        Você ainda não adquiriu nenhuma residência.
+        <div class="muted" style="margin-top:8px">Compre uma casa na aba Loja.</div>
+        <button class="primary" data-go="loja" style="margin-top:10px">Ir para a Loja</button>
       </div>
 
       <div class="house-content" id="house-content">
-      <div class="upgrades" id="house-upgrades"></div>
+      <div class="house-info" id="house-info"></div>
       <div class="house">
         <div>
           <h3 id="house-title">Na casa</h3>
@@ -572,16 +691,33 @@
     <section class="page" id="page-loja">
       <h2>Loja</h2>
       <div class="shop-bar">
-        <div>
-          <div>Atualiza sozinha em <b id="shop-timer"></b></div>
-          <div class="muted" id="shop-free"></div>
-        </div>
+        <div class="muted" id="shop-note"></div>
         <div class="shop-actions">
           <button class="secondary" id="open-sell">Venda</button>
-          <button class="primary" id="shop-reroll"></button>
         </div>
       </div>
-      <div class="hero-grid shop-grid" id="shop-offers"></div>
+      <div class="shop-buy-row">
+        <!-- Compra de heróis -->
+        <div class="shop-card">
+          <h3>Heróis</h3>
+          <div class="muted">Cada compra sorteia a raridade do herói.</div>
+          <div class="buy-group">
+            <button class="primary" id="shop-buy"></button>
+            <button class="secondary" id="shop-qty" title="Quantidade por compra"></button>
+          </div>
+          <div class="chance-list" id="shop-chances"></div>
+        </div>
+        <!-- Compra de casa (ao lado direito da compra de heróis) -->
+        <div class="shop-card">
+          <h3>Casa</h3>
+          <div class="muted" id="house-shop-note"></div>
+          <div class="buy-group">
+            <button class="primary" id="buy-house"></button>
+            <select id="house-tier-select" title="Tier da casa"></select>
+          </div>
+          <div class="chance-list" id="house-tier-list"></div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -631,6 +767,63 @@
     </div>
   </div>
 
+  <!-- Resultado da compra de heróis na Loja -->
+  <div class="modal-backdrop" id="buy-result-modal">
+    <div class="modal result-modal">
+      <h3 id="buy-result-title"></h3>
+      <p id="buy-result-note"></p>
+      <div class="result-list" id="buy-result-list"></div>
+      <div class="modal-actions">
+        <button class="primary" id="buy-result-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Laboratório (aba Heróis) -->
+  <div class="modal-backdrop" id="lab-modal">
+    <div class="modal lab-modal">
+      <h3>Laboratório</h3>
+      <div class="lab-options">
+        <button class="secondary active" id="lab-fusion-tab">Fusão</button>
+      </div>
+      <div id="lab-fusion">
+        <p>O herói da <b>direita</b> será destruído. O herói da <b>esquerda</b> recebe o Poder, a Velocidade e a Estamina dele como bônus.</p>
+        <div class="fusion">
+          <div class="fusion-slot left">
+            <h4>Esquerda · recebe</h4>
+            <select id="fusion-left"></select>
+            <div id="fusion-left-info"></div>
+          </div>
+          <div class="fusion-arrow">⟵</div>
+          <div class="fusion-slot right">
+            <h4>Direita · será destruído</h4>
+            <select id="fusion-right"></select>
+            <div id="fusion-right-info"></div>
+          </div>
+        </div>
+        <div class="fusion-preview" id="fusion-preview"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="secondary" id="lab-close">Fechar</button>
+        <button class="primary" id="fusion-confirm">Fundir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Missões diárias (aba Mapa) -->
+  <div class="modal-backdrop" id="missions-modal">
+    <div class="modal missions-modal">
+      <h3>Missão Diária</h3>
+      <p id="missions-reset"></p>
+      <div id="missions-list"></div>
+      <div class="modal-actions">
+        <button class="primary" id="missions-close">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+
   <!-- Pop-up do herói libertado (fica fora das abas) -->
   <div class="modal-backdrop" id="released-modal">
     <div class="modal">
@@ -650,6 +843,7 @@
   <script src="src/house.js"></script>
   <script src="src/shop.js"></script>
   <script src="src/wheel.js"></script>
+  <script src="src/missions.js"></script>
   <script src="src/ai.js"></script>
   <script src="src/game.js"></script>
   <script src="src/render.js"></script>
