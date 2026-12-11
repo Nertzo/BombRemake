@@ -19,12 +19,6 @@ const SPAWN_TABLE = [
   { type: ObjectType.BAU_TIER05, chance: 0.0002 }, // 0,02%
 ];
 
-// Quando sai um Objeto_Destrutivo, a vida dele é sorteada com estas chances.
-const DESTRUTIVO_HP_CHANCES = [
-  { hp: 10, chance: 0.30 },
-  { hp: 30, chance: 0.50 },
-  { hp: 100, chance: 0.20 },
-];
 
 function pickWeighted(entries, rng) {
   const total = entries.reduce((sum, e) => sum + e.chance, 0);
@@ -39,9 +33,10 @@ function pickWeighted(entries, rng) {
 const RARE_CHEST_TYPES = [ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
 
 // Tabela de spawn com as habilidades de mapa dos heróis (0.8.3v):
-// - raridadeBau: cada BauTier02..05 ganha essa fração a mais da própria
-//   chance (0,015 = +1,5%); o que eles ganham sai do BauTier01, então o total
-//   de baús não muda;
+// - raridadeBau: cada BauTier02..05 ganha esse valor a mais de chance, em
+//   pontos percentuais (0,015 = +1,5%: o BauTier05 vai de 0,02% para 1,52%).
+//   O total somado sai do BauTier01 (até zerar), então o total de baús não
+//   muda enquanto o BauTier01 tiver chance para ceder;
 // - chanceBau / chanceJaula: baús / jaulas saem essa fração a mais
 //   (0,05 = +5%).
 function spawnTable({ raridadeBau = 0, chanceBau = 0, chanceJaula = 0 } = {}) {
@@ -50,7 +45,7 @@ function spawnTable({ raridadeBau = 0, chanceBau = 0, chanceJaula = 0 } = {}) {
   let moved = 0;
   for (const type of RARE_CHEST_TYPES) {
     const e = entry(type);
-    const add = e.chance * raridadeBau;
+    const add = raridadeBau;
     e.chance += add;
     moved += add;
   }
@@ -67,10 +62,7 @@ function spawnTable({ raridadeBau = 0, chanceBau = 0, chanceJaula = 0 } = {}) {
 function rollCellObject(rng = Math.random, table = SPAWN_TABLE) {
   if (rng() >= FILL_CHANCE) return null;
   const { type } = pickWeighted(table, rng);
-  const hp = type === ObjectType.DESTRUTIVO
-    ? pickWeighted(DESTRUTIVO_HP_CHANCES, rng).hp
-    : undefined;
-  return createObject(type, hp);
+  return createObject(type);
 }
 
 function populateMap(map, rng = Math.random, bonuses = {}) {

@@ -96,7 +96,13 @@ function restoreGame(data) {
   // Mapa: mesmo layout e mesma vida dos objetos de quando foi salvo
   game.mapNumber = data.map.number;
   game.mapBonuses = data.map.bonuses || {};
-  game.map.cells = data.map.cells.map((c) => (c ? { type: LEGACY_OBJECT_TYPES[c.t] || c.t, hp: c.hp, maxHp: c.mh } : null));
+  game.map.cells = data.map.cells.map((c) => {
+    if (!c) return null;
+    const type = LEGACY_OBJECT_TYPES[c.t] || c.t;
+    // 0.8.4v: Objeto_Destrutivo tem vida 1 (saves antigos tinham 10/30/100).
+    if (type === ObjectType.DESTRUTIVO) return { type, hp: 1, maxHp: 1 };
+    return { type, hp: c.hp, maxHp: c.mh };
+  });
   ensurePriorityObject(game.map); // save antigo sem baús/jaulas: não trava o reset
   game.bombs = [];
   game.explosions = [];

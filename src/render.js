@@ -3,11 +3,11 @@
 const TILE_SIZE = 32;
 
 const COLORS = {
-  floor: '#4a4f6a',
+  floor: '#99F792',
   grid: 'rgba(0, 0, 0, 0.25)',
   hover: 'rgba(255, 255, 255, 0.35)',
-  [ObjectType.PAREDE]: '#c9a27a',
-  destrutivo: { 10: '#8a6a4a', 30: '#6e5238', 100: '#4f3a28' },
+  [ObjectType.PAREDE]: '#E8EEFC',
+  [ObjectType.DESTRUTIVO]: '#57240A',
   [ObjectType.BAU_TIER01]: '#a0652e',
   [ObjectType.BAU_TIER02]: '#9aa3ad',
   [ObjectType.BAU_TIER03]: '#e8b923',
@@ -28,13 +28,9 @@ function drawObject(ctx, obj, px, py) {
   }
 
   if (obj.type === ObjectType.DESTRUTIVO) {
-    ctx.fillStyle = COLORS.destrutivo[obj.maxHp];
+    // Sem número nem barra de vida: qualquer explosão destrói o bloco.
+    ctx.fillStyle = COLORS[obj.type];
     ctx.fillRect(px + 3, py + 3, s - 6, s - 6);
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    ctx.font = 'bold 9px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(obj.maxHp, px + s / 2, py + s / 2);
   } else if (def.category === Category.BAU) {
     if (obj.type === ObjectType.BAU_TIER05) {
       const grad = ctx.createLinearGradient(px + 4, 0, px + s - 4, 0);
@@ -60,7 +56,7 @@ function drawObject(ctx, obj, px, py) {
     }
   }
 
-  // Barra de vida (só quando já tomou dano)
+  // Barra de vida de baús e jaulas (só quando já tomaram dano)
   if (obj.hp < obj.maxHp) {
     const w = s - 6;
     ctx.fillStyle = '#300';
