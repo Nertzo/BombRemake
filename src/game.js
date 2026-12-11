@@ -437,7 +437,16 @@ class Game {
         const text = `+${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
         this.popups.push({ x, y, text, color: '#ffd84a', timer: COIN_POPUP_SECONDS });
       }
-      if (def.category === Category.DESTRUTIVO) this.trackMission(MissionCounter.BLOCOS);
+      if (def.category === Category.DESTRUTIVO) {
+        this.trackMission(MissionCounter.BLOCOS);
+        // 0,1% de chance de cair um cupom de desconto para a Loja de heróis.
+        if (this.rng() < COUPON_DROP_CHANCE) {
+          const discount = rollCoupon(this.rng);
+          this.shop.addCoupon(discount);
+          this.popups.push({ x, y, text: `🎟️ ${discount}%`, color: '#ff9cf0', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
+          this.pushEvent(`Cupom de desconto encontrado: ${discount}% na compra de heróis (Loja)`);
+        }
+      }
       if (def.category === Category.BAU) this.trackMission(MissionCounter.BAUS);
       // Jaula: um herói preso fica esperando ser libertado na aba Heróis.
       // A raridade segue a mesma tabela da Loja.

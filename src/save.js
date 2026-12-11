@@ -54,6 +54,8 @@ function serializeGame(game) {
     houseTier: game.house.tier,
     wheelLastSpinDay: game.wheel.lastSpinDay,
     shopQuantity: game.shop.quantity,
+    coupons: game.shop.coupons,
+    selectedCoupon: game.shop.selectedCoupon,
     mapsCompleted: game.mapsCompleted,
     missions: {
       day: game.missions.day,
@@ -81,6 +83,8 @@ function restoreGame(data) {
   game.wheel.lastSpinDay = data.wheelLastSpinDay || null; // saves antigos: giro liberado
 
   if (SHOP_QUANTITIES.includes(data.shopQuantity)) game.shop.quantity = data.shopQuantity;
+  for (const c of COUPONS) game.shop.coupons[c.discount] = Math.max(0, (data.coupons && data.coupons[c.discount]) || 0);
+  game.shop.selectCoupon(data.selectedCoupon || 0);
   game.mapsCompleted = data.mapsCompleted || 0;
   if (data.missions) Object.assign(game.missions, data.missions);
   game.missions.refresh();

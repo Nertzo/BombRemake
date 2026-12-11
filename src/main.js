@@ -200,9 +200,28 @@ function renderPanels() {
     $('shop-note').textContent = `Banco de Heróis ${game.heroes.length}/${HERO_LIMIT} · Depósito ${game.depot.length}/${DEPOT_LIMIT}`
       + ` · com o Banco cheio, os heróis comprados vão para o Depósito.`;
     const buy = $('shop-buy');
-    buy.textContent = `${shop.price.toLocaleString('pt-BR')} Compra`;
+    const discount = shop.activeDiscount;
+    const html = discount
+      ? `<s>${shop.basePrice.toLocaleString('pt-BR')}</s> ${shop.price.toLocaleString('pt-BR')} Compra`
+      : `${shop.price.toLocaleString('pt-BR')} Compra`;
+    if (buy.innerHTML !== html) buy.innerHTML = html;
     buy.disabled = wallet.coins < shop.price;
     $('shop-qty').textContent = `x${shop.quantity}`;
+
+    // Cupons: escolher um para a próxima compra (só para heróis).
+    const totalCoupons = COUPONS.reduce((s, c) => s + shop.coupons[c.discount], 0);
+    const couponSelect = $('shop-coupon');
+    const options = `<option value="0">Sem cupom</option>` + COUPONS.map((c) =>
+      `<option value="${c.discount}" ${shop.coupons[c.discount] ? '' : 'disabled'}>Cupom ${c.discount}% (${shop.coupons[c.discount]})</option>`).join('');
+    if (couponSelect.dataset.html !== options) {
+      couponSelect.innerHTML = options;
+      couponSelect.dataset.html = options;
+    }
+    if (Number(couponSelect.value) !== discount) couponSelect.value = String(discount);
+    $('shop-coupon-note').textContent = totalCoupons
+      ? `🎟️ Você tem ${totalCoupons} cupom(ns). Um cupom por compra (x1, x10 ou x15).`
+        + (discount ? ` Com o cupom de ${discount}%, você economiza ${(shop.basePrice - shop.price).toLocaleString('pt-BR')} moeda(s).` : '')
+      : '🎟️ Nenhum cupom. Blocos destruídos têm 0,1% de chance de deixar um cupom de desconto.';
 
     const owned = house.current;
     $('house-shop-note').textContent = owned
@@ -414,6 +433,12 @@ let selectedHouseTier = Math.min(HOUSE_TIERS.length, game.house.tier + 1);
 
 $('house-tier-select').innerHTML = HOUSE_TIERS
   .map((t) => `<option value="${t.tier}">Tier ${t.tier}</option>`).join('');
+$('shop-coupon').addEventListener('change', (e) => {
+  game.shop.selectCoupon(Number(e.target.value));
+  saveGame(game);
+  renderPanels();
+});
+
 $('house-tier-select').addEventListener('change', (e) => {
   selectedHouseTier = Number(e.target.value);
   renderPanels();
