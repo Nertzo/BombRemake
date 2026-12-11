@@ -3,12 +3,12 @@
 const BOMB_FUSE_SECONDS = 5;        // tempo até a bomba explodir
 const EXPLOSION_VISUAL_SECONDS = 0.4;
 const KICK_TILES_PER_SECOND = 8;    // velocidade da bomba arremessada (provisório)
-// Recuperação padrão de todo herói dentro do mapa (sem precisar sair dele).
-const MAP_STAMINA_PER_MINUTE = 0.5;
-const STAMINA_PER_BOMB = 0.2;            // estamina gasta por bomba colocada
+// Recuperação padrão de Energia de todo herói dentro do mapa (sem sair dele).
+// A Bateria e o custo da bomba ficam em heroes.js (ENERGY_PER_STAMINA, ENERGY_PER_BOMB).
+const MAP_ENERGY_PER_MINUTE = 0.5;
 
-function hasStaminaForBomb(hero) {
-  return hero.stamina + 1e-9 >= STAMINA_PER_BOMB;
+function hasEnergyForBomb(hero) {
+  return hero.energy + 1e-9 >= heroBombCost(hero);
 }
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const MAP_RESET_DELAY_SECONDS = 2;   // espera após limpar o mapa antes de gerar outro
@@ -17,7 +17,7 @@ const COIN_POPUP_SECONDS = 1.2;
 const HeroLocation = Object.freeze({
   MAPA: 'mapa',         // trabalhando no mapa
   CASA: 'casa',         // descansando na casa (taxa do tier)
-  DEPOSITO: 'deposito', // guardado no Depósito (não trabalha nem recupera estamina)
+  DEPOSITO: 'deposito', // guardado no Depósito (não trabalha nem recarrega a Bateria)
 });
 
 const HERO_LIMIT = 15;                     // máximo de heróis na aba Heróis
@@ -189,7 +189,7 @@ class Game {
     if (idx === -1 || this.isHeroLimitReached) return false;
     this.depot.splice(idx, 1);
     hero.thinkCooldown = 0;
-    hero.state = hasStaminaForBomb(hero) ? 'trabalhando' : 'descansando';
+    hero.state = hasEnergyForBomb(hero) ? 'trabalhando' : 'descansando';
     this.addHero(hero);
     return true;
   }
@@ -206,7 +206,7 @@ class Game {
     this.depot[di] = activeHero;
     this.heroes[ai] = depotHero;
     Object.assign(depotHero, { location, moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false, thinkCooldown: 0 });
-    depotHero.state = hasStaminaForBomb(depotHero) ? 'trabalhando' : 'descansando';
+    depotHero.state = hasEnergyForBomb(depotHero) ? 'trabalhando' : 'descansando';
     if (location === HeroLocation.MAPA) {
       depotHero.x = x;
       depotHero.y = y;
@@ -315,22 +315,22 @@ class Game {
   sendToMap(hero) {
     if (hero.location === HeroLocation.MAPA) return false;
     hero.location = HeroLocation.MAPA;
-    // Com estamina para ao menos 1 bomba, volta trabalhando; senão descansa no mapa.
-    hero.state = hasStaminaForBomb(hero) ? 'trabalhando' : 'descansando';
+    // Com Energia para ao menos 1 bomba, volta trabalhando; senão descansa no mapa.
+    hero.state = hasEnergyForBomb(hero) ? 'trabalhando' : 'descansando';
     this.placeHeroRandomly(hero);
     return true;
   }
 
-  // Estamina por minuto de um herói: no mapa 0,5 (padrão), na casa a taxa
+  // Energia recarregada por minuto: no mapa 0,5 (padrão), na casa a taxa
   // do tier. Soma a habilidade Restauração.
-  staminaPerMinute(hero) {
-    const base = hero.location === HeroLocation.CASA ? this.house.staminaPerMinute : MAP_STAMINA_PER_MINUTE;
+  energyPerMinute(hero) {
+    const base = hero.location === HeroLocation.CASA ? this.house.energyPerMinute : MAP_ENERGY_PER_MINUTE;
     return base + (hero.abilities.has(Ability.RESTAURACAO) ? ABILITY_VALUES.restauracaoPorMinuto : 0);
   }
 
-  regenStamina(hero, dt) {
-    const perMinute = this.staminaPerMinute(hero);
-    hero.stamina = Math.min(heroMaxStamina(hero), hero.stamina + (perMinute / 60) * dt);
+  regenEnergy(hero, dt) {
+    const perMinute = this.energyPerMinute(hero);
+    hero.energy = Math.min(heroMaxEnergy(hero), hero.energy + (perMinute / 60) * dt);
   }
 
   // Ainda existe algum baú ou jaula no mapa? Sem eles, o mapa reseta.
@@ -433,7 +433,7 @@ class Game {
 
   canPlaceBomb(hero) {
     return hero.moveTo === null
-      && hasStaminaForBomb(hero)
+      && hasEnergyForBomb(hero)
       && hero.activeBombs < hero.stats.bombas
       && this.isFreeForBomb(hero.x, hero.y);
   }
@@ -441,10 +441,9 @@ class Game {
   placeBomb(hero) {
     if (!this.canPlaceBomb(hero)) return null;
 
-    const saved = hero.abilities.has(Ability.GUARDAR_ENERGIA)
-      && this.rng() < ABILITY_VALUES.guardarEnergiaChance;
-    // Arredonda para não acumular erro de ponto flutuante (1 - 5 x 0,2 = 0).
-    if (!saved) hero.stamina = Math.max(0, Math.round((hero.stamina - STAMINA_PER_BOMB) * 1e6) / 1e6);
+    // Gasta Energia da Bateria (Guardar Energia: 20% a menos). Arredonda para
+    // não acumular erro de ponto flutuante (ex.: 5 x 0,8 = 4).
+    hero.energy = Math.max(0, Math.round((hero.energy - heroBombCost(hero)) * 1e6) / 1e6);
 
     const bomb = {
       owner: hero,
@@ -464,7 +463,7 @@ class Game {
     this.bombs.push(bomb);
     this.reserveDamage(bomb);
 
-    if (!hasStaminaForBomb(hero)) {
+    if (!hasEnergyForBomb(hero)) {
       hero.state = 'descansando';
       hero.path = [];
       hero.plan = null;
@@ -571,11 +570,11 @@ class Game {
   // ---------- Heróis ----------
 
   updateHero(hero, dt) {
-    this.regenStamina(hero, dt); // 0,5/min no mapa, sempre
+    this.regenEnergy(hero, dt); // 0,5 de Energia/min no mapa, sempre
 
     if (hero.state === 'descansando') {
-      // Volta a agir assim que tiver estamina para 1 bomba (não espera encher).
-      if (!hasStaminaForBomb(hero)) return;
+      // Volta a agir assim que tiver Energia para 1 bomba (não espera encher).
+      if (!hasEnergyForBomb(hero)) return;
       hero.state = 'trabalhando';
     }
 
@@ -604,7 +603,7 @@ class Game {
     for (const p of this.popups) p.timer -= dt;
     this.popups = this.popups.filter((p) => p.timer > 0);
     for (const hero of this.mapHeroes) this.updateHero(hero, dt);
-    for (const hero of this.houseHeroes) this.regenStamina(hero, dt);
+    for (const hero of this.houseHeroes) this.regenEnergy(hero, dt);
 
     // Todos os baús e jaulas destruídos: mapa concluído. Gera um novo sozinho
     // (depois das últimas bombas explodirem).

@@ -70,10 +70,10 @@ function statsLine(h) {
 
 function heroStatus(h) {
   if (h.location === HeroLocation.CASA) {
-    if (h.stamina >= heroMaxStamina(h)) return 'Na casa · estamina cheia';
-    return `Na casa · +${fmt(game.staminaPerMinute(h))}/min`;
+    if (h.energy >= heroMaxEnergy(h)) return 'Na casa · bateria cheia';
+    return `Na casa · +${fmt(game.energyPerMinute(h))} energia/min`;
   }
-  if (h.state === 'descansando') return 'Recuperando no mapa';
+  if (h.state === 'descansando') return 'Recarregando a bateria';
   if (h.idle) return h.activeBombs > 0 ? 'Esperando explosão' : 'Sem alvos';
   if (h.waitingBomb) return 'Esperando bomba';
   return 'Trabalhando';
@@ -84,8 +84,8 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
   const buttons = actions || (action ? [action] : []);
   const s = h.stats;
   const abilities = h.abilities.size ? [...h.abilities].join(', ') : 'Nenhuma';
-  const maxStamina = heroMaxStamina(h);
-  const stamPct = (100 * h.stamina) / maxStamina;
+  const maxEnergy = heroMaxEnergy(h);
+  const energyPct = (100 * h.energy) / maxEnergy;
   const classes = ['hero', clickable ? 'clickable' : '', h.id === selectedId ? 'selected' : ''].join(' ');
   return `
     <div class="${classes}" data-id="${h.id}">
@@ -96,8 +96,8 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
         <span class="status">${heroStatus(h)}</span>
       </div>
       ${full ? `<div class="stats">${statsLine(h)}</div>` : ''}
-      <div class="bar"><div style="width:${stamPct}%"></div></div>
-      <div class="stats">Estamina ${fmt(h.stamina)}/${maxStamina} · Bombas disponíveis ${s.bombas - h.activeBombs}/${s.bombas}</div>
+      <div class="bar"><div style="width:${energyPct}%"></div></div>
+      <div class="stats">🔋 Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas disponíveis ${s.bombas - h.activeBombs}/${s.bombas}</div>
       ${full ? `<div class="stats">Habilidades: ${abilities}</div>` : ''}
       ${buttons.length ? `<div class="hero-actions">${buttons.map((a) =>
         `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>` : ''}
@@ -116,7 +116,7 @@ function upgradeAction(h) {
 }
 
 // Botões da aba Heróis: Melhorar e Trabalhar (tira da casa e manda para o mapa).
-// No mapa o herói já recupera 0,5 de estamina por minuto sozinho.
+// No mapa o herói já recarrega 0,5 de Energia por minuto sozinho.
 function heroTabActions(h) {
   const onMap = h.location === HeroLocation.MAPA;
   return [
@@ -191,8 +191,8 @@ function renderPanels() {
 
     const owned = house.current;
     $('house-shop-note').textContent = owned
-      ? `Sua casa: ${owned.id} · restaura ${owned.staminaPerMinute} de estamina por minuto`
-      : 'Na casa, os heróis alocados descansam e recuperam estamina.';
+      ? `Sua casa: ${owned.id} · recarrega ${owned.energyPerMinute} de Energia por minuto`
+      : 'Na casa, os heróis alocados descansam e recarregam a Bateria.';
     if (selectedHouseTier <= house.tier) selectedHouseTier = Math.min(HOUSE_TIERS.length, house.tier + 1);
     const tierSelect = $('house-tier-select');
     if (Number(tierSelect.value) !== selectedHouseTier) tierSelect.value = String(selectedHouseTier);
@@ -209,7 +209,7 @@ function renderPanels() {
       houseBtn.textContent = `${def.price.toLocaleString('pt-BR')} Compra`;
       houseBtn.disabled = !house.canBuy(selectedHouseTier, wallet);
     }
-    setHTML('house-tier-list', HOUSE_TIERS.map((t) => `<span>${house.tier === t.tier ? '✔ ' : ''}<b>Tier ${t.tier}</b> · ${t.staminaPerMinute}/min · ${t.price.toLocaleString('pt-BR')}</span>`).join(''));
+    setHTML('house-tier-list', HOUSE_TIERS.map((t) => `<span>${house.tier === t.tier ? '✔ ' : ''}<b>Tier ${t.tier}</b> · ${t.energyPerMinute} energia/min · ${t.price.toLocaleString('pt-BR')}</span>`).join(''));
   }
 
   if (activeTab === 'casa') {
@@ -219,7 +219,7 @@ function renderPanels() {
     $('house-content').hidden = !house.owned;
     if (house.owned) {
       const c = house.current;
-      $('house-info').innerHTML = `<b>${c.id}</b> · Tier ${c.tier} · restaura <b>${c.staminaPerMinute}</b> de estamina por minuto`;
+      $('house-info').innerHTML = `<b>${c.id}</b> · Tier ${c.tier} · recarrega <b>${c.energyPerMinute}</b> de Energia por minuto`;
     }
 
     const inHouse = game.houseHeroes;
@@ -333,6 +333,7 @@ function showHeroPopup(h, title, note = 'O herói já foi para o mapa trabalhar.
     <div class="released-stats">
       <span>Poder ${statText(h, 'poder')}</span><span>Velocidade ${statText(h, 'velocidade')}</span>
       <span>Estamina ${statText(h, 'estamina')}</span><span>Bombas ${s.bombas}</span>
+      <span>🔋 Bateria ${heroMaxEnergy(h)}</span>
       <span>Distância ${s.distancia}</span>
     </div>
     <div class="muted">Habilidades: ${abilities}</div>
