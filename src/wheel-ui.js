@@ -1,0 +1,170 @@
+// Aba Roleta: desenho da roda, giro animado e resultado.
+// Usa `game`, `$`, `renderPanels` e `showHeroPopup` do main.js.
+
+const wheelCanvas = $('wheel');
+const wheelCtx = wheelCanvas.getContext('2d');
+const WHEEL_SPIN_SECONDS = 4.5;
+const WHEEL_EXTRA_TURNS = 5;
+const SLICE_ANGLE = (Math.PI * 2) / WHEEL_SLICES.length;
+
+const SLICE_COLORS = {
+  vazio: ['#2f3245', '#383b52'],
+  moedas5: '#c99a1e',
+  moedas10: '#e8b923',
+  raro: '#4cd964',
+  lendario: '#a66cff',
+};
+
+let wheelRotation = 0;   // rotação atual da roda (radianos, sentido horário)
+let wheelSpinning = false;
+
+function sliceColor(slice, i) {
+  if (slice.type === WheelPrize.VAZIO) return SLICE_COLORS.vazio[i % 2];
+  if (slice.type === WheelPrize.MOEDAS) return slice.amount >= 10 ? SLICE_COLORS.moedas10 : SLICE_COLORS.moedas5;
+  return slice.rarities.includes('Lendário') ? SLICE_COLORS.lendario : SLICE_COLORS.raro;
+}
+
+function drawWheel() {
+  const size = wheelCanvas.width;
+  const c = size / 2;
+  const r = c - 12;
+  const ctx = wheelCtx;
+  ctx.clearRect(0, 0, size, size);
+
+  // Fatias: a fatia i começa em i * SLICE_ANGLE a partir do topo (sentido horário)
+  WHEEL_SLICES.forEach((slice, i) => {
+    const start = wheelRotation + i * SLICE_ANGLE - Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(c, c);
+    ctx.arc(c, c, r, start, start + SLICE_ANGLE);
+    ctx.closePath();
+    ctx.fillStyle = sliceColor(slice, i);
+    ctx.fill();
+    ctx.strokeStyle = '#1b1c26';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Texto da fatia
+    ctx.save();
+    ctx.translate(c, c);
+    const mid = start + SLICE_ANGLE / 2;
+    // No lado esquerdo da roda, gira o texto 180° para não ficar de cabeça para baixo
+    const flip = Math.cos(mid) < 0;
+    ctx.rotate(flip ? mid + Math.PI : mid);
+    ctx.textAlign = flip ? 'left' : 'right';
+    ctx.textBaseline = 'middle';
+    const isEmpty = slice.type === WheelPrize.VAZIO;
+    ctx.fillStyle = isEmpty ? 'rgba(255,255,255,0.45)' : '#111';
+    ctx.font = `bold ${slice.type === WheelPrize.HEROI ? 11 : 14}px system-ui, sans-serif`;
+    const text = slice.type === WheelPrize.MOEDAS ? `${slice.label} moedas` : slice.label;
+    ctx.fillText(text, flip ? -(r - 12) : r - 12, 0);
+    ctx.restore();
+  });
+
+  // Borda e centro
+  ctx.beginPath();
+  ctx.arc(c, c, r, 0, Math.PI * 2);
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#e8b923';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(c, c, 26, 0, Math.PI * 2);
+  ctx.fillStyle = '#262838';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Ponteiro no topo
+  ctx.beginPath();
+  ctx.moveTo(c - 14, 2);
+  ctx.lineTo(c + 14, 2);
+  ctx.lineTo(c, 30);
+  ctx.closePath();
+  ctx.fillStyle = '#ff5252';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+// Rotação que deixa o centro da fatia `index` embaixo do ponteiro.
+function targetRotationFor(index) {
+  const twoPi = Math.PI * 2;
+  const base = -(index + 0.5) * SLICE_ANGLE;
+  // Pequena variação para não parar sempre no meio exato da fatia
+  const jitter = (Math.random() - 0.5) * SLICE_ANGLE * 0.6;
+  let target = base + jitter;
+  // Sempre gira para frente, com voltas extras
+  while (target < wheelRotation) target += twoPi;
+  return target + WHEEL_EXTRA_TURNS * twoPi;
+}
+
+function animateSpin(target, onDone) {
+  const from = wheelRotation;
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - start) / (WHEEL_SPIN_SECONDS * 1000));
+    const ease = 1 - Math.pow(1 - t, 4); // desacelera no final
+    wheelRotation = from + (target - from) * ease;
+    drawWheel();
+    if (t < 1) requestAnimationFrame(step);
+    else {
+      wheelRotation %= Math.PI * 2;
+      onDone();
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+function showWheelResult(result) {
+  if (result.hero) {
+    showHeroPopup(result.hero, 'Roleta da Sorte!', result.caged
+      ? `Você ganhou um herói! Como você já tem ${HERO_LIMIT}, ele ficou esperando em "Libertar" na aba Heróis.`
+      : 'Você ganhou um herói! Ele já está no mapa trabalhando.');
+    return;
+  }
+  $('wheel-result-title').textContent = result.coins > 0 ? 'Você ganhou!' : 'Não foi dessa vez...';
+  $('wheel-result-body').innerHTML = result.coins > 0
+    ? `<div class="price"><span class="coin"></span> +${result.coins} moedas</div>`
+    : '<p>A roleta parou no vazio. Volte amanhã para girar de novo!</p>';
+  $('wheel-result-modal').classList.add('open');
+}
+
+function renderWheelPanel() {
+  const can = game.wheel.canSpin();
+  const btn = $('wheel-spin');
+  btn.disabled = !can || wheelSpinning;
+  btn.textContent = wheelSpinning ? 'Girando...' : can ? 'Girar (grátis)' : 'Já girou hoje';
+  if (can) {
+    $('wheel-status').textContent = 'Você tem 1 giro gratuito hoje.';
+  } else {
+    const s = secondsUntilMidnight();
+    const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+    const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+    const ss = String(s % 60).padStart(2, '0');
+    $('wheel-status').textContent = `Próximo giro em ${hh}:${mm}:${ss}`;
+  }
+}
+
+$('wheel-spin').addEventListener('click', () => {
+  if (wheelSpinning) return;
+  const result = game.spinWheel();
+  if (!result) return;
+  saveGame(game); // salva na hora: recarregar a página não dá outro giro
+  wheelSpinning = true;
+  renderWheelPanel();
+  animateSpin(targetRotationFor(result.index), () => {
+    wheelSpinning = false;
+    renderPanels();
+    showWheelResult(result);
+  });
+});
+
+$('wheel-result-ok').addEventListener('click', () => $('wheel-result-modal').classList.remove('open'));
+
+$('wheel-reset').addEventListener('click', () => {
+  game.wheel.lastSpinDay = null; // admin: libera o giro de hoje
+  renderPanels();
+});
+
+drawWheel();

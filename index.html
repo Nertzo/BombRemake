@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bomber Idle</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #1b1c26;
+      color: #e8e8f0;
+      font-family: system-ui, sans-serif;
+    }
+
+    /* ---------- Topo: abas e carteira ---------- */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 20px;
+      background: #232533;
+      border-bottom: 2px solid #2c2e40;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+    }
+    nav { display: flex; gap: 4px; }
+    .tab {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      opacity: 0.7;
+      cursor: pointer;
+    }
+    .tab:hover { opacity: 1; background: #2c2e40; }
+    .tab.active { opacity: 1; background: #3a3d52; font-weight: 600; }
+    .wallet {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: #1b1c26;
+      border-radius: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .coin {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff1a8, #e8b923 60%, #a87a10);
+      box-shadow: 0 0 0 1px #6b4d08;
+    }
+
+    /* ---------- Conteúdo das abas ---------- */
+    main { padding: 16px 0 32px; }
+    .page {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .page.active { display: flex; }
+    .page h2 { margin: 4px 0; font-size: 18px; }
+    .muted { opacity: 0.65; font-size: 13px; }
+
+    canvas {
+      max-width: 95vw;
+      height: auto;
+      image-rendering: pixelated;
+      border: 4px solid #2c2e40;
+    }
+    body.admin canvas { cursor: crosshair; }
+
+    /* ---------- Modo Usuário / Administrador ---------- */
+    body:not(.admin) .admin-only { display: none !important; }
+    .gear {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: #1b1c26;
+      color: #e8e8f0;
+      opacity: 0.8;
+    }
+    .gear:hover { opacity: 1; background: #3a3d52; }
+    .admin-badge {
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: #ff5252;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .admin-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: min(1120px, 95vw);
+      padding: 10px 14px;
+      border: 2px dashed #ff5252;
+      border-radius: 8px;
+      background: rgba(255, 82, 82, 0.06);
+    }
+    .admin-title {
+      align-self: flex-start;
+      color: #ff7b7b;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .settings { width: min(440px, 92vw); }
+    .mode-options { display: flex; flex-direction: column; gap: 8px; }
+    .mode-option {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 14px;
+      border: 2px solid #3a3d52;
+      border-radius: 8px;
+      background: #1f2130;
+      color: inherit;
+      text-align: left;
+    }
+    .mode-option span { font-size: 12px; opacity: 0.7; }
+    .mode-option.active { border-color: #e8b923; }
+    #info {
+      max-width: 95vw;
+      font-size: 12px;
+      opacity: 0.75;
+      text-align: center;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button, select {
+      padding: 6px 14px;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    /* ---------- Cartões de herói ---------- */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 8px;
+      width: min(1120px, 95vw);
+    }
+    .hero {
+      background: #262838;
+      border: 2px solid transparent;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .hero.clickable { cursor: pointer; }
+    .hero.selected { border-color: #fff; }
+    .hero-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+    .dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      color: #111;
+      font-weight: bold;
+      font-size: 10px;
+    }
+    .rarity { opacity: 0.7; }
+    .status { margin-left: auto; opacity: 0.85; }
+    .stats { opacity: 0.8; margin-top: 2px; }
+    .bar {
+      height: 5px;
+      background: #3a3d52;
+      border-radius: 3px;
+      margin-top: 4px;
+      overflow: hidden;
+    }
+    .bar div { height: 100%; background: #4cd964; }
+    .hero button { margin-top: 6px; padding: 4px 10px; font-size: 12px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      padding: 1px 6px;
+      border-radius: 8px;
+      background: #3a3d52;
+      font-size: 11px;
+    }
+
+    .house {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      width: min(1120px, 95vw);
+    }
+    .house h3 { margin: 0 0 8px; font-size: 15px; }
+    .house .hero-grid { width: 100%; grid-template-columns: 1fr; }
+    /* ---------- Casa: upgrades e pop-up ---------- */
+    .upgrades {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: min(1120px, 95vw);
+    }
+    .tier {
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #262838;
+      border: 2px solid #2c2e40;
+      font-size: 13px;
+    }
+    .tier.owned { border-color: #4cd964; }
+    .tier.locked { opacity: 0.5; }
+    .tier h4 { margin: 0 0 4px; font-size: 14px; }
+    .tier .tier-state { margin-top: 6px; font-weight: 600; }
+    .tier button { margin-top: 6px; width: 100%; }
+    .primary {
+      background: #e8b923;
+      border: none;
+      border-radius: 4px;
+      color: #1b1c26;
+      font-weight: 700;
+    }
+    .primary:disabled { background: #5a5a66; color: #aaa; cursor: not-allowed; }
+    .secondary {
+      background: #3a3d52;
+      border: none;
+      border-radius: 4px;
+      color: inherit;
+    }
+    #wheel {
+      width: min(420px, 90vw);
+      border: none;
+      cursor: default;
+    }
+    .wheel-btn { min-width: 220px; font-size: 16px; padding: 10px 20px; }
+    #wheel-status { font-variant-numeric: tabular-nums; }
+    .wheel-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px 16px;
+      max-width: 560px;
+      font-size: 12px;
+      opacity: 0.8;
+    }
+    .wheel-legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 5px;
+      border-radius: 2px;
+      vertical-align: -1px;
+    }
+    .upgrade-diff {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      margin: 10px 0;
+      font-size: 15px;
+    }
+    .offline-bar { height: 10px; margin: 14px 0 4px; }
+    .offline-bar div { transition: width 0.1s; }
+    .offline-summary {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+      margin: 10px 0;
+      font-size: 15px;
+    }
+    .offline-summary .coin { display: inline-block; vertical-align: -2px; }
+    #offline-ok[hidden] { display: none; }
+    .inline-panel { margin-top: 24px; }
+    .inline-panel[hidden], .house-content[hidden] { display: none; }
+    .house-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.6);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(380px, 90vw);
+      padding: 20px 24px;
+      border-radius: 10px;
+      background: #262838;
+      border: 2px solid #3a3d52;
+      text-align: center;
+    }
+    .modal h3 { margin: 0 0 8px; font-size: 20px; }
+    .modal p { margin: 0 0 14px; font-size: 13px; opacity: 0.8; }
+    .modal .price {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .modal .price .coin { width: 22px; height: 22px; }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    /* ---------- Loja ---------- */
+    .shop-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      width: min(1120px, 95vw);
+      padding: 10px 14px;
+      border-radius: 6px;
+      background: #262838;
+      font-size: 13px;
+    }
+    .shop-bar b { font-variant-numeric: tabular-nums; }
+    .shop-actions { display: flex; gap: 8px; }
+    #shop-reroll { min-width: 200px; }
+    .sell-modal { width: min(560px, 92vw); }
+    #sell-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 55vh;
+      overflow-y: auto;
+      text-align: left;
+    }
+    .sell-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #1f2130;
+      font-size: 13px;
+    }
+    .sell-info { flex: 1; min-width: 0; }
+    .sell-row button { min-width: 150px; padding: 6px 10px; }
+    .danger {
+      background: #ff5252;
+      border: none;
+      border-radius: 4px;
+      color: #fff;
+      font-weight: 700;
+    }
+    .shop-grid { grid-template-columns: repeat(5, 1fr); }
+    .shop-grid .hero { border-top: 4px solid var(--rarity); }
+    .shop-grid .hero-head { flex-wrap: wrap; }
+    .shop-grid .stat-list { margin: 6px 0; line-height: 1.6; }
+    .shop-grid .hero { display: flex; flex-direction: column; }
+    .shop-grid .hero button { margin-top: auto; }
+    .shop-grid .hero .stats + button { margin-top: 8px; }
+    .shop-grid .sold { justify-content: center; border-top-color: #3a3d52; }
+    @media (max-width: 1000px) { .shop-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .tab-badge:empty { display: none; }
+    .tab-badge {
+      display: inline-block;
+      min-width: 18px;
+      margin-left: 4px;
+      padding: 0 5px;
+      border-radius: 9px;
+      background: #7ee8ff;
+      color: #111;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .released-rarity {
+      display: inline-block;
+      margin: 4px 0 10px;
+      padding: 4px 14px;
+      border-radius: 14px;
+      color: #111;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .released-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 16px;
+      text-align: left;
+      font-size: 13px;
+      margin: 8px 0;
+    }
+
+    .empty {
+      padding: 20px;
+      border: 2px dashed #3a3d52;
+      border-radius: 6px;
+      text-align: center;
+      opacity: 0.6;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bomber Idle</h1>
+    <span class="admin-badge admin-only">ADMIN</span>
+    <nav>
+      <button class="tab active" data-tab="mapa">Mapa</button>
+      <button class="tab" data-tab="herois">Heróis <span class="tab-badge" id="caged-badge"></span></button>
+      <button class="tab" data-tab="casa">Casa</button>
+      <button class="tab" data-tab="loja">Loja</button>
+      <button class="tab" data-tab="roleta">Roleta <span class="tab-badge" id="wheel-badge"></span></button>
+    </nav>
+    <div class="wallet" title="Carteira">
+      <span class="coin"></span>
+      <span id="wallet">0,00</span>
+    </div>
+    <button class="gear" id="open-settings" title="Configurações" aria-label="Configurações">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+        <path d="M19.14 12.94a7.43 7.43 0 0 0 .05-.94 7.43 7.43 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.24-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.43 7.43 0 0 0 0 1.88L2.83 14.16a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.39 1.05.7 1.63.94l.36 2.54a.5.5 0 0 0 .49.42h3.8a.5.5 0 0 0 .49-.42l.36-2.54c.58-.24 1.13-.55 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Configurações: modo Usuário (jogo real) ou Administrador (ferramentas de teste) -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal settings">
+      <h3>Configurações</h3>
+      <p>Escolha o modo de jogo.</p>
+      <div class="mode-options">
+        <button class="mode-option" data-mode="usuario">
+          <b>Usuário</b>
+          <span>O jogo real funcionando, sem ferramentas de teste.</span>
+        </button>
+        <button class="mode-option" data-mode="admin">
+          <b>Administrador</b>
+          <span>Gerar novo mapa, pausar, velocidade, adicionar heróis e moedas, dano por clique e informações do mapa.</span>
+        </button>
+      </div>
+      <div class="modal-actions">
+        <button class="secondary" id="settings-close">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <!-- Aba Mapa -->
+    <section class="page active" id="page-mapa">
+      <div class="muted" id="map-title"></div>
+      <canvas id="game"></canvas>
+      <!-- Ferramentas de teste: só aparecem no modo Administrador -->
+      <div class="admin-panel admin-only">
+        <div class="admin-title">Administrador</div>
+        <div id="cell-info"></div>
+        <div id="info"></div>
+        <div class="controls">
+          <button id="regen">Gerar novo mapa</button>
+          <button id="pause">Pausar</button>
+          <label>Velocidade
+            <select id="speed">
+              <option value="1">1x</option>
+              <option value="2">2x</option>
+              <option value="5">5x</option>
+              <option value="10">10x</option>
+            </select>
+          </label>
+          <button id="add-hero">Adicionar herói</button>
+          <button id="add-coins">+1000 moedas</button>
+          <button id="wheel-reset">Liberar roleta</button>
+          <button id="reset-save" class="danger">Apagar progresso</button>
+        </div>
+      </div>
+      <div class="hero-grid" id="map-heroes"></div>
+    </section>
+
+    <!-- Aba Heróis -->
+    <section class="page" id="page-herois">
+      <h2>Heróis</h2>
+      <div class="muted" id="heroes-count"></div>
+      <div class="shop-bar">
+        <div>
+          <div><b id="caged-count"></b></div>
+          <div class="muted">Quebre jaulas no mapa para resgatar heróis gratuitos.</div>
+        </div>
+        <button class="primary" id="release-hero">Libertar</button>
+      </div>
+      <div class="hero-grid" id="all-heroes"></div>
+    </section>
+
+    <!-- Aba Casa -->
+    <section class="page" id="page-casa">
+      <h2>Casa</h2>
+
+      <!-- Compra da casa: painel dentro da aba (não bloqueia as outras abas) -->
+      <div class="modal inline-panel" id="buy-house-panel">
+        <h3>Comprar Casa</h3>
+        <p>Na casa, os heróis alocados descansam e recuperam estamina.</p>
+        <div class="price"><span class="coin"></span> <span id="house-price"></span></div>
+        <div class="muted" id="house-balance"></div>
+        <div class="modal-actions">
+          <button class="primary" id="buy-house">Comprar Casa</button>
+        </div>
+      </div>
+
+      <div class="house-content" id="house-content">
+      <div class="upgrades" id="house-upgrades"></div>
+      <div class="house">
+        <div>
+          <h3 id="house-title">Na casa</h3>
+          <div class="hero-grid" id="house-heroes"></div>
+        </div>
+        <div>
+          <h3 id="field-title">No mapa</h3>
+          <div class="hero-grid" id="field-heroes"></div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- Aba Roleta -->
+    <section class="page" id="page-roleta">
+      <h2>Roleta da Sorte</h2>
+      <div class="muted">1 giro gratuito por dia. Reseta à meia-noite.</div>
+      <canvas id="wheel" width="420" height="420"></canvas>
+      <div id="wheel-status"></div>
+      <button class="primary wheel-btn" id="wheel-spin">Girar</button>
+      <div class="wheel-legend">
+        <span><i style="background:#a66cff"></i>Herói Lendário · 1/16</span>
+        <span><i style="background:#4cd964"></i>Herói Raro ou Super Raro · 1/16</span>
+        <span><i style="background:#e8b923"></i>10 moedas · 2/16</span>
+        <span><i style="background:#c99a1e"></i>5 moedas · 4/16</span>
+        <span><i style="background:#383b52"></i>Vazio · 8/16</span>
+      </div>
+    </section>
+
+    <!-- Aba Loja -->
+    <section class="page" id="page-loja">
+      <h2>Loja</h2>
+      <div class="shop-bar">
+        <div>
+          <div>Atualiza sozinha em <b id="shop-timer"></b></div>
+          <div class="muted" id="shop-free"></div>
+        </div>
+        <div class="shop-actions">
+          <button class="secondary" id="open-sell">Venda</button>
+          <button class="primary" id="shop-reroll"></button>
+        </div>
+      </div>
+      <div class="hero-grid shop-grid" id="shop-offers"></div>
+    </section>
+  </main>
+
+  <!-- Progresso offline: aparece ao reabrir o jogo -->
+  <div class="modal-backdrop" id="offline-modal">
+    <div class="modal">
+      <h3 id="offline-title"></h3>
+      <div id="offline-body"></div>
+      <div class="modal-actions">
+        <button class="primary" id="offline-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resultado da roleta (moedas ou vazio) -->
+  <div class="modal-backdrop" id="wheel-result-modal">
+    <div class="modal">
+      <h3 id="wheel-result-title"></h3>
+      <div id="wheel-result-body"></div>
+      <div class="modal-actions">
+        <button class="primary" id="wheel-result-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmação de upgrade de herói (aba Heróis) -->
+  <div class="modal-backdrop" id="upgrade-modal">
+    <div class="modal">
+      <h3>Melhorar Herói</h3>
+      <div id="upgrade-body"></div>
+      <div class="modal-actions">
+        <button class="secondary" id="upgrade-cancel">Cancelar</button>
+        <button class="primary" id="upgrade-confirm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pop-up de venda de heróis (Loja) -->
+  <div class="modal-backdrop" id="sell-modal">
+    <div class="modal sell-modal">
+      <h3>Vender Personagem</h3>
+      <p id="sell-note"></p>
+      <div id="sell-list"></div>
+      <div class="modal-actions">
+        <button class="secondary" id="sell-close">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pop-up do herói libertado (fica fora das abas) -->
+  <div class="modal-backdrop" id="released-modal">
+    <div class="modal">
+      <h3 id="released-title">Herói libertado!</h3>
+      <div id="released-hero"></div>
+      <div class="modal-actions">
+        <button class="primary" id="released-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="src/objects.js"></script>
+  <script src="src/map.js"></script>
+  <script src="src/generator.js"></script>
+  <script src="src/heroes.js"></script>
+  <script src="src/wallet.js"></script>
+  <script src="src/house.js"></script>
+  <script src="src/shop.js"></script>
+  <script src="src/wheel.js"></script>
+  <script src="src/ai.js"></script>
+  <script src="src/game.js"></script>
+  <script src="src/render.js"></script>
+  <script src="src/save.js"></script>
+  <script src="src/main.js"></script>
+  <script src="src/wheel-ui.js"></script>
+</body>
+</html>
