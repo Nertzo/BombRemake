@@ -92,9 +92,9 @@ function statText(h, key) {
 }
 
 function statsLine(h) {
-  return `${statIcon('poder')}Poder ${statText(h, 'poder')} · ${statIcon('velocidade')}Velocidade ${statText(h, 'velocidade')}`
-    + ` · ${statIcon('estamina')}Estamina ${statText(h, 'estamina')}`
-    + ` · ${statIcon('bombas')}Quantidade de Bombas ${h.stats.bombas} · ${statIcon('distancia')}Range da Bomba ${h.stats.distancia}`;
+  return `<span class="stat-pair">${statIcon('poder')}${statText(h, 'poder')}</span> <span class="stat-pair">${statIcon('velocidade')}${statText(h, 'velocidade')}</span>`
+    + ` <span class="stat-pair">${statIcon('estamina')}${statText(h, 'estamina')}</span>`
+    + ` <span class="stat-pair">${statIcon('bombas')}${h.stats.bombas}</span> <span class="stat-pair">${statIcon('distancia')}${h.stats.distancia}</span>`;
 }
 
 function heroStatus(h) {
@@ -367,6 +367,47 @@ document.addEventListener('pointerup', (e) => {
 });
 document.addEventListener('pointercancel', () => { pendingTap = null; }); // virou rolagem
 
+// Balão com o nome do atributo (0.9.8f). Fica fora dos painéis (que são
+// redesenhados a cada 0,25 s), num elemento fixo na tela:
+// - mouse: aparece ao passar sobre o ícone e some ao sair;
+// - toque: aparece ao tocar no ícone e some sozinho depois de 1,5 s.
+const STAT_TIP_TOUCH_SECONDS = 1.5;
+let statTipTimer = null;
+function showStatTip(tipEl) {
+  let tip = $('stat-tooltip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.id = 'stat-tooltip';
+    document.body.appendChild(tip);
+  }
+  const r = tipEl.getBoundingClientRect();
+  tip.textContent = tipEl.dataset.tip;
+  tip.hidden = false;
+  const half = tip.offsetWidth / 2 + 4;
+  const x = Math.min(window.innerWidth - half, Math.max(half, r.left + r.width / 2));
+  tip.style.left = `${x}px`;
+  tip.style.top = `${Math.max(tip.offsetHeight + 4, r.top - 6)}px`;
+}
+function hideStatTip() {
+  const tip = $('stat-tooltip');
+  if (tip) tip.hidden = true;
+}
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const el = e.target.closest && e.target.closest('.stat-tip');
+  if (el) showStatTip(el);
+  else hideStatTip();
+});
+document.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse') return;
+  const el = e.target.closest && e.target.closest('.stat-tip');
+  clearTimeout(statTipTimer);
+  if (!el) { hideStatTip(); return; }
+  showStatTip(el);
+  statTipTimer = setTimeout(hideStatTip, STAT_TIP_TOUCH_SECONDS * 1000);
+});
+window.addEventListener('scroll', hideStatTip, true);
+
 function handlePanelPress(target) {
   const go = target.closest('button[data-go]');
   if (go) {
@@ -530,10 +571,10 @@ function showHeroPopup(h, title, note = 'O herói já foi para o mapa trabalhar.
     <div><b>${h.name}</b></div>
     <div class="released-rarity" style="background:${rarityColor(h.rarity)}">${h.rarity}</div>
     <div class="released-stats">
-      <span>${statIcon('poder')}Poder ${statText(h, 'poder')}</span><span>${statIcon('velocidade')}Velocidade ${statText(h, 'velocidade')}</span>
-      <span>${statIcon('estamina')}Estamina ${statText(h, 'estamina')}</span><span>${statIcon('bombas')}Quantidade de Bombas ${s.bombas}</span>
-      <span>🔋 Bateria ${heroMaxEnergy(h)}</span>
-      <span>${statIcon('distancia')}Range da Bomba ${s.distancia}</span>
+      <span>${statIcon('poder')}${statText(h, 'poder')}</span><span>${statIcon('velocidade')}${statText(h, 'velocidade')}</span>
+      <span>${statIcon('estamina')}${statText(h, 'estamina')}</span><span>${statIcon('bombas')}${s.bombas}</span>
+      <span>${statIcon('distancia')}${s.distancia}</span>
+      <span>🔋 ${heroMaxEnergy(h)}</span>
     </div>
     <div class="muted">Habilidades: ${abilities}</div>
     <div class="muted" style="margin-top:6px">${note}</div>`;
@@ -575,7 +616,7 @@ function openUpgradeConfirm(hero) {
     <p>Quer mesmo melhorar <b>${hero.name}</b> (${hero.rarity})?</p>
     <div class="upgrade-diff">
       <div>Nível <b>${hero.level}</b> → <b>${hero.level + 1}</b></div>
-      <div>+1 num atributo sorteado: <b>Poder</b> (${heroStat(hero, 'poder')}), <b>Velocidade</b> (${heroStat(hero, 'velocidade')}) ou <b>Estamina</b> (${heroStat(hero, 'estamina')})</div>
+      <div>+1 num atributo sorteado: ${statIcon('poder')}<b>${heroStat(hero, 'poder')}</b>, ${statIcon('velocidade')}<b>${heroStat(hero, 'velocidade')}</b> ou ${statIcon('estamina')}<b>${heroStat(hero, 'estamina')}</b></div>
       <div class="muted">Limite do ${hero.rarity}: ${heroStatLimit(hero).toLocaleString('pt-BR')} por atributo. Só sobem os atributos abaixo do limite.</div>
     </div>
     <div class="price"><span class="coin"></span> ${HERO_UPGRADE_COST}</div>`;
@@ -646,6 +687,7 @@ function showBuyResults(results, discarded = 0, title = null) {
   const sorted = [...results].sort((a, b) => Rarity.indexOf(b.hero.rarity) - Rarity.indexOf(a.hero.rarity));
   $('buy-result-list').innerHTML = sorted.map(({ hero: h, place }) => `
     <div class="result-row">
+      ${heroPortrait(h)}
       <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
       <b>${h.name}</b>
       <span class="stats">${statsLine(h)} · ${h.abilities.size} hab.</span>
@@ -998,7 +1040,7 @@ function renderFusion() {
     const lines = FUSION_STATS.map((k) => {
       const before = heroStat(left, k);
       const cut = raw[k] > gains[k] ? ' <span class="muted">(limite)</span>' : '';
-      return `${ATTRIBUTES[k].label}: ${before} → <b>${before + gains[k]}</b> <span class="bonus">(+${gains[k]})</span>${cut}`;
+      return `${statIcon(k)} ${before} → <b>${before + gains[k]}</b> <span class="bonus">(+${gains[k]})</span>${cut}`;
     });
     if (FUSION_STATS.some((k) => raw[k] > gains[k])) {
       lines.push(`<span class="muted">Limite do ${left.rarity}: ${heroStatLimit(left).toLocaleString('pt-BR')} por atributo; o que passar se perde.</span>`);
@@ -1050,7 +1092,7 @@ $('fusion-confirm').addEventListener('click', () => {
   // O Laboratório continua aberto para fundir de novo.
   const who = rights.length === 1 ? `${rights[0].name} (${rights[0].rarity}) foi fundido` : `${rights.length} heróis foram fundidos`;
   lastFusionText = `✔ ${who} em ${left.name}: `
-    + FUSION_STATS.map((k) => `${ATTRIBUTES[k].label} +${gained[k]}`).join(' · ');
+    + FUSION_STATS.map((k) => `${statIcon(k)}+${gained[k]}`).join(' · ');
   renderFusion();
   renderPanels();
 });
@@ -1069,8 +1111,8 @@ function pickerCandidates() {
 function updatePickerCount() {
   const picked = [...pickerSelection].map(findOwnedHero).filter(Boolean);
   const g = sumGains(picked, findOwnedHero(fusionLeftId));
-  $('fusion-picker-count').textContent = picked.length
-    ? `${picked.length} herói(s) marcado(s) · ${FUSION_STATS.map((k) => `${ATTRIBUTES[k].label} +${g[k]}`).join(' · ')}`
+  $('fusion-picker-count').innerHTML = picked.length
+    ? `${picked.length} herói(s) marcado(s) · ${FUSION_STATS.map((k) => `${statIcon(k)}+${g[k]}`).join(' · ')}`
     : 'Nenhum herói marcado';
   document.querySelectorAll('#fusion-picker-list .depot-row').forEach((row) => {
     const on = pickerSelection.has(Number(row.dataset.id));
@@ -1193,7 +1235,7 @@ function updateEvolutionStatus() {
     const def = RARITY_DEFS[to];
     const range = (k) => `${def.stats[k][0]}–${def.stats[k][1]}`;
     preview = `<div><b>${main.rarity}</b> → <b style="color:${rarityColor(to)}">${to}</b> · limite de Status ${RARITY_STAT_LIMITS[main.rarity].toLocaleString('pt-BR')} → <b>${RARITY_STAT_LIMITS[to].toLocaleString('pt-BR')}</b></div>`
-      + `<div>Base nova: Poder ${range('poder')} · Velocidade ${range('velocidade')} · Estamina ${range('estamina')} (nunca diminui) · Quantidade de Bombas <b>${def.stats.bombas[0]}</b> · Range da Bomba <b>${def.stats.distancia[0]}</b> · Habilidades <b>${def.abilityCount}</b></div>`
+      + `<div>Base nova: ${statIcon('poder')}${range('poder')} · ${statIcon('velocidade')}${range('velocidade')} · ${statIcon('estamina')}${range('estamina')} (nunca diminui) · ${statIcon('bombas')}<b>${def.stats.bombas[0]}</b> · ${statIcon('distancia')}<b>${def.stats.distancia[0]}</b> · Habilidades <b>${def.abilityCount}</b></div>`
       + `<div class="muted">Os bônus de Fusão e Upgrade continuam. ${n === EVOLUTION_COST ? `${EVOLUTION_COST} heróis ${main.rarity} serão destruídos.` : ''}</div>`;
   }
   setHTML('evolution-preview', preview);
@@ -1275,7 +1317,7 @@ $('evolution-confirm').addEventListener('click', () => {
   evolutionIds.clear();
   saveGame(game);
   lastEvolutionText = `✔ ${main.name} evoluiu: ${result.from} → <b>${result.to}</b>! `
-    + FUSION_STATS.map((k) => `${ATTRIBUTES[k].label} ${heroStat(main, k)}`).join(' · ');
+    + FUSION_STATS.map((k) => `${statIcon(k)}${heroStat(main, k)}`).join(' · ');
   showToast(`🧬 ${main.name} evoluiu para ${result.to}!`);
   renderEvolution();
   renderPanels();
@@ -1359,11 +1401,11 @@ function renderHeroDetail() {
     </div>
     <div class="muted">${heroStatus(h)}</div>
     <div class="detail-stats">
-      <span>${statIcon('poder')}Poder <b>${statText(h, 'poder')}</b></span>
-      <span>${statIcon('velocidade')}Velocidade <b>${statText(h, 'velocidade')}</b></span>
-      <span>${statIcon('estamina')}Estamina <b>${statText(h, 'estamina')}</b></span>
-      <span>${statIcon('bombas')}Quantidade de Bombas <b>${s.bombas}</b></span>
-      <span>${statIcon('distancia')}Range da Bomba <b>${s.distancia}</b></span>
+      <span>${statIcon('poder')}<b>${statText(h, 'poder')}</b></span>
+      <span>${statIcon('velocidade')}<b>${statText(h, 'velocidade')}</b></span>
+      <span>${statIcon('estamina')}<b>${statText(h, 'estamina')}</b></span>
+      <span>${statIcon('bombas')}<b>${s.bombas}</b></span>
+      <span>${statIcon('distancia')}<b>${s.distancia}</b></span>
       <span>Bombas disponíveis <b>${s.bombas - h.activeBombs}/${s.bombas}</b></span>
     </div>
     <div class="bar energy ${energyPct < LOW_ENERGY_PERCENT ? 'low' : ''}"><div style="width:${energyPct}%"></div></div>

@@ -358,8 +358,13 @@ const ICONS = {};
 for (const [key, sprite] of Object.entries(ICON_SPRITES)) ICONS[key] = sprite.toDataURL();
 
 // <img> de um ícone de atributo, para usar nos textos da interface.
+// Ícone de atributo (0.9.8f): só o ícone; o nome aparece num balão ao passar
+// o mouse (computador) ou ao tocar no ícone (celular).
 function statIcon(key) {
-  return ICONS[key] ? `<img class="stat-icon" src="${ICONS[key]}" alt="">` : '';
+  if (!ICONS[key]) return '';
+  const label = (ATTRIBUTES[key] && ATTRIBUTES[key].label) || key;
+  return `<span class="stat-tip" data-tip="${label}" tabindex="0" role="img" aria-label="${label}">`
+    + `<img class="stat-icon" src="${ICONS[key]}" alt=""></span>`;
 }
 
 // Baú arco-íris: pinta as cores por cima do sprite cinza, em onda da
