@@ -36,21 +36,49 @@ function pickWeighted(entries, rng) {
   return entries[entries.length - 1];
 }
 
+const RARE_CHEST_TYPES = [ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
+
+// Tabela de spawn com as habilidades de mapa dos heróis (0.8.3v):
+// - raridadeBau: cada BauTier02..05 ganha essa fração a mais da própria
+//   chance (0,015 = +1,5%); o que eles ganham sai do BauTier01, então o total
+//   de baús não muda;
+// - chanceBau / chanceJaula: baús / jaulas saem essa fração a mais
+//   (0,05 = +5%).
+function spawnTable({ raridadeBau = 0, chanceBau = 0, chanceJaula = 0 } = {}) {
+  const table = SPAWN_TABLE.map((e) => ({ ...e }));
+  const entry = (type) => table.find((e) => e.type === type);
+  let moved = 0;
+  for (const type of RARE_CHEST_TYPES) {
+    const e = entry(type);
+    const add = e.chance * raridadeBau;
+    e.chance += add;
+    moved += add;
+  }
+  const t1 = entry(ObjectType.BAU_TIER01);
+  t1.chance = Math.max(0, t1.chance - moved);
+  for (const e of table) {
+    if (isPriorityObject({ type: e.type }) && e.type !== ObjectType.JAULA) e.chance *= 1 + chanceBau;
+  }
+  entry(ObjectType.JAULA).chance *= 1 + chanceJaula;
+  return table;
+}
+
 // Sorteia o objeto de uma célula livre, ou null se ela deve ficar vazia.
-function rollCellObject(rng = Math.random) {
+function rollCellObject(rng = Math.random, table = SPAWN_TABLE) {
   if (rng() >= FILL_CHANCE) return null;
-  const { type } = pickWeighted(SPAWN_TABLE, rng);
+  const { type } = pickWeighted(table, rng);
   const hp = type === ObjectType.DESTRUTIVO
     ? pickWeighted(DESTRUTIVO_HP_CHANCES, rng).hp
     : undefined;
   return createObject(type, hp);
 }
 
-function populateMap(map, rng = Math.random) {
+function populateMap(map, rng = Math.random, bonuses = {}) {
+  const table = spawnTable(bonuses);
   for (let y = 0; y < map.rows; y++) {
     for (let x = 0; x < map.cols; x++) {
       if (!map.isEmpty(x, y)) continue;
-      const obj = rollCellObject(rng);
+      const obj = rollCellObject(rng, table);
       if (obj) map.placeObject(x, y, obj);
     }
   }

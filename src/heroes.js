@@ -92,22 +92,22 @@ const RARITY_DEFS = Object.freeze({
     stats: { poder: [18, 21], velocidade: [18, 21], estamina: [18, 21], bombas: [7, 7], distancia: [7, 7] },
   },
   'Super Mega': {
-    abilityCount: 7,
+    abilityCount: 8,
     stats: { poder: [21, 24], velocidade: [21, 24], estamina: [21, 24], bombas: [8, 8], distancia: [8, 8] },
   },
   'Místico': {
-    abilityCount: 7,
+    abilityCount: 9,
     stats: { poder: [24, 27], velocidade: [24, 27], estamina: [24, 27], bombas: [9, 9], distancia: [9, 9] },
   },
   'Super Místico': {
-    abilityCount: 7,
+    abilityCount: 10,
     stats: { poder: [27, 30], velocidade: [27, 30], estamina: [27, 30], bombas: [10, 10], distancia: [10, 10] },
   },
 });
 
 // Habilidades (0.8.2v): cada raridade nasce com um número fixo de habilidades
-// (abilityCount), sorteadas sem repetir: Comum 1, Raro 2 ... Super Lendário 6,
-// Mega em diante 7 (todas).
+// (abilityCount), sorteadas sem repetir entre as 15: Comum 1, Raro 2 ...
+// Mega 7, Super Mega 8, Místico 9, Super Místico 10.
 
 const Ability = Object.freeze({
   DANO_BAU: 'Dano de Baú',
@@ -117,6 +117,15 @@ const Ability = Object.freeze({
   RESTAURACAO: 'Restauração',
   ARREMESSAR_BOMBA: 'Arremessar Bomba',
   ATRAVESSAR_BLOCO: 'Atravessar Bloco',
+  // 0.8.3v
+  REGEN_ACELERADA: 'Regeneração Acelerada',   // +50% na recarga da Bateria, de qualquer fonte
+  REGEN_APRIMORADA: 'Regeneração Aprimorada', // +1,5 de Energia por minuto
+  REGEN_MASTER: 'Regeneração Master',         // +5 de Energia por minuto
+  REGEN_EXPLOSIVA: 'Regeneração Explosiva',   // +0,2 de Energia por bomba colocada
+  RARIDADE_BAU: 'Raridade de Baú',            // baús mais raros no próximo mapa
+  CHANCE_BAU: 'Chance de Baú',                // +5% de baús no próximo mapa
+  CHANCE_JAULA: 'Chance de Jaula',            // +5% de jaulas no próximo mapa
+  MAIS_GANHO: 'Mais Ganho',                   // +10% de moedas nos baús que a bomba dele destrói
 });
 
 const ABILITY_VALUES = Object.freeze({
@@ -124,7 +133,22 @@ const ABILITY_VALUES = Object.freeze({
   danoJaulaBonus: 0.10,           // +10% de dano em jaulas
   guardarEnergiaDesconto: 0.20,   // bombas custam 20% menos Energia
   restauracaoPorMinuto: 0.5,      // +0,5 de Energia por minuto
+  regenAceleradaMultiplicador: 1.5, // x1,5 em toda recarga (por minuto e por bomba)
+  regenAprimoradaPorMinuto: 1.5,  // +1,5 de Energia por minuto
+  regenMasterPorMinuto: 5,        // +5 de Energia por minuto
+  regenExplosivaPorBomba: 0.2,    // +0,2 de Energia a cada bomba colocada
+  // Habilidades de mapa: valem para o próximo mapa gerado e somam por herói
+  // trabalhando no mapa que tem a habilidade (2 heróis = o dobro).
+  raridadeBauBonus: 0.015,        // +1,5% na chance dos BauTier02..05 (sai do BauTier01)
+  chanceBauBonus: 0.05,           // +5% de baús
+  chanceJaulaBonus: 0.05,         // +5% de jaulas
+  maisGanhoBonus: 0.10,           // +10% de moedas por baú destruído
 });
+
+// Multiplicador de recarga da Bateria (Regeneração Acelerada).
+function heroRegenMultiplier(hero) {
+  return hero.abilities.has(Ability.REGEN_ACELERADA) ? ABILITY_VALUES.regenAceleradaMultiplicador : 1;
+}
 
 function clampAttribute(key, value) {
   const { min, max } = ATTRIBUTES[key];

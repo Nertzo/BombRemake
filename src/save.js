@@ -70,6 +70,7 @@ function serializeGame(game) {
     pendingPurchase: game.pendingPurchase,
     map: {
       number: game.mapNumber,
+      bonuses: game.mapBonuses,
       cells: game.map.cells.map((o) => (o ? { t: o.type, hp: o.hp, mh: o.maxHp } : null)),
     },
   };
@@ -94,6 +95,7 @@ function restoreGame(data) {
 
   // Mapa: mesmo layout e mesma vida dos objetos de quando foi salvo
   game.mapNumber = data.map.number;
+  game.mapBonuses = data.map.bonuses || {};
   game.map.cells = data.map.cells.map((c) => (c ? { type: LEGACY_OBJECT_TYPES[c.t] || c.t, hp: c.hp, maxHp: c.mh } : null));
   ensurePriorityObject(game.map); // save antigo sem baús/jaulas: não trava o reset
   game.bombs = [];
