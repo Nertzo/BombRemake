@@ -176,9 +176,21 @@ class Game {
     return keep.map((data) => this.grantHero(data));
   }
 
-  // Troca: o herói do Depósito assume o lugar de um herói ativo (no mapa,
-  // na mesma célula, ou na casa) e o herói ativo vai para o Depósito, na
-  // mesma posição da lista. O Depósito nunca manda heróis para o jogo sozinho.
+  // Alocar num espaço vazio: o herói sai do Depósito e vai trabalhar no
+  // mapa. Só quando a aba Heróis tem vaga.
+  allocateFromDepot(hero) {
+    const idx = this.depot.indexOf(hero);
+    if (idx === -1 || this.isHeroLimitReached) return false;
+    this.depot.splice(idx, 1);
+    hero.thinkCooldown = 0;
+    hero.state = hasStaminaForBomb(hero) ? 'trabalhando' : 'descansando';
+    this.addHero(hero);
+    return true;
+  }
+
+  // Alocar no lugar de um herói ativo (troca): o herói do Depósito assume o
+  // lugar dele (no mapa, na mesma célula, ou na casa) e o herói ativo vai
+  // para o Depósito, na mesma posição da lista.
   swapWithDepot(depotHero, activeHero) {
     const di = this.depot.indexOf(depotHero);
     const ai = this.heroes.indexOf(activeHero);

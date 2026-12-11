@@ -539,6 +539,7 @@
     .depot-row button { padding: 5px 10px; font-size: 12px; }
     .depot-row.marked { outline: 2px solid #ff5252; opacity: 0.75; }
     .depot-row.marked-swap { outline: 2px solid #e8b923; }
+    .depot-row.empty-slot { border: 2px dashed #4cd964; }
     .depot-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
     .rarity-pill {
       padding: 1px 8px;
@@ -551,6 +552,25 @@
     #message-modal { z-index: 25; } /* fica por cima das outras janelas */
     .overflow-status.ok { color: #4cd964; }
     .overflow-status.bad { color: #ff7b7b; }
+
+    /* ---------- Aviso de atualização ---------- */
+    #update-banner {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: #262838;
+      border: 2px solid #4aa8ff;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+      font-size: 14px;
+    }
+    #update-banner[hidden] { display: none; }
 
     .empty {
       padding: 20px;
@@ -821,6 +841,7 @@
       </div>
       <div id="lab-fusion">
         <p>O herói da <b>direita</b> será destruído. O herói da <b>esquerda</b> recebe o Poder, a Velocidade e a Estamina dele como bônus.</p>
+        <p class="muted">Herói da direita Comum, Raro ou Super Raro: funde direto, sem confirmação. Épico ou acima: pede confirmação.</p>
         <div class="fusion">
           <div class="fusion-slot left">
             <h4>Esquerda · recebe</h4>
@@ -858,6 +879,13 @@
 
   <div id="toasts"></div>
 
+  <!-- Aviso: nova versão publicada no GitHub -->
+  <div id="update-banner" hidden>
+    <span>🔄 <b>O repositório foi atualizado!</b> Há uma nova versão do jogo.</span>
+    <button class="primary" id="update-reload">Recarregar</button>
+    <button class="secondary" id="update-later">Depois</button>
+  </div>
+
   <!-- Pop-up do herói libertado (fica fora das abas) -->
   <div class="modal-backdrop" id="released-modal">
     <div class="modal">
@@ -869,20 +897,23 @@
     </div>
   </div>
 
-  <script src="src/objects.js"></script>
-  <script src="src/map.js"></script>
-  <script src="src/generator.js"></script>
-  <script src="src/heroes.js"></script>
-  <script src="src/wallet.js"></script>
-  <script src="src/house.js"></script>
-  <script src="src/shop.js"></script>
-  <script src="src/wheel.js"></script>
-  <script src="src/missions.js"></script>
-  <script src="src/ai.js"></script>
-  <script src="src/game.js"></script>
-  <script src="src/render.js"></script>
-  <script src="src/save.js"></script>
-  <script src="src/main.js"></script>
-  <script src="src/wheel-ui.js"></script>
+  <!-- ?v=...: versão dos arquivos. Troque a cada atualização para o navegador
+       (e o cache do GitHub Pages) não usar um script antigo. -->
+  <script src="src/objects.js?v=2026-12-11-3"></script>
+  <script src="src/map.js?v=2026-12-11-3"></script>
+  <script src="src/generator.js?v=2026-12-11-3"></script>
+  <script src="src/heroes.js?v=2026-12-11-3"></script>
+  <script src="src/wallet.js?v=2026-12-11-3"></script>
+  <script src="src/house.js?v=2026-12-11-3"></script>
+  <script src="src/shop.js?v=2026-12-11-3"></script>
+  <script src="src/wheel.js?v=2026-12-11-3"></script>
+  <script src="src/missions.js?v=2026-12-11-3"></script>
+  <script src="src/ai.js?v=2026-12-11-3"></script>
+  <script src="src/game.js?v=2026-12-11-3"></script>
+  <script src="src/render.js?v=2026-12-11-3"></script>
+  <script src="src/save.js?v=2026-12-11-3"></script>
+  <script src="src/main.js?v=2026-12-11-3"></script>
+  <script src="src/wheel-ui.js?v=2026-12-11-3"></script>
+  <script src="src/updates.js?v=2026-12-11-3"></script>
 </body>
 </html>
