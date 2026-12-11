@@ -3,7 +3,7 @@
 const TILE_SIZE = 32;
 
 const COLORS = {
-  floor: '#99F792',
+  floor: '#243D00',
   grid: 'rgba(0, 0, 0, 0.25)',
   hover: 'rgba(255, 255, 255, 0.35)',
   [ObjectType.PAREDE]: '#E8EEFC',
