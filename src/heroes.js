@@ -192,7 +192,18 @@ function heroBombCost(hero) {
 
 // Nomes que um herói pode receber, todos com a mesma chance. Só visual:
 // não mudam nenhum atributo. O nome final leva o número do herói ("Ninja #12").
-const HERO_NAMES = Object.freeze(['Cavaleiro', 'Ninja', 'Sapo', 'Bruxa', 'Princesa', 'Arqueiro', 'Rei']);
+const HERO_NAMES = Object.freeze([
+  'Cavaleiro', 'Ninja', 'Sapo', 'Bruxa', 'Gato Gordo', 'Doge', 'Cowboy',
+  'Sapo Pero', 'Samurai', 'Kakatorto', 'Vampiro',
+]);
+
+// Nomes trocados na 0.9.5v (saves antigos são renomeados ao carregar).
+const HERO_NAME_RENAMES = Object.freeze({ Princesa: 'Gato Gordo', Arqueiro: 'Doge', Rei: 'Cowboy' });
+
+// Nome base do herói, sem o número: "Gato Gordo #12" -> "Gato Gordo".
+function heroBaseName(hero) {
+  return (hero.name || '').replace(/ #\d+$/, '');
+}
 
 function randomHeroName(rng = Math.random) {
   return HERO_NAMES[Math.floor(rng() * HERO_NAMES.length)];

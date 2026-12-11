@@ -122,18 +122,24 @@ function drawHeroes(ctx, game, selectedId, showTargets) {
       ctx.setLineDash([]);
     }
 
-    ctx.fillStyle = rarityColor(h.rarity);
+    // Sprite do herói (pelo nome) sobre uma base na cor da raridade.
+    // Vira para a esquerda/direita conforme anda; balança de leve ao andar.
+    if (h.moveTo && h.moveTo.x !== h.x) h.facingLeft = h.moveTo.x < h.x;
+    const bob = h.moveTo ? Math.abs(Math.sin(h.progress * Math.PI)) * 2 : 0;
+    const selected = h.id === selectedId;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
-    ctx.arc(cx, cy, s * 0.3, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy + s * 0.4, s * 0.34, s * 0.11, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = h.id === selectedId ? '#fff' : '#111';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = selected ? '#ffffff' : rarityColor(h.rarity);
+    ctx.lineWidth = selected ? 3 : 2;
     ctx.stroke();
-    ctx.fillStyle = '#111';
-    ctx.font = 'bold 10px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(h.id, cx, cy + 1);
+    ctx.imageSmoothingEnabled = false;
+    ctx.save();
+    ctx.translate(cx, cy - bob);
+    if (h.facingLeft) ctx.scale(-1, 1);
+    ctx.drawImage(heroSprite(h), -s / 2, -s / 2, s, s);
+    ctx.restore();
 
     if (h.state === 'descansando') {
       ctx.fillStyle = '#fff';
