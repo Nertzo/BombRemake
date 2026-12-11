@@ -91,9 +91,21 @@ class Game {
     return this.heroes.filter((h) => h.location === HeroLocation.MAPA);
   }
 
+  // Raridade de Baú, Chance de Baú e Chance de Jaula: somam por herói
+  // trabalhando no mapa que tem a habilidade e valem para o próximo mapa.
+  spawnBonuses() {
+    const count = (ability) => this.mapHeroes.filter((h) => h.abilities.has(ability)).length;
+    return {
+      raridadeBau: count(Ability.RARIDADE_BAU) * ABILITY_VALUES.raridadeBauBonus,
+      chanceBau: count(Ability.CHANCE_BAU) * ABILITY_VALUES.chanceBauBonus,
+      chanceJaula: count(Ability.CHANCE_JAULA) * ABILITY_VALUES.chanceJaulaBonus,
+    };
+  }
+
   newMap() {
     this.map = new GameMap();
-    populateMap(this.map, this.rng);
+    this.mapBonuses = this.spawnBonuses();
+    populateMap(this.map, this.rng, this.mapBonuses);
     this.mapNumber++;
     this.resetTimer = null;
     this.bombs = [];
@@ -366,7 +378,12 @@ class Game {
   // do tier. Soma a habilidade Restauração.
   energyPerMinute(hero) {
     const base = hero.location === HeroLocation.CASA ? this.house.energyPerMinute : MAP_ENERGY_PER_MINUTE;
-    return base + (hero.abilities.has(Ability.RESTAURACAO) ? ABILITY_VALUES.restauracaoPorMinuto : 0);
+    const a = hero.abilities;
+    const extra = (a.has(Ability.RESTAURACAO) ? ABILITY_VALUES.restauracaoPorMinuto : 0)
+      + (a.has(Ability.REGEN_APRIMORADA) ? ABILITY_VALUES.regenAprimoradaPorMinuto : 0)
+      + (a.has(Ability.REGEN_MASTER) ? ABILITY_VALUES.regenMasterPorMinuto : 0);
+    // Regeneração Acelerada: +50% sobre tudo (mapa/Descanso/Casa + habilidades).
+    return (base + extra) * heroRegenMultiplier(hero);
   }
 
   regenEnergy(hero, dt) {
@@ -418,11 +435,13 @@ class Game {
   }
 
   // Dano em uma célula. Se destruir o objeto, as moedas dele vão para a carteira.
-  damageAt(x, y, amount) {
+  // bomb: a bomba que causou o dano (Mais Ganho do dono: +10% de moedas no baú).
+  damageAt(x, y, amount, bomb = null) {
     const result = this.map.damage(x, y, amount);
     if (result.destroyed) {
       const def = getObjectDef(result.object.type);
-      const coins = def.coins || 0;
+      const bonus = def.category === Category.BAU && bomb ? bomb.coinBonus || 0 : 0;
+      const coins = Math.round((def.coins || 0) * (1 + bonus) * 100) / 100;
       if (coins > 0) {
         this.wallet.add(coins);
         const text = `+${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
@@ -494,6 +513,11 @@ class Game {
     // Gasta Energia da Bateria (Guardar Energia: 20% a menos). Arredonda para
     // não acumular erro de ponto flutuante (ex.: 5 x 0,8 = 4).
     hero.energy = Math.max(0, Math.round((hero.energy - heroBombCost(hero)) * 1e6) / 1e6);
+    // Regeneração Explosiva: devolve 0,2 de Energia por bomba (x1,5 com Regeneração Acelerada).
+    if (hero.abilities.has(Ability.REGEN_EXPLOSIVA)) {
+      const back = ABILITY_VALUES.regenExplosivaPorBomba * heroRegenMultiplier(hero);
+      hero.energy = Math.min(heroMaxEnergy(hero), Math.round((hero.energy + back) * 1e6) / 1e6);
+    }
 
     const bomb = {
       owner: hero,
@@ -506,6 +530,7 @@ class Game {
       pierce: hero.abilities.has(Ability.EXPLOSAO_ATRAVESSAVEL),
       bauBonus: hero.abilities.has(Ability.DANO_BAU) ? ABILITY_VALUES.danoBauBonus : 0,
       jaulaBonus: hero.abilities.has(Ability.DANO_JAULA) ? ABILITY_VALUES.danoJaulaBonus : 0,
+      coinBonus: hero.abilities.has(Ability.MAIS_GANHO) ? ABILITY_VALUES.maisGanhoBonus : 0,
       slide: null,
       reserved: [],
     };
@@ -582,7 +607,7 @@ class Game {
 
       // A explosão nunca causa dano a personagens.
       const blast = this.computeBlast(bomb.x, bomb.y, bomb.range, bomb.pierce);
-      for (const { x, y, obj } of blast.hits) this.damageAt(x, y, this.bombDamageTo(bomb, obj));
+      for (const { x, y, obj } of blast.hits) this.damageAt(x, y, this.bombDamageTo(bomb, obj), bomb);
       for (const b of blast.bombs) queue.push(b); // explosão detona outras bombas
       this.explosions.push({ cells: blast.cells, timer: EXPLOSION_VISUAL_SECONDS });
     }

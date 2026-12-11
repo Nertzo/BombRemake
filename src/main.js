@@ -3,7 +3,6 @@ const ctx = canvas.getContext('2d');
 const $ = (id) => document.getElementById(id);
 const speedSelect = $('speed');
 
-const DEBUG_DAMAGE = 10; // dano de teste ao clicar numa célula
 const PANEL_REFRESH_SECONDS = 0.25;
 
 // Continua o jogo salvo no navegador; se não houver, começa um novo.
@@ -49,7 +48,8 @@ function describeCell(x, y) {
   if (!obj) parts.push('Vazio');
   else {
     const def = getObjectDef(obj.type);
-    parts.push(obj.type, def.destructible ? `Vida ${fmt(obj.hp)}/${obj.maxHp}` : 'Indestrutível');
+    if (obj.type === ObjectType.DESTRUTIVO) parts.push(obj.type, 'Qualquer explosão destrói');
+    else parts.push(obj.type, def.destructible ? `Vida ${fmt(obj.hp)}/${obj.maxHp}` : 'Indestrutível');
     if (def.coins) parts.push(`Drop ${def.coins.toLocaleString('pt-BR')} moeda(s)`);
   }
   const bomb = game.bombAt(x, y);
@@ -155,11 +155,16 @@ function renderPanels() {
 
   if (activeTab === 'mapa') {
     const counts = game.map.countByType();
-    $('map-title').textContent = `Mapa nº ${game.mapNumber} · ${game.mapsCompleted} mapa(s) concluído(s)`;
+    const b = game.mapBonuses || {};
+    const pct = (v) => `+${fmt(Math.round(v * 1000) / 10)}%`;
+    const bonusText = [b.chanceBau ? `Baús ${pct(b.chanceBau)}` : '', b.chanceJaula ? `Jaulas ${pct(b.chanceJaula)}` : '',
+      b.raridadeBau ? `Baús raros ${pct(b.raridadeBau)}` : ''].filter(Boolean).join(', ');
+    $('map-title').textContent = `Mapa nº ${game.mapNumber} · ${game.mapsCompleted} mapa(s) concluído(s)`
+      + (bonusText ? ` · habilidades neste mapa: ${bonusText}` : '');
     $('info').textContent = Object.values(ObjectType).map((t) => `${t}: ${counts[t] || 0}`).join(' · ');
     $('cell-info').textContent = hover
       ? describeCell(hover.x, hover.y)
-      : 'Passe o mouse sobre uma célula · clique para causar 10 de dano · clique num herói para ver o alvo';
+      : 'Passe o mouse sobre uma célula · clique num herói (na lista ao lado) para ver o alvo';
     const onMap = game.mapHeroes;
     setHTML('map-heroes', onMap.length
       ? onMap.map((h) => heroCard(h, { full: false, clickable: true })).join('')
@@ -361,11 +366,6 @@ function cellFromEvent(e) {
 
 canvas.addEventListener('mousemove', (e) => { hover = cellFromEvent(e); });
 canvas.addEventListener('mouseleave', () => { hover = null; });
-canvas.addEventListener('click', (e) => {
-  if (!isAdmin()) return; // dano por clique é ferramenta de teste
-  const cell = cellFromEvent(e);
-  if (cell) game.damageAt(cell.x, cell.y, DEBUG_DAMAGE);
-});
 
 $('regen').addEventListener('click', () => game.newMap());
 $('add-hero').addEventListener('click', () => {
