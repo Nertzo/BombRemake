@@ -545,7 +545,6 @@ function updateHouseActors(scene, heroes, dt) {
       const dx = next.x - actor.x, dy = next.y - actor.y;
       const dist = Math.hypot(dx, dy);
       const step = HOUSE_WALK_SPEED * dt;
-      actor.dir = Math.abs(dx) >= Math.abs(dy) ? 'side' : dy > 0 ? 'front' : 'back';
       if (dx) actor.facingLeft = dx < 0;
       if (dist <= step) {
         actor.x = next.x; actor.y = next.y;
@@ -607,9 +606,7 @@ function drawHouseScene() {
     const cx = (a.x + 0.5) * cell;
     const cy = (a.y + 0.5) * cell;
     const walking = a.path.length > 0;
-    const bob = 0; // o balanço está nos quadros de caminhada
-    const dir = a.dir || 'front';
-    const frame = walking ? Math.floor((a.walkTime || 0) * HOUSE_WALK_SPEED * 4) % 4 : -1;
+    const bob = walking ? Math.abs(Math.sin((a.walkTime || 0) * 9)) * cell * 0.06 : 0;
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     ctx.beginPath();
     ctx.ellipse(cx, cy + cell * 0.4, cell * 0.3, cell * 0.1, 0, 0, Math.PI * 2);
@@ -624,8 +621,8 @@ function drawHouseScene() {
     ctx.fillRect(cx - cell * 0.6, cy - bob - cell * 0.6, cell * 1.2, cell * 1.2);
     ctx.save();
     ctx.translate(cx, cy - bob);
-    if (dir === 'side' && a.facingLeft) ctx.scale(-1, 1);
-    ctx.drawImage(heroSprite(h, dir, frame), -cell / 2, -cell / 2, cell, cell);
+    if (a.facingLeft) ctx.scale(-1, 1);
+    ctx.drawImage(heroSprite(h), -cell / 2, -cell / 2, cell, cell);
     ctx.restore();
     // Barra de energia em cima do herói (vermelha abaixo de 20%).
     const ratio = Math.max(0, Math.min(1, h.energy / heroMaxEnergy(h)));
