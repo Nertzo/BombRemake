@@ -62,7 +62,7 @@ function placeNote(place) {
 const EVOLUTION_COST = 25;
 // Chance de ganhar 1 giro extra da Roleta ao destruir um baú. Desde a
 // 0.9.9a só o baú de ouro (BauTier03) pode dar giros.
-const WHEEL_SPIN_DROP_CHANCE = 0.01;
+const WHEEL_SPIN_DROP_CHANCE = 0.10;
 const WHEEL_SPIN_DROP_TYPE = ObjectType.BAU_TIER03;
 
 // Vigia: segundos sem colocar bomba (com baús no mapa e Energia) até destravar.
@@ -571,8 +571,9 @@ class Game {
   // Missões semanais: soma no contador e entrega as etapas alcançadas.
   trackMission(counter, amount = 1) {
     for (const { mission: m, stage, final } of this.missions.add(counter, amount)) {
-      const extra = this.grantMissionReward(m.stageReward);
-      this.pushEvent(`📜 ${m.label}: etapa ${stage}/${m.goals.length} concluída · ${missionRewardText(m.stageReward)}${extra}`);
+      const reward = stageRewardAt(m, stage);
+      const extra = this.grantMissionReward(reward);
+      this.pushEvent(`📜 ${m.label}: etapa ${stage}/${m.goals.length} concluída · ${missionRewardText(reward)}${extra}`);
       if (final) {
         const extraFinal = this.grantMissionReward(m.finalReward);
         this.pushEvent(`🏆 ${m.label} concluída! Recompensa: ${missionRewardText(m.finalReward)}${extraFinal}`);
@@ -654,6 +655,7 @@ class Game {
     const standing = !hero.moveTo && !hero.path.length; // parado de fato (não só indo e voltando)
     releaseFocus(hero);
     hero.activeBombs = this.bombs.filter((b) => b.owner === hero).length;
+    this.resyncPendingDamage();
     Object.assign(hero, { moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false, thinkCooldown: 0 });
     if (hero.state === 'descansando' && hasEnergyForBomb(hero)) hero.state = 'trabalhando';
     const again = hero.lastRecovery !== undefined && this.time - hero.lastRecovery < HERO_STUCK_SECONDS * 3;
@@ -797,6 +799,13 @@ class Game {
     bomb.reserved = [];
   }
 
+  // Refaz o dano reservado de todos os objetos a partir das bombas que estão
+  // de fato no mapa (proteção: corrige qualquer reserva que tenha sobrado).
+  resyncPendingDamage() {
+    for (const o of this.map.cells) if (o) o.pending = 0;
+    for (const b of this.bombs) for (const { obj, dmg } of b.reserved) obj.pending = (obj.pending || 0) + dmg;
+  }
+
   explode(first) {
     const queue = [first];
     while (queue.length) {
@@ -866,6 +875,10 @@ class Game {
   update(dt) {
     this.time += dt;
     for (const bomb of [...this.bombs]) {
+      // Uma bomba que explodiu em cadeia neste mesmo quadro já saiu da lista:
+      // não pode continuar deslizando nem reservar dano de novo (0.9.9b: isso
+      // deixava baús "já condenados" para a IA e travava o mapa).
+      if (!this.bombs.includes(bomb)) continue;
       this.updateBomb(bomb, dt);
       if (bomb.timer <= 0) this.explode(bomb);
     }

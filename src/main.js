@@ -1354,7 +1354,7 @@ function renderMissions() {
         <div class="muted">${m.desc}</div>
         <div class="bar"><div style="width:${Math.min(100, (100 * count) / goal)}%"></div></div>
         <div class="mission-steps">${steps}</div>
-        <div class="muted">Por etapa: <b>${missionRewardText(m.stageReward)}</b> · Conclusão: <b>${missionRewardText(m.finalReward)}</b></div>
+        <div class="muted">${done ? 'Todas as etapas concluídas' : `Próxima etapa: <b>${missionRewardText(stageRewardAt(m, stage + 1))}</b>`} · Conclusão: <b>${missionRewardText(m.finalReward)}</b></div>
       </div>`;
   }).join(''));
 }

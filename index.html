@@ -629,6 +629,26 @@
       font-size: 13px;
     }
     .mission.done { border: 2px solid #4cd964; }
+    /* ---------- Rendimento ---------- */
+    #page-rendimento { max-width: 760px; margin: 0 auto; }
+    .income-note { font-size: 13px; text-align: center; }
+    .income-tabs { display: flex; gap: 8px; justify-content: center; margin: 10px 0; }
+    .income-tabs button.active { background: #e8b923; color: #1b1c26; }
+    .income-box { padding: 12px 14px; border-radius: 10px; background: #262838; border: 1px solid #3a3d55; display: flex; flex-direction: column; gap: 10px; }
+    .income-box[hidden] { display: none; }
+    .income-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .income-team-list { display: flex; flex-wrap: wrap; gap: 4px; }
+    .income-chip .hero-portrait { width: 40px; height: 40px; }
+    .income-total { text-align: center; display: flex; flex-direction: column; gap: 4px; }
+    .income-big { font-size: 30px; font-weight: 800; color: #ffd84a; }
+    .income-big small { font-size: 14px; color: #c9cbe0; font-weight: 600; }
+    .income-rows { max-height: none; }
+    .income-row-value { margin-left: auto; white-space: nowrap; font-size: 12px; }
+    .income-hero-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .income-hero-info .stats { flex-basis: 100%; }
+    .income-progress { display: flex; flex-direction: column; gap: 6px; text-align: center; }
+    .income-progress .bar { height: 10px; }
+    .income-progress .bar div { background: #e8b923; height: 100%; }
     .mission-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
     .mission-step { padding: 1px 6px; border-radius: 4px; background: #2c2f44; color: #9aa0b8; font-size: 11px; }
     .mission-step.ok { background: #1f4a2a; color: #7fe39a; }
@@ -754,7 +774,7 @@
     /* Barra de abas fixa embaixo, estilo aplicativo */
     body.mobile nav {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 0;
       padding: 4px 4px max(4px, env(safe-area-inset-bottom));
       background: #232533; border-top: 2px solid #2c2e40;
     }
@@ -848,6 +868,7 @@
       <button class="tab" data-tab="casa"><span class="tab-icon">🏠</span><span class="tab-label">Casa</span></button>
       <button class="tab" data-tab="loja"><span class="tab-icon">🛒</span><span class="tab-label">Loja</span></button>
       <button class="tab" data-tab="roleta"><span class="tab-icon">🎡</span><span class="tab-label">Roleta</span><span class="tab-badge" id="wheel-badge"></span></button>
+      <button class="tab" data-tab="rendimento"><span class="tab-icon">📈</span><span class="tab-label">Rendimento</span></button>
     </nav>
     <div class="wallet" title="Carteira">
       <span class="coin"></span>
@@ -977,9 +998,28 @@
     </section>
 
     <!-- Aba Roleta -->
+    <section class="page" id="page-rendimento">
+      <h2>Rendimento</h2>
+      <div class="muted income-note">Estimativa de moedas por hora farmadas nos baús do mapa. Uma cópia dos heróis joga 30 minutos num mapa à parte (o seu jogo não muda) e o cálculo inclui o tempo que eles param para recarregar a Bateria. Não inclui recompensas de mapa, missões, Roleta e cupons.</div>
+      <div class="income-tabs">
+        <button class="secondary active" id="income-tab-team">Time ideal</button>
+        <button class="secondary" id="income-tab-hero">Herói individual</button>
+      </div>
+      <div class="income-box" id="income-team">
+        <div class="income-head"><b>Os 10 melhores do Banco de Heróis</b><button class="secondary" id="income-recalc">Recalcular</button></div>
+        <div class="income-team-list" id="income-team-list"></div>
+        <div id="income-team-result"></div>
+      </div>
+      <div class="income-box" id="income-hero" hidden>
+        <select id="income-hero-select"></select>
+        <div class="income-hero-info" id="income-hero-info"></div>
+        <div id="income-hero-result"></div>
+      </div>
+    </section>
+
     <section class="page" id="page-roleta">
       <h2>Roleta da Sorte</h2>
-      <div class="muted">1 giro gratuito por dia (reseta à meia-noite). Giros extras: baú de ouro (BauTier03) e missão semanal SpeedRun de Mapa.</div>
+      <div class="muted">1 giro gratuito por dia (reseta à meia-noite). Giros extras: baú de ouro (BauTier03, 10% de chance) e missão semanal SpeedRun de Mapa.</div>
       <canvas id="wheel" width="420" height="420"></canvas>
       <div id="wheel-status"></div>
       <button class="primary wheel-btn" id="wheel-spin">Girar</button>
@@ -1035,7 +1075,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.9a</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.9b</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1239,23 +1279,24 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.9a"></script>
-  <script src="src/map.js?v=0.9.9a"></script>
-  <script src="src/generator.js?v=0.9.9a"></script>
-  <script src="src/heroes.js?v=0.9.9a"></script>
-  <script src="src/wallet.js?v=0.9.9a"></script>
-  <script src="src/house.js?v=0.9.9a"></script>
-  <script src="src/shop.js?v=0.9.9a"></script>
-  <script src="src/wheel.js?v=0.9.9a"></script>
-  <script src="src/missions.js?v=0.9.9a"></script>
-  <script src="src/ai.js?v=0.9.9a"></script>
-  <script src="src/game.js?v=0.9.9a"></script>
-  <script src="src/sprites.js?v=0.9.9a"></script>
-  <script src="src/render.js?v=0.9.9a"></script>
-  <script src="src/save.js?v=0.9.9a"></script>
-  <script src="src/main.js?v=0.9.9a"></script>
-  <script src="src/wheel-ui.js?v=0.9.9a"></script>
-  <script src="src/house-ui.js?v=0.9.9a"></script>
-  <script src="src/shop-ui.js?v=0.9.9a"></script>
+  <script src="src/objects.js?v=0.9.9b"></script>
+  <script src="src/map.js?v=0.9.9b"></script>
+  <script src="src/generator.js?v=0.9.9b"></script>
+  <script src="src/heroes.js?v=0.9.9b"></script>
+  <script src="src/wallet.js?v=0.9.9b"></script>
+  <script src="src/house.js?v=0.9.9b"></script>
+  <script src="src/shop.js?v=0.9.9b"></script>
+  <script src="src/wheel.js?v=0.9.9b"></script>
+  <script src="src/missions.js?v=0.9.9b"></script>
+  <script src="src/ai.js?v=0.9.9b"></script>
+  <script src="src/game.js?v=0.9.9b"></script>
+  <script src="src/sprites.js?v=0.9.9b"></script>
+  <script src="src/render.js?v=0.9.9b"></script>
+  <script src="src/save.js?v=0.9.9b"></script>
+  <script src="src/main.js?v=0.9.9b"></script>
+  <script src="src/wheel-ui.js?v=0.9.9b"></script>
+  <script src="src/house-ui.js?v=0.9.9b"></script>
+  <script src="src/shop-ui.js?v=0.9.9b"></script>
+  <script src="src/income-ui.js?v=0.9.9b"></script>
 </body>
 </html>
