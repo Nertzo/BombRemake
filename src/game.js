@@ -3,9 +3,11 @@
 const BOMB_FUSE_SECONDS = 5;        // tempo até a bomba explodir
 const EXPLOSION_VISUAL_SECONDS = 0.4;
 const KICK_TILES_PER_SECOND = 8;    // velocidade da bomba arremessada (provisório)
-// Recuperação padrão de Energia de todo herói dentro do mapa (sem sair dele).
+// Recuperação passiva de Energia: só para quem está descansando (0,5/min no
+// Descanso; na Casa, a taxa do tier). Trabalhando no mapa não há recarga
+// passiva (0.9.2v), só a das habilidades.
 // A Bateria e o custo da bomba ficam em heroes.js (ENERGY_PER_STAMINA, ENERGY_PER_BOMB).
-const MAP_ENERGY_PER_MINUTE = 0.5;
+const REST_ENERGY_PER_MINUTE = 0.5;
 
 function hasEnergyForBomb(hero) {
   return hero.energy + 1e-9 >= heroBombCost(hero);
@@ -255,8 +257,8 @@ class Game {
     if (location === HeroLocation.MAPA) {
       depotHero.x = x;
       depotHero.y = y;
-      // Célula com bloco (o herói que saiu atravessava blocos): vai para outra.
-      if (!this.map.isEmpty(x, y) && !this.canHeroEnter(depotHero, x, y)) this.placeHeroRandomly(depotHero);
+      // Célula com objeto (o herói que saiu atravessava blocos): vai para outra vazia.
+      if (!this.map.isEmpty(x, y)) this.placeHeroRandomly(depotHero);
     }
     return true;
   }
@@ -374,10 +376,14 @@ class Game {
     return true;
   }
 
-  // Energia recarregada por minuto: no mapa e na Reserva 0,5 (padrão), na casa a taxa
-  // do tier. Soma a habilidade Restauração.
+  // Energia recarregada por minuto. Passiva só descansando: 0,5 no Descanso,
+  // a taxa do tier na Casa, 0 trabalhando no mapa. As habilidades de recarga
+  // (Restauração, Regeneração Aprimorada/Master) valem em qualquer lugar, e a
+  // Regeneração Acelerada multiplica o total.
   energyPerMinute(hero) {
-    const base = hero.location === HeroLocation.CASA ? this.house.energyPerMinute : MAP_ENERGY_PER_MINUTE;
+    let base = 0;
+    if (hero.location === HeroLocation.CASA) base = this.house.energyPerMinute;
+    else if (hero.location === HeroLocation.RESERVA) base = REST_ENERGY_PER_MINUTE;
     const a = hero.abilities;
     const extra = (a.has(Ability.RESTAURACAO) ? ABILITY_VALUES.restauracaoPorMinuto : 0)
       + (a.has(Ability.REGEN_APRIMORADA) ? ABILITY_VALUES.regenAprimoradaPorMinuto : 0)
@@ -469,12 +475,21 @@ class Game {
     return result;
   }
 
+  // Nasce numa célula vazia: nunca em parede, Objeto_Destrutivo, baú, jaula
+  // ou bomba; e, se houver espaço, longe de outro herói.
   placeHeroRandomly(hero) {
+    const taken = new Set(this.mapHeroes.filter((h) => h !== hero).map((h) => this.map.index(h.x, h.y)));
     const free = [];
+    const alone = [];
     for (let y = 0; y < this.map.rows; y++) {
-      for (let x = 0; x < this.map.cols; x++) if (this.map.isEmpty(x, y)) free.push({ x, y });
+      for (let x = 0; x < this.map.cols; x++) {
+        if (!this.map.isEmpty(x, y) || this.bombAt(x, y)) continue;
+        free.push({ x, y });
+        if (!taken.has(this.map.index(x, y))) alone.push({ x, y });
+      }
     }
-    const cell = free[Math.floor(this.rng() * free.length)];
+    const pool = alone.length ? alone : free;
+    const cell = pool[Math.floor(this.rng() * pool.length)];
     Object.assign(hero, { x: cell.x, y: cell.y, moveTo: null, progress: 0, path: [], plan: null });
   }
 
@@ -645,7 +660,7 @@ class Game {
   // ---------- Heróis ----------
 
   updateHero(hero, dt) {
-    this.regenEnergy(hero, dt); // 0,5 de Energia/min no mapa, sempre
+    this.regenEnergy(hero, dt); // no mapa: só a recarga das habilidades
 
     if (hero.moveTo) {
       hero.progress += tilesPerSecond(heroStat(hero, 'velocidade')) * dt;
