@@ -59,54 +59,55 @@ const ATTRIBUTES = Object.freeze({
   distancia:  { label: 'Range da Bomba', min: 1, max: 10 },
 });
 
-// Por raridade: faixa [mín, máx] de cada atributo e o máximo
-// de habilidades. Quantidade de Bombas e Range da Bomba são fixos por raridade. allAbilities = nasce com todas as habilidades.
+// Por raridade: faixa [mín, máx] de cada atributo e o número
+// de habilidades (abilityCount: quantas o herói tem). Quantidade de Bombas e
+// Range da Bomba são fixos por raridade.
 const RARITY_DEFS = Object.freeze({
   'Comum': {
-    maxAbilities: 1,
+    abilityCount: 1,
     stats: { poder: [1, 3], velocidade: [1, 3], estamina: [1, 3], bombas: [1, 1], distancia: [1, 1] },
   },
   'Raro': {
-    maxAbilities: 2,
+    abilityCount: 2,
     stats: { poder: [3, 6], velocidade: [3, 6], estamina: [3, 6], bombas: [2, 2], distancia: [2, 2] },
   },
   'Super Raro': {
-    maxAbilities: 3,
+    abilityCount: 3,
     stats: { poder: [6, 9], velocidade: [6, 9], estamina: [6, 9], bombas: [3, 3], distancia: [3, 3] },
   },
   'Épico': {
-    maxAbilities: 4,
+    abilityCount: 4,
     stats: { poder: [9, 12], velocidade: [9, 12], estamina: [9, 12], bombas: [4, 4], distancia: [4, 4] },
   },
   'Lendário': {
-    maxAbilities: 5,
+    abilityCount: 5,
     stats: { poder: [12, 15], velocidade: [12, 15], estamina: [12, 15], bombas: [5, 5], distancia: [5, 5] },
   },
   'Super Lendário': {
-    maxAbilities: 6,
+    abilityCount: 6,
     stats: { poder: [15, 18], velocidade: [15, 18], estamina: [15, 18], bombas: [6, 6], distancia: [6, 6] },
   },
   'Mega': {
-    maxAbilities: 7,
+    abilityCount: 7,
     stats: { poder: [18, 21], velocidade: [18, 21], estamina: [18, 21], bombas: [7, 7], distancia: [7, 7] },
   },
   'Super Mega': {
-    maxAbilities: 7, allAbilities: true,
+    abilityCount: 7,
     stats: { poder: [21, 24], velocidade: [21, 24], estamina: [21, 24], bombas: [8, 8], distancia: [8, 8] },
   },
   'Místico': {
-    maxAbilities: 7, allAbilities: true,
+    abilityCount: 7,
     stats: { poder: [24, 27], velocidade: [24, 27], estamina: [24, 27], bombas: [9, 9], distancia: [9, 9] },
   },
   'Super Místico': {
-    maxAbilities: 7, allAbilities: true,
+    abilityCount: 7,
     stats: { poder: [27, 30], velocidade: [27, 30], estamina: [27, 30], bombas: [10, 10], distancia: [10, 10] },
   },
 });
 
-// Até Mega: cada vaga de habilidade (maxAbilities) tem 25% de chance de
-// receber 1 habilidade sorteada entre as que o herói ainda não tem.
-const ABILITY_SLOT_CHANCE = 0.25;
+// Habilidades (0.8.2v): cada raridade nasce com um número fixo de habilidades
+// (abilityCount), sorteadas sem repetir: Comum 1, Raro 2 ... Super Lendário 6,
+// Mega em diante 7 (todas).
 
 const Ability = Object.freeze({
   DANO_BAU: 'Dano de Baú',
@@ -196,7 +197,9 @@ function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], l
     level,
     stats: s,
     fusionBonus: { ...emptyFusionBonus(), ...(fusionBonus || {}) },
-    abilities: new Set(abilities),
+    // Heróis antigos (de antes da 0.8.2v), de jaulas e de compras pendentes
+    // recebem habilidades sorteadas até completar o número da raridade.
+    abilities: new Set(fillAbilities(abilities, RARITY_DEFS[rarity].abilityCount)),
     // Bateria começa cheia
     energy: (s.estamina + ((fusionBonus && fusionBonus.estamina) || 0)) * ENERGY_PER_STAMINA,
     // Visão através das paredes: o herói sempre sabe onde estão todos os
@@ -223,19 +226,19 @@ function randomHeroData(rng = Math.random, rarity = rollRarity(rng)) {
   const stats = {};
   for (const [key, [min, max]] of Object.entries(def.stats)) stats[key] = randInt(min, max);
 
-  const all = Object.values(Ability);
-  let abilities;
-  if (def.allAbilities) {
-    abilities = [...all];
-  } else {
-    abilities = [];
-    for (let slot = 0; slot < def.maxAbilities; slot++) {
-      if (rng() >= ABILITY_SLOT_CHANCE) continue;
-      const remaining = all.filter((a) => !abilities.includes(a));
-      abilities.push(remaining[Math.floor(rng() * remaining.length)]);
-    }
-  }
+  const abilities = fillAbilities([], def.abilityCount, rng);
   return { heroName: randomHeroName(rng), rarity, stats, abilities };
+}
+
+// Completa a lista com habilidades sorteadas (sem repetir) até `count`.
+function fillAbilities(abilities, count, rng = Math.random) {
+  const result = [...abilities];
+  const all = Object.values(Ability);
+  while (result.length < Math.min(count, all.length)) {
+    const remaining = all.filter((a) => !result.includes(a));
+    result.push(remaining[Math.floor(rng() * remaining.length)]);
+  }
+  return result;
 }
 
 function randomHero(rng = Math.random) {
