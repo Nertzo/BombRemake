@@ -482,6 +482,18 @@
     .fusion-arrow { align-self: center; font-size: 24px; opacity: 0.7; }
     .fusion-preview { margin-top: 10px; font-size: 13px; }
     .bonus { color: #4cd964; font-weight: 700; }
+    .up-bonus { color: #5ecbff; font-weight: 700; }
+    .hero-detail {
+      margin: 10px 0; padding: 12px 14px; border-radius: 10px;
+      background: #262838; border: 1px solid #3a3d55; max-width: 640px;
+    }
+    .hero-detail[hidden] { display: none; }
+    .hero-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+    .hero-detail-head .detail-close { margin-left: auto; padding: 2px 10px; }
+    .detail-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; margin: 8px 0; font-size: 14px; }
+    .detail-abilities-title { margin-top: 8px; font-weight: 700; }
+    .detail-abilities { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
+    #game { cursor: pointer; }
     .fusion-result { margin-top: 8px; min-height: 18px; color: #4cd964; font-size: 13px; }
 
     /* ---------- Missões diárias ---------- */
@@ -723,6 +735,8 @@
       </div>
       <button class="secondary mobile-only" id="map-zoom">🔍 Ampliar mapa</button>
       <div class="map-wrap"><canvas id="game"></canvas></div>
+      <!-- Menu do herói clicado no mapa: status e habilidades -->
+      <div class="hero-detail" id="hero-detail" hidden></div>
       <!-- Ferramentas de teste: só aparecem no modo Administrador -->
       <div class="admin-panel admin-only">
         <div class="admin-title">Administrador</div>
@@ -800,11 +814,12 @@
       <div id="wheel-status"></div>
       <button class="primary wheel-btn" id="wheel-spin">Girar</button>
       <div class="wheel-legend">
-        <span><i style="background:#a66cff"></i>Herói Lendário · 1/16</span>
-        <span><i style="background:#4cd964"></i>Herói Raro ou Super Raro · 1/16</span>
-        <span><i style="background:#e8b923"></i>10 moedas · 2/16</span>
-        <span><i style="background:#c99a1e"></i>5 moedas · 4/16</span>
-        <span><i style="background:#383b52"></i>Vazio · 8/16</span>
+        <span><i style="background:#a66cff"></i>Herói Super Lendário · 1/32</span>
+        <span><i style="background:#ff5e7e"></i>150 moedas · 1/32</span>
+        <span><i style="background:#ff9f43"></i>50 moedas · 4/32</span>
+        <span><i style="background:#e8b923"></i>10 moedas · 6/32</span>
+        <span><i style="background:#c99a1e"></i>5 moedas · 12/32</span>
+        <span><i style="background:#383b52"></i>Vazio · 8/32</span>
       </div>
     </section>
 
@@ -842,7 +857,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.3v</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.4v</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1009,20 +1024,20 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.3"></script>
-  <script src="src/map.js?v=0.9.3"></script>
-  <script src="src/generator.js?v=0.9.3"></script>
-  <script src="src/heroes.js?v=0.9.3"></script>
-  <script src="src/wallet.js?v=0.9.3"></script>
-  <script src="src/house.js?v=0.9.3"></script>
-  <script src="src/shop.js?v=0.9.3"></script>
-  <script src="src/wheel.js?v=0.9.3"></script>
-  <script src="src/missions.js?v=0.9.3"></script>
-  <script src="src/ai.js?v=0.9.3"></script>
-  <script src="src/game.js?v=0.9.3"></script>
-  <script src="src/render.js?v=0.9.3"></script>
-  <script src="src/save.js?v=0.9.3"></script>
-  <script src="src/main.js?v=0.9.3"></script>
-  <script src="src/wheel-ui.js?v=0.9.3"></script>
+  <script src="src/objects.js?v=0.9.4"></script>
+  <script src="src/map.js?v=0.9.4"></script>
+  <script src="src/generator.js?v=0.9.4"></script>
+  <script src="src/heroes.js?v=0.9.4"></script>
+  <script src="src/wallet.js?v=0.9.4"></script>
+  <script src="src/house.js?v=0.9.4"></script>
+  <script src="src/shop.js?v=0.9.4"></script>
+  <script src="src/wheel.js?v=0.9.4"></script>
+  <script src="src/missions.js?v=0.9.4"></script>
+  <script src="src/ai.js?v=0.9.4"></script>
+  <script src="src/game.js?v=0.9.4"></script>
+  <script src="src/render.js?v=0.9.4"></script>
+  <script src="src/save.js?v=0.9.4"></script>
+  <script src="src/main.js?v=0.9.4"></script>
+  <script src="src/wheel-ui.js?v=0.9.4"></script>
 </body>
 </html>

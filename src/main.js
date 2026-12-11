@@ -79,10 +79,14 @@ function describeCell(x, y) {
   return parts.join(' · ');
 }
 
-// Valor efetivo de um atributo, mostrando o bônus de fusão separado: "12 (+5)".
+// Valor de um atributo com os bônus separados do valor base:
+// "12 (+5) (⬆2)" = base 12, +5 da fusão, +2 dos upgrades.
 function statText(h, key) {
   const bonus = (h.fusionBonus && h.fusionBonus[key]) || 0;
-  return bonus ? `${h.stats[key]} <span class="bonus">(+${bonus})</span>` : `${h.stats[key]}`;
+  const up = (h.upgradeBonus && h.upgradeBonus[key]) || 0;
+  return `${h.stats[key]}`
+    + (bonus ? ` <span class="bonus" title="Bônus de fusão">(+${bonus})</span>` : '')
+    + (up ? ` <span class="up-bonus" title="Bônus de upgrade">(⬆${up})</span>` : '');
 }
 
 function statsLine(h) {
@@ -132,7 +136,6 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
 
 // Botão "Melhorar" dos cartões da aba Heróis
 function upgradeAction(h) {
-  if (h.level >= HERO_MAX_LEVEL) return { label: 'Nível máximo', act: 'upgrade', disabled: true };
   return {
     label: `Melhorar · ${HERO_UPGRADE_COST} moedas`,
     act: 'upgrade',
@@ -186,7 +189,8 @@ function renderPanels() {
     $('info').textContent = Object.values(ObjectType).map((t) => `${t}: ${counts[t] || 0}`).join(' · ');
     $('cell-info').textContent = hover
       ? describeCell(hover.x, hover.y)
-      : 'Passe o mouse sobre uma célula · clique num herói (na lista ao lado) para ver o alvo';
+      : 'Passe o mouse sobre uma célula · clique num herói para ver o alvo dele (quadrado vermelho)';
+    renderHeroDetail();
     const onMap = game.mapHeroes;
     setHTML('map-heroes', onMap.length
       ? onMap.map((h) => heroCard(h, { full: false, clickable: true })).join('')
@@ -362,6 +366,7 @@ function handlePanelPress(target) {
   const btn = target.closest('button[data-act]');
   if (btn) {
     const hero = game.heroes.find((h) => h.id === Number(btn.dataset.id));
+    if (btn.dataset.act === 'close-detail') selectedId = null;
     if (hero && btn.dataset.act === 'to-house') game.sendToHouse(hero);
     if (hero && btn.dataset.act === 'to-map' && !btn.disabled) game.sendToMap(hero);
     if (hero && btn.dataset.act === 'to-reserve' && !btn.disabled) game.sendToReserve(hero);
@@ -395,7 +400,8 @@ function frame(now) {
       for (let i = 0; i < steps; i++) game.update((dt * speed) / steps);
     }
     if (!offlineRunning) drainEvents();
-    if (activeTab === 'mapa') drawGame(ctx, game, hover, selectedId);
+    // O alvo do herói selecionado (Tracking) só aparece para o Administrador.
+    if (activeTab === 'mapa') drawGame(ctx, game, hover, selectedId, isAdmin());
     panelTimer -= dt;
     if (panelTimer <= 0) {
       renderPanels();
@@ -416,6 +422,24 @@ function cellFromEvent(e) {
 }
 
 canvas.addEventListener('mousemove', (e) => { hover = cellFromEvent(e); });
+
+// Clique num herói do mapa: seleciona e abre o menu com status e habilidades.
+// Clique fora de herói fecha o menu.
+canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const fx = ((e.clientX - rect.left) / rect.width) * game.map.cols - 0.5;
+  const fy = ((e.clientY - rect.top) / rect.height) * game.map.rows - 0.5;
+  let best = null;
+  let bestDist = 0.75; // até ~3/4 de célula do centro do herói
+  for (const h of game.mapHeroes) {
+    const hx = h.moveTo ? h.x + (h.moveTo.x - h.x) * h.progress : h.x;
+    const hy = h.moveTo ? h.y + (h.moveTo.y - h.y) * h.progress : h.y;
+    const d = Math.hypot(hx - fx, hy - fy);
+    if (d < bestDist) { best = h; bestDist = d; }
+  }
+  selectedId = best ? best.id : null;
+  renderPanels();
+});
 canvas.addEventListener('mouseleave', () => { hover = null; });
 
 $('regen').addEventListener('click', () => game.newMap());
@@ -471,7 +495,7 @@ function openUpgradeConfirm(hero) {
     <p>Quer mesmo melhorar <b>${hero.name}</b> (${hero.rarity})?</p>
     <div class="upgrade-diff">
       <div>Nível <b>${hero.level}</b> → <b>${hero.level + 1}</b></div>
-      <div>Poder <b>${heroStat(hero, 'poder')}</b> → <b>${heroStat(hero, 'poder') + HERO_UPGRADE_POWER}</b></div>
+      <div>+1 num atributo sorteado: <b>Poder</b> (${heroStat(hero, 'poder')}), <b>Velocidade</b> (${heroStat(hero, 'velocidade')}) ou <b>Estamina</b> (${heroStat(hero, 'estamina')})</div>
     </div>
     <div class="price"><span class="coin"></span> ${HERO_UPGRADE_COST}</div>`;
   $('upgrade-modal').classList.add('open');
@@ -485,7 +509,12 @@ function closeUpgradeConfirm() {
 $('upgrade-cancel').addEventListener('click', closeUpgradeConfirm);
 $('upgrade-confirm').addEventListener('click', () => {
   const hero = game.heroes.find((h) => h.id === pendingUpgradeId);
-  if (hero) game.upgradeHero(hero);
+  const key = hero && game.upgradeHero(hero);
+  if (key) {
+    const v = heroStat(hero, key);
+    showToast(`⬆ ${hero.name} subiu para o Nv. ${hero.level}: ${ATTRIBUTES[key].label} +1 (${v - 1} → ${v}).`);
+    saveGame(game);
+  }
   closeUpgradeConfirm();
   renderPanels();
 });
@@ -1030,6 +1059,59 @@ function showToast(text) {
   el.textContent = text;
   $('toasts').appendChild(el);
   setTimeout(() => el.remove(), TOAST_SECONDS * 1000);
+}
+
+// Descrição curta de cada habilidade (menu do herói no mapa).
+const ABILITY_DESCRIPTIONS = {
+  [Ability.DANO_BAU]: '+5% de dano em baús',
+  [Ability.DANO_JAULA]: '+10% de dano em jaulas',
+  [Ability.EXPLOSAO_ATRAVESSAVEL]: 'A explosão atravessa objetos até o fim do Range',
+  [Ability.GUARDAR_ENERGIA]: 'Bombas custam 20% menos Energia',
+  [Ability.RESTAURACAO]: '+0,5 de Energia por minuto',
+  [Ability.ARREMESSAR_BOMBA]: 'Chuta bombas para longe',
+  [Ability.ATRAVESSAR_BLOCO]: 'Anda através de blocos',
+  [Ability.REGEN_ACELERADA]: '+50% em toda recarga da Bateria',
+  [Ability.REGEN_APRIMORADA]: '+1,5 de Energia por minuto',
+  [Ability.REGEN_MASTER]: '+5 de Energia por minuto',
+  [Ability.REGEN_EXPLOSIVA]: '+0,2 de Energia por bomba colocada',
+  [Ability.RARIDADE_BAU]: 'Baús mais raros no próximo mapa',
+  [Ability.CHANCE_BAU]: '+5% de baús no próximo mapa',
+  [Ability.CHANCE_JAULA]: '+5% de jaulas no próximo mapa',
+  [Ability.MAIS_GANHO]: '+10% de moedas nos baús que destrói',
+};
+
+// Menu do herói selecionado no mapa: status e habilidades.
+function renderHeroDetail() {
+  const h = game.heroes.find((x) => x.id === selectedId);
+  if (!h) {
+    setHTML('hero-detail', '');
+    $('hero-detail').hidden = true;
+    return;
+  }
+  $('hero-detail').hidden = false;
+  const s = h.stats;
+  const maxEnergy = heroMaxEnergy(h);
+  const energyPct = (100 * h.energy) / maxEnergy;
+  const abilities = [...h.abilities].map((a) => `<li><b>${a}</b> <span class="muted">· ${ABILITY_DESCRIPTIONS[a] || ''}</span></li>`).join('');
+  setHTML('hero-detail', `
+    <div class="hero-detail-head">
+      <span class="dot" style="background:${rarityColor(h.rarity)}">${h.id}</span>
+      <b>${h.name}</b> <span class="rarity">${h.rarity}</span> <span class="badge">Nv. ${h.level}</span>
+      <button class="secondary detail-close" data-act="close-detail" data-id="${h.id}" aria-label="Fechar">✕</button>
+    </div>
+    <div class="muted">${heroStatus(h)}</div>
+    <div class="detail-stats">
+      <span>Poder <b>${statText(h, 'poder')}</b></span>
+      <span>Velocidade <b>${statText(h, 'velocidade')}</b></span>
+      <span>Estamina <b>${statText(h, 'estamina')}</b></span>
+      <span>Quantidade de Bombas <b>${s.bombas}</b></span>
+      <span>Range da Bomba <b>${s.distancia}</b></span>
+      <span>Bombas disponíveis <b>${s.bombas - h.activeBombs}/${s.bombas}</b></span>
+    </div>
+    <div class="bar energy ${energyPct < LOW_ENERGY_PERCENT ? 'low' : ''}"><div style="width:${energyPct}%"></div></div>
+    <div class="stats">🔋 Bateria ${fmt(h.energy)}/${maxEnergy}</div>
+    <div class="detail-abilities-title">Habilidades (${h.abilities.size})</div>
+    <ul class="detail-abilities">${abilities || '<li class="muted">Nenhuma</li>'}</ul>`);
 }
 
 function drainEvents() {
