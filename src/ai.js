@@ -13,6 +13,15 @@
 // blocos do meio" e escolhe o que for mais rápido.
 //
 // Objetos que já vão ser destruídos por bombas colocadas são ignorados.
+//
+// Tracking de Objetivo: quando um herói escolhe um baú/jaula (hero.focus),
+// ele reserva esse alvo (obj.claimedBy). Os outros heróis ignoram alvos
+// reservados e vão atrás dos livres mais próximos deles. Assim eles não se
+// amontoam no mesmo baú, um travando a bomba do outro. O herói fica com o
+// alvo até destruí-lo (ou até o alvo já ter dano suficiente reservado por
+// bombas), só recalculando a rota até ele. A reserva cai se o herói sair do
+// mapa, ficar sem estamina (descansando) ou trocar de alvo.
+// Se não sobrar nenhum alvo livre, o herói ajuda num alvo já reservado.
 
 const IDLE_RETHINK_SECONDS = 1;
 const WAIT_RETHINK_SECONDS = 0.25;
@@ -32,8 +41,43 @@ function usefulHits(game, hero, x, y) {
   return hits.filter(({ obj }) => needsDamage(obj));
 }
 
+// ---------- Tracking de Objetivo ----------
+
+// A reserva só vale enquanto o herói que reservou está trabalhando no mapa
+// e ainda tem esse alvo como foco.
+function claimIsActive(obj) {
+  const h = obj.claimedBy;
+  return !!h && h.location === HeroLocation.MAPA && h.state === 'trabalhando'
+    && !!h.focus && h.focus.obj === obj;
+}
+
+function claimedByOther(obj, hero) {
+  return claimIsActive(obj) && obj.claimedBy !== hero;
+}
+
+// focus.shared: o herói está ajudando num alvo reservado por outro (não
+// havia nenhum livre). Volta a procurar alvo livre quando recalcula a rota.
+function focusIsValid(game, hero) {
+  const f = hero.focus;
+  if (!f || game.map.getObject(f.x, f.y) !== f.obj || !needsDamage(f.obj)) return false;
+  return f.shared || !claimedByOther(f.obj, hero);
+}
+
+function setFocus(hero, target, shared = false) {
+  releaseFocus(hero);
+  hero.focus = { ...target, shared };
+  if (!shared) target.obj.claimedBy = hero;
+}
+
+function releaseFocus(hero) {
+  const f = hero.focus;
+  if (f && f.obj.claimedBy === hero) f.obj.claimedBy = null;
+  hero.focus = null;
+}
+
 // Baús e jaulas que o herói conhece e que ainda precisam de dano.
-function knownTargets(game, hero) {
+// Sem `includeClaimed`, ignora os reservados por outros heróis.
+function knownTargets(game, hero, { includeClaimed = false } = {}) {
   const { map } = game;
   const targets = [];
   for (let y = 0; y < map.rows; y++) {
@@ -41,6 +85,7 @@ function knownTargets(game, hero) {
       const obj = map.getObject(x, y);
       if (!obj || !isPriorityObject(obj) || !needsDamage(obj)) continue;
       if (!hero.seeThroughWalls && Math.abs(x - hero.x) + Math.abs(y - hero.y) > NO_SIGHT_RADIUS) continue;
+      if (!includeClaimed && claimedByOther(obj, hero)) continue;
       targets.push({ x, y, obj });
     }
   }
@@ -192,14 +237,26 @@ function findPlan(game, hero, targets = knownTargets(game, hero), { walkOnly = f
 
 function planIsValid(game, hero) {
   const { plan } = hero;
-  if (!plan) return false;
+  if (!plan || !focusIsValid(game, hero)) return false;
   if (game.time - plan.createdAt > PLAN_MAX_AGE_SECONDS) return false;
   const t = plan.target;
   return game.map.getObject(t.x, t.y) === t.obj && needsDamage(t.obj);
 }
 
-function makePlan(game, hero, targets) {
-  const plan = findPlan(game, hero, targets);
+// Rota até o alvo em foco; sem foco válido, escolhe o alvo livre mais
+// próximo (ou, sem nenhum livre, ajuda num reservado) e o reserva.
+function makePlan(game, hero) {
+  let plan = null;
+  if (focusIsValid(game, hero) && !hero.focus.shared) plan = findPlan(game, hero, [hero.focus]);
+  if (!plan) {
+    releaseFocus(hero);
+    plan = findPlan(game, hero, knownTargets(game, hero));
+    if (plan) setFocus(hero, plan.target);
+    else {
+      plan = findPlan(game, hero, knownTargets(game, hero, { includeClaimed: true }));
+      if (plan) setFocus(hero, plan.target, claimedByOther(plan.target.obj, hero));
+    }
+  }
   if (!plan) {
     hero.plan = null;
     hero.path = [];
@@ -224,6 +281,7 @@ function heroThink(game, hero, dt) {
     return;
   }
   hero.waitingBomb = false;
+  if (hero.focus && !focusIsValid(game, hero)) releaseFocus(hero);
 
   if (!planIsValid(game, hero) && !makePlan(game, hero)) return;
 
