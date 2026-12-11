@@ -3,7 +3,8 @@
 const BOMB_FUSE_SECONDS = 5;        // tempo até a bomba explodir
 const EXPLOSION_VISUAL_SECONDS = 0.4;
 const KICK_TILES_PER_SECOND = 8;    // velocidade da bomba arremessada (provisório)
-const MAP_REST_STAMINA_PER_MINUTE = 0.1; // recuperação descansando no mapa
+// Recuperação padrão de todo herói dentro do mapa (sem precisar sair dele).
+const MAP_STAMINA_PER_MINUTE = 0.5;
 const STAMINA_PER_BOMB = 0.2;            // estamina gasta por bomba colocada
 
 function hasStaminaForBomb(hero) {
@@ -16,11 +17,21 @@ const COIN_POPUP_SECONDS = 1.2;
 const HeroLocation = Object.freeze({
   MAPA: 'mapa',         // trabalhando no mapa
   CASA: 'casa',         // descansando na casa (taxa do tier)
-  DESCANSO: 'descanso', // descansando fora do mapa, sem casa
 });
 
 const HERO_LIMIT = 15;                     // máximo de heróis por jogador
-const REST_STAMINA_PER_MINUTE = 0.5;       // recuperação no "Descansar" (fora do mapa)
+
+// Recompensas por mapas concluídos (mapa concluído = todos os baús e jaulas destruídos).
+const MAP_REWARD_CHEST_EVERY = 5;   // a cada 5 mapas: 5 baús abertos na hora
+const MAP_REWARD_CHEST_COUNT = 5;
+const MAP_REWARD_HERO_EVERY = 10;   // a cada 10 mapas: 1 herói aleatório
+const MAP_REWARD_CHEST_CHANCES = Object.freeze([
+  { type: ObjectType.BAU_TIER01, chance: 95 },
+  { type: ObjectType.BAU_TIER02, chance: 3 },
+  { type: ObjectType.BAU_TIER03, chance: 1.989 },
+  { type: ObjectType.BAU_TIER04, chance: 0.01 },
+  { type: ObjectType.BAU_TIER05, chance: 0.001 },
+]);
 
 // Velocidade 1..30 -> células por segundo (provisório): 1 = 1,0 · 15 = 3,8 · 30 = 6,8
 function tilesPerSecond(velocidade) {
@@ -39,8 +50,11 @@ class Game {
     this.explosions = [];
     this.popups = [];       // textos flutuando no mapa ("+0,50", "+1 Herói!")
     this.cagedHeroes = [];  // heróis das jaulas quebradas, esperando "Libertar"
+    this.missions = new DailyMissions();
+    this.events = [];       // avisos para a interface (recompensas, missões)
     this.time = 0;
     this.mapNumber = 0;
+    this.mapsCompleted = 0; // mapas concluídos (o "Gerar novo mapa" do admin não conta)
     this.resetTimer = null;
     this.newMap();
   }
@@ -85,11 +99,46 @@ class Game {
     return data ? this.addHero(createHero(data)) : null;
   }
 
-  // Compra o herói da vaga index da Loja; ele vai direto trabalhar no mapa.
-  buyShopHero(index) {
-    if (this.isHeroLimitReached) return null; // não cobra nada
-    const data = this.shop.buy(index, this.wallet);
-    return data ? this.addHero(createHero(data)) : null;
+  // Entrega um herói novo: vai para o mapa, ou, com 15 heróis, fica
+  // esperando em "Libertar" na aba Heróis. Retorna { hero, caged }.
+  grantHero(data) {
+    const hero = createHero(data);
+    if (this.isHeroLimitReached) {
+      this.cagedHeroes.push(data);
+      return { hero, caged: true };
+    }
+    this.addHero(hero);
+    return { hero, caged: false };
+  }
+
+  // Compra na Loja (x1, x10 ou x15). Retorna a lista de { hero, caged }, ou null sem saldo.
+  buyShopHeroes(quantity = this.shop.quantity) {
+    const list = this.shop.buy(this.wallet, quantity);
+    return list ? list.map((data) => this.grantHero(data)) : null;
+  }
+
+  buyHouse(tier) {
+    return this.house.buy(tier, this.wallet);
+  }
+
+  // Laboratório · Fusão: o herói da direita é destruído e o da esquerda recebe
+  // o Poder, a Velocidade e a Estamina dele (valores efetivos), guardados como
+  // bônus separado dos atributos base.
+  canFuse(left, right) {
+    return !!left && !!right && left !== right
+      && this.heroes.includes(left) && this.heroes.includes(right);
+  }
+
+  fuseHeroes(left, right) {
+    if (!this.canFuse(left, right)) return null;
+    const gained = {};
+    for (const key of FUSION_STATS) {
+      gained[key] = heroStat(right, key);
+      left.fusionBonus[key] += gained[key];
+    }
+    this.heroes.splice(this.heroes.indexOf(right), 1);
+    right.location = null;
+    return gained;
   }
 
   // Vende um herói por 80% do preço da loja. O jogador sempre mantém pelo
@@ -118,14 +167,8 @@ class Game {
     } else if (slice.type === WheelPrize.HEROI) {
       const rarity = rollRarityAmong(slice.rarities, this.rng);
       const data = randomHeroData(this.rng, rarity);
-      result.hero = createHero(data);
       // Com 15 heróis, o prêmio não se perde: fica esperando em "Libertar".
-      if (this.isHeroLimitReached) {
-        this.cagedHeroes.push(data);
-        result.caged = true;
-      } else {
-        this.addHero(result.hero);
-      }
+      Object.assign(result, this.grantHero(data));
     }
     return result;
   }
@@ -165,33 +208,59 @@ class Game {
     return true;
   }
 
-  get restingHeroes() {
-    return this.heroes.filter((h) => h.location === HeroLocation.DESCANSO);
-  }
-
-  // "Descansar": tira o herói do mapa (ou da casa) e ele recupera 0,5/min.
-  sendToRest(hero) {
-    if (hero.location === HeroLocation.DESCANSO) return false;
-    hero.location = HeroLocation.DESCANSO;
-    Object.assign(hero, { moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
-    return true;
-  }
-
-  // Estamina por minuto de um herói fora do mapa (casa ou descanso),
-  // somando a habilidade Restauração.
-  offMapStaminaPerMinute(hero) {
-    const base = hero.location === HeroLocation.CASA ? this.house.staminaPerMinute : REST_STAMINA_PER_MINUTE;
+  // Estamina por minuto de um herói: no mapa 0,5 (padrão), na casa a taxa
+  // do tier. Soma a habilidade Restauração.
+  staminaPerMinute(hero) {
+    const base = hero.location === HeroLocation.CASA ? this.house.staminaPerMinute : MAP_STAMINA_PER_MINUTE;
     return base + (hero.abilities.has(Ability.RESTAURACAO) ? ABILITY_VALUES.restauracaoPorMinuto : 0);
   }
 
-  updateOffMapHero(hero, dt) {
-    const perMinute = this.offMapStaminaPerMinute(hero);
-    hero.stamina = Math.min(hero.stats.estamina, hero.stamina + (perMinute / 60) * dt);
+  regenStamina(hero, dt) {
+    const perMinute = this.staminaPerMinute(hero);
+    hero.stamina = Math.min(heroMaxStamina(hero), hero.stamina + (perMinute / 60) * dt);
   }
 
-  // Ainda existe algum objeto destrutível no mapa?
-  hasObjectsLeft() {
-    return this.map.cells.some((o) => o && getObjectDef(o.type).destructible);
+  // Ainda existe algum baú ou jaula no mapa? Sem eles, o mapa reseta.
+  hasPriorityLeft() {
+    return this.map.cells.some((o) => o && isPriorityObject(o));
+  }
+
+  pushEvent(text) {
+    this.events.push({ text, time: this.time });
+  }
+
+  // Mapa concluído: conta e entrega as recompensas de 5 em 5 e de 10 em 10.
+  completeMap() {
+    this.mapsCompleted++;
+    const n = this.mapsCompleted;
+    if (n % MAP_REWARD_CHEST_EVERY === 0) {
+      let coins = 0;
+      const opened = [];
+      for (let i = 0; i < MAP_REWARD_CHEST_COUNT; i++) {
+        const { type } = pickWeighted(MAP_REWARD_CHEST_CHANCES, this.rng);
+        coins += getObjectDef(type).coins;
+        opened.push(type);
+      }
+      this.wallet.add(coins);
+      this.pushEvent(`${n} mapas concluídos! ${MAP_REWARD_CHEST_COUNT} baús abertos (${opened.join(', ')}): +${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} moedas`);
+    }
+    if (n % MAP_REWARD_HERO_EVERY === 0) {
+      const { hero, caged } = this.grantHero(randomHeroData(this.rng));
+      this.pushEvent(`${n} mapas concluídos! Novo herói ${hero.rarity}${caged ? ' (esperando em "Libertar")' : ''}`);
+    }
+  }
+
+  // Missões diárias: conta o objeto destruído e entrega o que for concluído.
+  trackMission(counter) {
+    for (const m of this.missions.add(counter)) {
+      let extra = '';
+      if (m.reward.coins) this.wallet.add(m.reward.coins);
+      if (m.reward.hero) {
+        const { hero, caged } = this.grantHero(randomHeroData(this.rng));
+        extra = ` · herói ${hero.rarity}${caged ? ' (esperando em "Libertar")' : ''}`;
+      }
+      this.pushEvent(`Missão diária concluída: ${m.label} · ${missionRewardText(m)}${extra}`);
+    }
   }
 
   // Dano em uma célula. Se destruir o objeto, as moedas dele vão para a carteira.
@@ -205,9 +274,12 @@ class Game {
         const text = `+${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
         this.popups.push({ x, y, text, color: '#ffd84a', timer: COIN_POPUP_SECONDS });
       }
+      if (def.category === Category.DESTRUTIVO) this.trackMission(MissionCounter.BLOCOS);
+      if (def.category === Category.BAU) this.trackMission(MissionCounter.BAUS);
       // Jaula: um herói preso fica esperando ser libertado na aba Heróis.
       // A raridade segue a mesma tabela da Loja.
       if (def.category === Category.JAULA) {
+        this.trackMission(MissionCounter.JAULAS);
         this.cagedHeroes.push(randomHeroData(this.rng));
         this.popups.push({ x, y, text: '+1 Herói!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 1.5, duration: COIN_POPUP_SECONDS * 1.5 });
       }
@@ -267,7 +339,7 @@ class Game {
       y: hero.y,
       timer: BOMB_FUSE_SECONDS,
       // Atributos do dono no momento em que a bomba foi colocada
-      power: hero.stats.poder,
+      power: heroStat(hero, 'poder'),
       range: hero.stats.distancia,
       pierce: hero.abilities.has(Ability.EXPLOSAO_ATRAVESSAVEL),
       bauBonus: hero.abilities.has(Ability.DANO_BAU) ? ABILITY_VALUES.danoBauBonus : 0,
@@ -386,19 +458,16 @@ class Game {
   // ---------- Heróis ----------
 
   updateHero(hero, dt) {
-    if (hero.abilities.has(Ability.RESTAURACAO)) {
-      hero.stamina = Math.min(hero.stats.estamina, hero.stamina + (ABILITY_VALUES.restauracaoPorMinuto / 60) * dt);
-    }
+    this.regenStamina(hero, dt); // 0,5/min no mapa, sempre
 
     if (hero.state === 'descansando') {
-      hero.stamina = Math.min(hero.stats.estamina, hero.stamina + (MAP_REST_STAMINA_PER_MINUTE / 60) * dt);
       // Volta a agir assim que tiver estamina para 1 bomba (não espera encher).
       if (!hasStaminaForBomb(hero)) return;
       hero.state = 'trabalhando';
     }
 
     if (hero.moveTo) {
-      hero.progress += tilesPerSecond(hero.stats.velocidade) * dt;
+      hero.progress += tilesPerSecond(heroStat(hero, 'velocidade')) * dt;
       if (hero.progress >= 1) {
         hero.x = hero.moveTo.x;
         hero.y = hero.moveTo.y;
@@ -422,14 +491,15 @@ class Game {
     for (const p of this.popups) p.timer -= dt;
     this.popups = this.popups.filter((p) => p.timer > 0);
     for (const hero of this.mapHeroes) this.updateHero(hero, dt);
-    for (const hero of this.heroes) {
-      if (hero.location === HeroLocation.CASA || hero.location === HeroLocation.DESCANSO) this.updateOffMapHero(hero, dt);
-    }
-    this.shop.update(dt);
+    for (const hero of this.houseHeroes) this.regenStamina(hero, dt);
 
-    // Mapa limpo: gera um novo sozinho (depois das últimas bombas explodirem).
+    // Todos os baús e jaulas destruídos: mapa concluído. Gera um novo sozinho
+    // (depois das últimas bombas explodirem).
     if (this.resetTimer === null) {
-      if (this.bombs.length === 0 && !this.hasObjectsLeft()) this.resetTimer = MAP_RESET_DELAY_SECONDS;
+      if (this.bombs.length === 0 && !this.hasPriorityLeft()) {
+        this.resetTimer = MAP_RESET_DELAY_SECONDS;
+        this.completeMap();
+      }
     } else {
       this.resetTimer -= dt;
       if (this.resetTimer <= 0) this.newMap();

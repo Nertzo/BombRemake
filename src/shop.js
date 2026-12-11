@@ -1,64 +1,32 @@
-// Loja rotativa de heróis.
+// Loja de heróis.
 //
-// - Sempre mostra SHOP_SIZE heróis com raridade aleatória.
-// - Botão de rolagem troca os heróis. Com rolagem gratuita, não custa nada;
-//   depois, cada rolagem custa 5 moedas a mais que a anterior (5, 10, 15, ...).
-// - A cada 1 hora: a loja atualiza sozinha, o custo volta a 5 e o jogador
-//   ganha 1 rolagem gratuita. Rolagens gratuitas não acumulam (máximo 1).
+// Um botão "Compra": cada herói custa SHOP_HERO_PRICE moedas e a raridade é
+// sorteada com a tabela RARITY_CHANCES (heroes.js). Ao lado, um seletor de
+// quantidade (x1, x10, x15) compra vários de uma vez, pelo preço proporcional.
 
-const SHOP_SIZE = 5;
-const SHOP_REFRESH_SECONDS = 60 * 60;
-const SHOP_REROLL_COST_STEP = 5;
-const SHOP_MAX_FREE_ROLLS = 1;
+const SHOP_HERO_PRICE = 10;
+const SHOP_QUANTITIES = Object.freeze([1, 10, 15]);
 
 class Shop {
   constructor(rng = Math.random) {
     this.rng = rng;
-    this.offers = [];
-    this.freeRolls = SHOP_MAX_FREE_ROLLS; // a primeira rolagem é gratuita
-    this.paidRolls = 0;                   // rolagens pagas desde o último reset
-    this.timeToRefresh = SHOP_REFRESH_SECONDS;
-    this.restock();
+    this.quantity = SHOP_QUANTITIES[0];
   }
 
-  restock() {
-    this.offers = Array.from({ length: SHOP_SIZE }, () => randomHeroData(this.rng));
+  get price() {
+    return SHOP_HERO_PRICE * this.quantity;
   }
 
-  // Compra a oferta da posição index. A vaga fica vazia ("Vendido") até a
-  // próxima rolagem ou atualização. Retorna os dados do herói, ou null.
-  buy(index, wallet) {
-    const offer = this.offers[index];
-    if (!offer || !wallet.spend(rarityPrice(offer.rarity))) return null;
-    this.offers[index] = null;
-    return offer;
+  // Alterna x1 -> x10 -> x15 -> x1.
+  cycleQuantity() {
+    const i = SHOP_QUANTITIES.indexOf(this.quantity);
+    this.quantity = SHOP_QUANTITIES[(i + 1) % SHOP_QUANTITIES.length];
+    return this.quantity;
   }
 
-  // Custo da próxima rolagem (0 se houver rolagem gratuita).
-  get rerollCost() {
-    return this.freeRolls > 0 ? 0 : (this.paidRolls + 1) * SHOP_REROLL_COST_STEP;
-  }
-
-  // Rola a loja. Retorna true se conseguiu (gratuita ou com saldo).
-  reroll(wallet) {
-    if (this.freeRolls > 0) {
-      this.freeRolls--;
-    } else {
-      if (!wallet.spend(this.rerollCost)) return false;
-      this.paidRolls++;
-    }
-    this.restock();
-    return true;
-  }
-
-  // Atualização automática a cada 1 hora de jogo.
-  update(dt) {
-    this.timeToRefresh -= dt;
-    while (this.timeToRefresh <= 0) {
-      this.timeToRefresh += SHOP_REFRESH_SECONDS;
-      this.restock();
-      this.paidRolls = 0;
-      this.freeRolls = Math.min(SHOP_MAX_FREE_ROLLS, this.freeRolls + 1);
-    }
+  // Cobra e sorteia `quantity` heróis. Retorna a lista de dados, ou null sem saldo.
+  buy(wallet, quantity = this.quantity) {
+    if (!wallet.spend(SHOP_HERO_PRICE * quantity)) return null;
+    return Array.from({ length: quantity }, () => randomHeroData(this.rng));
   }
 }

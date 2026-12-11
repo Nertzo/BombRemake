@@ -1,11 +1,15 @@
 // Salvamento do progresso no navegador (localStorage).
 //
-// Guarda: carteira, casa, loja, heróis (atributos, estamina, onde estão),
-// heróis presos em jaula, o mapa atual com a vida de cada objeto e o tempo.
+// Guarda: carteira, casa, loja, heróis (atributos, bônus de fusão, estamina,
+// onde estão), heróis presos em jaula, missões diárias, mapas concluídos,
+// o mapa atual com a vida de cada objeto e o tempo.
 // Não guarda: bombas que estavam no chão (somem ao recarregar) e animações.
 
 const SAVE_KEY = 'bomber-idle-save';
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
+// Versão 1: loja com 5 vagas e re-roll, casa com 3 tiers, local "descanso",
+// baús com os nomes antigos. Ainda é carregada (convertida na hora).
+const SUPPORTED_SAVE_VERSIONS = [1, 2];
 const AUTOSAVE_SECONDS = 5;
 
 function serializeGame(game) {
@@ -17,11 +21,12 @@ function serializeGame(game) {
     wallet: game.wallet.cents,
     houseTier: game.house.tier,
     wheelLastSpinDay: game.wheel.lastSpinDay,
-    shop: {
-      offers: game.shop.offers,
-      freeRolls: game.shop.freeRolls,
-      paidRolls: game.shop.paidRolls,
-      timeToRefresh: game.shop.timeToRefresh,
+    shopQuantity: game.shop.quantity,
+    mapsCompleted: game.mapsCompleted,
+    missions: {
+      day: game.missions.day,
+      counters: game.missions.counters,
+      completed: game.missions.completed,
     },
     cagedHeroes: game.cagedHeroes,
     heroes: game.heroes.map((h) => ({
@@ -30,6 +35,7 @@ function serializeGame(game) {
       rarity: h.rarity,
       level: h.level,
       stats: h.stats,
+      fusionBonus: h.fusionBonus,
       abilities: [...h.abilities],
       stamina: h.stamina,
       location: h.location,
@@ -45,25 +51,24 @@ function serializeGame(game) {
 }
 
 function restoreGame(data) {
-  if (!data || data.version !== SAVE_VERSION) throw new Error('Formato de save desconhecido');
+  if (!data || !SUPPORTED_SAVE_VERSIONS.includes(data.version)) throw new Error('Formato de save desconhecido');
 
   const game = new Game();
   game.time = data.time || 0;
   game.wallet.cents = data.wallet;
-  game.house.tier = data.houseTier;
+  game.house.tier = Math.max(0, Math.min(HOUSE_TIERS.length, data.houseTier || 0));
   game.wheel.lastSpinDay = data.wheelLastSpinDay || null; // saves antigos: giro liberado
 
-  Object.assign(game.shop, {
-    offers: data.shop.offers,
-    freeRolls: data.shop.freeRolls,
-    paidRolls: data.shop.paidRolls,
-    timeToRefresh: data.shop.timeToRefresh,
-  });
+  if (SHOP_QUANTITIES.includes(data.shopQuantity)) game.shop.quantity = data.shopQuantity;
+  game.mapsCompleted = data.mapsCompleted || 0;
+  if (data.missions) Object.assign(game.missions, data.missions);
+  game.missions.refresh();
   game.cagedHeroes = data.cagedHeroes || [];
 
   // Mapa: mesmo layout e mesma vida dos objetos de quando foi salvo
   game.mapNumber = data.map.number;
-  game.map.cells = data.map.cells.map((c) => (c ? { type: c.t, hp: c.hp, maxHp: c.mh } : null));
+  game.map.cells = data.map.cells.map((c) => (c ? { type: LEGACY_OBJECT_TYPES[c.t] || c.t, hp: c.hp, maxHp: c.mh } : null));
+  ensurePriorityObject(game.map); // save antigo sem baús/jaulas: não trava o reset
   game.bombs = [];
   game.explosions = [];
   game.popups = [];
@@ -71,11 +76,15 @@ function restoreGame(data) {
 
   game.heroes = data.heroes.map((d) => {
     // level: saves antigos (antes do upgrade existir) não têm nível -> 1
-    const h = createHero({ name: d.name, rarity: d.rarity, stats: d.stats, abilities: d.abilities, level: d.level || 1 });
+    const h = createHero({
+      name: d.name, rarity: d.rarity, stats: d.stats, abilities: d.abilities, level: d.level || 1, fusionBonus: d.fusionBonus,
+    });
+    // O local "descanso" não existe mais: esses heróis voltam para o mapa.
+    const location = d.location === HeroLocation.CASA ? HeroLocation.CASA : HeroLocation.MAPA;
     Object.assign(h, {
       id: d.id,
       stamina: d.stamina,
-      location: d.location,
+      location,
       state: d.state,
       x: d.x,
       y: d.y,
@@ -121,7 +130,7 @@ function loadGame() {
 
 // ---------- Progresso offline ----------
 // Ao reabrir, o tempo em que o jogo ficou fechado é simulado de verdade
-// (heróis trabalham, descansam, a casa recupera estamina e a loja atualiza).
+// (heróis trabalham, recuperam estamina e concluem mapas).
 
 const OFFLINE_MIN_SECONDS = 10;            // menos que isso não conta
 const OFFLINE_MAX_SECONDS = 24 * 60 * 60;  // limite de 24 horas
@@ -139,7 +148,7 @@ function offlineSecondsFor(game) {
 function simulateOffline(game, seconds, onProgress, onDone) {
   const before = {
     coins: game.wallet.coins,
-    maps: game.mapNumber,
+    maps: game.mapsCompleted,
     caged: game.cagedHeroes.length,
   };
   let done = 0;
@@ -161,7 +170,7 @@ function simulateOffline(game, seconds, onProgress, onDone) {
         seconds,
         capped: seconds >= OFFLINE_MAX_SECONDS,
         coins: game.wallet.coins - before.coins,
-        mapsCleared: game.mapNumber - before.maps,
+        mapsCleared: game.mapsCompleted - before.maps,
         caged: game.cagedHeroes.length - before.caged,
       });
     }

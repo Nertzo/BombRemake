@@ -3,11 +3,11 @@
 const ObjectType = Object.freeze({
   PAREDE: 'Objeto_Parede',
   DESTRUTIVO: 'Objeto_Destrutivo',
-  BAU_MADEIRA: 'Objeto_BauDeMadeira',
-  BAU_FERRO: 'Objeto_BauDeFerro',
-  BAU_OURO: 'Objeto_BauDeOuro',
-  BAU_DIAMANTE: 'Objeto_BauDeDiamante',
-  BAU_ARCO_IRIS: 'Objeto_BauArco-Íris',
+  BAU_TIER01: 'BauTier01', // antigo Objeto_BauDeMadeira
+  BAU_TIER02: 'BauTier02', // antigo Objeto_BauDeFerro
+  BAU_TIER03: 'BauTier03', // antigo Objeto_BauDeOuro
+  BAU_TIER04: 'BauTier04', // antigo Objeto_BauDeDiamante
+  BAU_TIER05: 'BauTier05', // antigo Objeto_BauArco-Íris
   JAULA: 'Objeto_Jaula',
 });
 
@@ -39,25 +39,25 @@ const OBJECT_DEFS = Object.freeze({
     passage: Passage.COM_HABILIDADE,
     destructible: true,
     hpOptions: [10, 30, 100],
-    coins: 0.01,
+    coins: 0, // blocos não dão moedas
   },
-  [ObjectType.BAU_MADEIRA]: {
+  [ObjectType.BAU_TIER01]: {
     category: Category.BAU, rarity: 1,
     passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [20], coins: 0.5,
   },
-  [ObjectType.BAU_FERRO]: {
+  [ObjectType.BAU_TIER02]: {
     category: Category.BAU, rarity: 2,
     passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [50], coins: 1,
   },
-  [ObjectType.BAU_OURO]: {
+  [ObjectType.BAU_TIER03]: {
     category: Category.BAU, rarity: 3,
     passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [250], coins: 5,
   },
-  [ObjectType.BAU_DIAMANTE]: {
+  [ObjectType.BAU_TIER04]: {
     category: Category.BAU, rarity: 4,
     passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [500], coins: 10,
   },
-  [ObjectType.BAU_ARCO_IRIS]: {
+  [ObjectType.BAU_TIER05]: {
     category: Category.BAU, rarity: 5,
     passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [1000], coins: 50,
   },
@@ -87,4 +87,19 @@ function createObject(type, hp) {
     throw new Error(`${type} aceita vida ${def.hpOptions.join(', ')}; recebeu ${hp}`);
   }
   return { type, hp: maxHp, maxHp };
+}
+
+// Nomes antigos dos baús (saves antigos) -> nomes novos.
+const LEGACY_OBJECT_TYPES = Object.freeze({
+  'Objeto_BauDeMadeira': ObjectType.BAU_TIER01,
+  'Objeto_BauDeFerro': ObjectType.BAU_TIER02,
+  'Objeto_BauDeOuro': ObjectType.BAU_TIER03,
+  'Objeto_BauDeDiamante': ObjectType.BAU_TIER04,
+  'Objeto_BauArco-Íris': ObjectType.BAU_TIER05,
+});
+
+// Baús e jaulas são os alvos do mapa: quando acabam, o mapa reseta.
+function isPriorityObject(obj) {
+  const { category } = getObjectDef(obj.type);
+  return category === Category.BAU || category === Category.JAULA;
 }

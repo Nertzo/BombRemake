@@ -57,11 +57,21 @@ function describeCell(x, y) {
   return parts.join(' · ');
 }
 
+// Valor efetivo de um atributo, mostrando o bônus de fusão separado: "12 (+5)".
+function statText(h, key) {
+  const bonus = (h.fusionBonus && h.fusionBonus[key]) || 0;
+  return bonus ? `${h.stats[key]} <span class="bonus">(+${bonus})</span>` : `${h.stats[key]}`;
+}
+
+function statsLine(h) {
+  return `Poder ${statText(h, 'poder')} · Velocidade ${statText(h, 'velocidade')} · Estamina ${statText(h, 'estamina')}`
+    + ` · Bombas ${h.stats.bombas} · Distância ${h.stats.distancia}`;
+}
+
 function heroStatus(h) {
-  if (h.location === HeroLocation.CASA || h.location === HeroLocation.DESCANSO) {
-    const where = h.location === HeroLocation.CASA ? 'Na casa' : 'Descansando';
-    if (h.stamina >= h.stats.estamina) return `${where} · estamina cheia`;
-    return `${where} · +${fmt(game.offMapStaminaPerMinute(h))}/min`;
+  if (h.location === HeroLocation.CASA) {
+    if (h.stamina >= heroMaxStamina(h)) return 'Na casa · estamina cheia';
+    return `Na casa · +${fmt(game.staminaPerMinute(h))}/min`;
   }
   if (h.state === 'descansando') return 'Recuperando no mapa';
   if (h.idle) return h.activeBombs > 0 ? 'Esperando explosão' : 'Sem alvos';
@@ -74,7 +84,8 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
   const buttons = actions || (action ? [action] : []);
   const s = h.stats;
   const abilities = h.abilities.size ? [...h.abilities].join(', ') : 'Nenhuma';
-  const stamPct = (100 * h.stamina) / s.estamina;
+  const maxStamina = heroMaxStamina(h);
+  const stamPct = (100 * h.stamina) / maxStamina;
   const classes = ['hero', clickable ? 'clickable' : '', h.id === selectedId ? 'selected' : ''].join(' ');
   return `
     <div class="${classes}" data-id="${h.id}">
@@ -84,9 +95,9 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
         <span class="badge">Nv. ${h.level}</span>
         <span class="status">${heroStatus(h)}</span>
       </div>
-      ${full ? `<div class="stats">Poder ${s.poder} · Velocidade ${s.velocidade} · Estamina ${s.estamina} · Bombas ${s.bombas} · Distância ${s.distancia}</div>` : ''}
+      ${full ? `<div class="stats">${statsLine(h)}</div>` : ''}
       <div class="bar"><div style="width:${stamPct}%"></div></div>
-      <div class="stats">Estamina ${fmt(h.stamina)}/${s.estamina} · Bombas disponíveis ${s.bombas - h.activeBombs}/${s.bombas}</div>
+      <div class="stats">Estamina ${fmt(h.stamina)}/${maxStamina} · Bombas disponíveis ${s.bombas - h.activeBombs}/${s.bombas}</div>
       ${full ? `<div class="stats">Habilidades: ${abilities}</div>` : ''}
       ${buttons.length ? `<div class="hero-actions">${buttons.map((a) =>
         `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>` : ''}
@@ -104,13 +115,12 @@ function upgradeAction(h) {
   };
 }
 
-// Botões da aba Heróis: Melhorar, Descansar e Trabalhar.
-// No mapa: "Trabalhar" desativado. Descansando (ou na casa): "Descansar" desativado.
+// Botões da aba Heróis: Melhorar e Trabalhar (tira da casa e manda para o mapa).
+// No mapa o herói já recupera 0,5 de estamina por minuto sozinho.
 function heroTabActions(h) {
   const onMap = h.location === HeroLocation.MAPA;
   return [
     upgradeAction(h),
-    { label: 'Descansar', act: 'to-rest', disabled: !onMap },
     { label: 'Trabalhar', act: 'to-map', disabled: onMap },
   ];
 }
@@ -133,7 +143,7 @@ function renderPanels() {
 
   if (activeTab === 'mapa') {
     const counts = game.map.countByType();
-    $('map-title').textContent = `Mapa nº ${game.mapNumber}`;
+    $('map-title').textContent = `Mapa nº ${game.mapNumber} · ${game.mapsCompleted} mapa(s) concluído(s)`;
     $('info').textContent = Object.values(ObjectType).map((t) => `${t}: ${counts[t] || 0}`).join(' · ');
     $('cell-info').textContent = hover
       ? describeCell(hover.x, hover.y)
@@ -147,13 +157,18 @@ function renderPanels() {
   const caged = game.cagedHeroes.length;
   $('caged-badge').textContent = caged > 0 ? caged : '';
   $('wheel-badge').textContent = game.wheel.canSpin() ? '1' : '';
+  game.missions.refresh();
+  const missionsLeft = DAILY_MISSIONS.filter((m) => !game.missions.isCompleted(m)).length;
+  $('missions-badge').textContent = missionsLeft > 0 ? missionsLeft : '';
+  if ($('missions-modal').classList.contains('open')) renderMissions();
+  if ($('lab-modal').classList.contains('open')) renderFusion();
 
   if (activeTab === 'roleta' && typeof renderWheelPanel === 'function') renderWheelPanel();
 
   if (activeTab === 'herois') {
     const full = game.isHeroLimitReached;
     $('heroes-count').textContent = `${game.heroes.length}/${HERO_LIMIT} heróis`
-      + (full ? ' · limite atingido (venda um herói na Loja para liberar vaga)' : '');
+      + (full ? ' · limite atingido (venda ou funda heróis para liberar vaga)' : '');
     $('caged-count').textContent = caged > 0
       ? `${caged} herói(s) preso(s) em jaula esperando para ser libertado(s)`
       : 'Nenhum herói preso em jaula';
@@ -163,74 +178,45 @@ function renderPanels() {
   }
 
   if (activeTab === 'loja') {
-    const { shop, wallet } = game;
-    const secs = Math.max(0, Math.ceil(shop.timeToRefresh));
-    $('shop-timer').textContent = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
-    $('shop-free').textContent = shop.freeRolls > 0
-      ? 'Você tem 1 rolagem gratuita'
-      : `Sem rolagem gratuita · próxima rolagem custa ${shop.rerollCost} moedas`;
-    const cost = shop.rerollCost;
-    const btn = $('shop-reroll');
-    btn.textContent = cost === 0 ? 'Rolar loja (grátis)' : `Rolar loja · ${cost} moedas`;
-    btn.disabled = wallet.coins < cost;
+    const { shop, wallet, house } = game;
+    $('shop-note').textContent = `${game.heroes.length}/${HERO_LIMIT} heróis · com o limite cheio, os heróis comprados esperam em "Libertar" na aba Heróis.`;
+    const buy = $('shop-buy');
+    buy.textContent = `${shop.price.toLocaleString('pt-BR')} Compra`;
+    buy.disabled = wallet.coins < shop.price;
+    $('shop-qty').textContent = `x${shop.quantity}`;
 
-    setHTML('shop-offers', shop.offers.map((o, i) => {
-      if (!o) return '<div class="hero sold"><div class="empty">Vendido</div></div>';
-      const s = o.stats;
-      const price = rarityPrice(o.rarity);
-      const abilities = o.abilities.length ? o.abilities.join(', ') : 'Nenhuma';
-      return `
-        <div class="hero" style="--rarity:${rarityColor(o.rarity)}">
-          <div class="hero-head">
-            <span class="dot" style="background:${rarityColor(o.rarity)}"></span>
-            <b>${o.rarity}</b>
-          </div>
-          <div class="stats stat-list">
-            Poder ${s.poder}<br>Velocidade ${s.velocidade}<br>Estamina ${s.estamina}<br>
-            Bombas ${s.bombas}<br>Distância ${s.distancia}
-          </div>
-          <div class="stats">Habilidades: ${abilities}</div>
-          <button class="primary" data-act="buy-offer" data-index="${i}" ${wallet.coins < price || game.isHeroLimitReached ? 'disabled' : ''}>
-            ${game.isHeroLimitReached ? `Limite de ${HERO_LIMIT} heróis` : `Comprar · ${price.toLocaleString('pt-BR')} moedas`}</button>
-        </div>`;
-    }).join(''));
+    const owned = house.current;
+    $('house-shop-note').textContent = owned
+      ? `Sua casa: ${owned.id} · restaura ${owned.staminaPerMinute} de estamina por minuto`
+      : 'Na casa, os heróis alocados descansam e recuperam estamina.';
+    if (selectedHouseTier <= house.tier) selectedHouseTier = Math.min(HOUSE_TIERS.length, house.tier + 1);
+    const tierSelect = $('house-tier-select');
+    if (Number(tierSelect.value) !== selectedHouseTier) tierSelect.value = String(selectedHouseTier);
+    for (const opt of tierSelect.options) {
+      const disabled = Number(opt.value) <= house.tier;
+      if (opt.disabled !== disabled) opt.disabled = disabled;
+    }
+    const def = houseTierDef(selectedHouseTier);
+    const houseBtn = $('buy-house');
+    if (house.tier >= HOUSE_TIERS.length) {
+      houseBtn.textContent = 'Tier máximo';
+      houseBtn.disabled = true;
+    } else {
+      houseBtn.textContent = `${def.price.toLocaleString('pt-BR')} Compra`;
+      houseBtn.disabled = !house.canBuy(selectedHouseTier, wallet);
+    }
+    setHTML('house-tier-list', HOUSE_TIERS.map((t) => `<span>${house.tier === t.tier ? '✔ ' : ''}<b>Tier ${t.tier}</b> · ${t.staminaPerMinute}/min · ${t.price.toLocaleString('pt-BR')}</span>`).join(''));
   }
 
   if (activeTab === 'casa') {
-    const { house, wallet } = game;
-
-    // Pop-up "Comprar Casa" enquanto o jogador não tem a casa
-    // Sem casa: só o painel de compra. Com casa: upgrades e listas.
-    $('buy-house-panel').hidden = house.owned;
+    const { house } = game;
+    // Sem casa: só a mensagem. A compra fica na aba Loja.
+    $('house-empty').hidden = house.owned;
     $('house-content').hidden = !house.owned;
-    if (!house.owned) {
-      const price = HOUSE_TIERS[0].price;
-      $('house-price').textContent = price.toLocaleString('pt-BR');
-      $('house-balance').textContent = wallet.coins >= price
-        ? `Seu saldo: ${wallet.format()} moedas`
-        : `Seu saldo: ${wallet.format()} moedas · faltam ${(price - wallet.coins).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
-      $('buy-house').disabled = wallet.coins < price;
+    if (house.owned) {
+      const c = house.current;
+      $('house-info').innerHTML = `<b>${c.id}</b> · Tier ${c.tier} · restaura <b>${c.staminaPerMinute}</b> de estamina por minuto`;
     }
-
-    // Upgrades progressivos: só o próximo tier pode ser comprado
-    setHTML('house-upgrades', HOUSE_TIERS.map((t) => {
-      const isOwned = house.tier >= t.tier;
-      const isNext = house.tier + 1 === t.tier;
-      let state;
-      if (isOwned) state = `<div class="tier-state">${house.tier === t.tier ? 'Tier atual' : 'Comprado'}</div>`;
-      else if (isNext) {
-        state = `<button class="primary" data-act="buy-tier" ${wallet.coins < t.price ? 'disabled' : ''}>
-          Comprar por ${t.price.toLocaleString('pt-BR')} moedas</button>`;
-      } else state = `<div class="tier-state">Requer Tier ${t.tier - 1}</div>`;
-      const cls = isOwned ? 'owned' : isNext ? '' : 'locked';
-      return `
-        <div class="tier ${cls}">
-          <h4>Tier ${t.tier}${t.tier === 1 ? ' · Base' : ''}</h4>
-          <div>Restaura ${t.staminaPerMinute.toLocaleString('pt-BR')} de estamina por minuto</div>
-          <div class="muted">Preço: ${t.price.toLocaleString('pt-BR')} moedas</div>
-          ${state}
-        </div>`;
-    }).join(''));
 
     const inHouse = game.houseHeroes;
     // Lado direito: quem pode ir para a casa (no mapa ou descansando fora dela)
@@ -254,23 +240,23 @@ document.querySelector('main').addEventListener('pointerdown', (e) => {
     showTab(go.dataset.go);
     return;
   }
-  const buyOffer = e.target.closest('button[data-act="buy-offer"]');
-  if (buyOffer) {
-    if (!buyOffer.disabled) {
-      const hero = game.buyShopHero(Number(buyOffer.dataset.index));
-      if (hero) showHeroPopup(hero, 'Herói comprado!');
+  const shopBuy = e.target.closest('#shop-buy');
+  if (shopBuy) {
+    if (!shopBuy.disabled) {
+      const results = game.buyShopHeroes();
+      if (results) showBuyResults(results);
     }
     renderPanels();
     return;
   }
-  const reroll = e.target.closest('#shop-reroll');
-  if (reroll) {
-    if (!reroll.disabled) game.shop.reroll(game.wallet);
+  if (e.target.closest('#shop-qty')) {
+    game.shop.cycleQuantity();
     renderPanels();
     return;
   }
-  if (e.target.closest('#buy-house') || e.target.closest('button[data-act="buy-tier"]')) {
-    if (!e.target.closest('button').disabled) game.house.buyNext(game.wallet);
+  const houseBuy = e.target.closest('#buy-house');
+  if (houseBuy) {
+    if (!houseBuy.disabled) game.buyHouse(selectedHouseTier);
     renderPanels();
     return;
   }
@@ -279,7 +265,6 @@ document.querySelector('main').addEventListener('pointerdown', (e) => {
     const hero = game.heroes.find((h) => h.id === Number(btn.dataset.id));
     if (hero && btn.dataset.act === 'to-house') game.sendToHouse(hero);
     if (hero && btn.dataset.act === 'to-map' && !btn.disabled) game.sendToMap(hero);
-    if (hero && btn.dataset.act === 'to-rest' && !btn.disabled) game.sendToRest(hero);
     if (hero && btn.dataset.act === 'upgrade' && !btn.disabled) openUpgradeConfirm(hero);
     renderPanels();
     return;
@@ -305,6 +290,7 @@ function frame(now) {
     const steps = Math.ceil(speed);
     for (let i = 0; i < steps; i++) game.update((dt * speed) / steps);
   }
+  if (!offlineRunning) drainEvents();
   if (activeTab === 'mapa') drawGame(ctx, game, hover, selectedId);
   panelTimer -= dt;
   if (panelTimer <= 0) {
@@ -344,8 +330,8 @@ function showHeroPopup(h, title, note = 'O herói já foi para o mapa trabalhar.
     <div><b>${h.name}</b></div>
     <div class="released-rarity" style="background:${rarityColor(h.rarity)}">${h.rarity}</div>
     <div class="released-stats">
-      <span>Poder ${s.poder}</span><span>Velocidade ${s.velocidade}</span>
-      <span>Estamina ${s.estamina}</span><span>Bombas ${s.bombas}</span>
+      <span>Poder ${statText(h, 'poder')}</span><span>Velocidade ${statText(h, 'velocidade')}</span>
+      <span>Estamina ${statText(h, 'estamina')}</span><span>Bombas ${s.bombas}</span>
       <span>Distância ${s.distancia}</span>
     </div>
     <div class="muted">Habilidades: ${abilities}</div>
@@ -376,7 +362,7 @@ function openUpgradeConfirm(hero) {
     <p>Quer mesmo melhorar <b>${hero.name}</b> (${hero.rarity})?</p>
     <div class="upgrade-diff">
       <div>Nível <b>${hero.level}</b> → <b>${hero.level + 1}</b></div>
-      <div>Poder <b>${hero.stats.poder}</b> → <b>${hero.stats.poder + HERO_UPGRADE_POWER}</b></div>
+      <div>Poder <b>${heroStat(hero, 'poder')}</b> → <b>${heroStat(hero, 'poder') + HERO_UPGRADE_POWER}</b></div>
     </div>
     <div class="price"><span class="coin"></span> ${HERO_UPGRADE_COST}</div>`;
   $('upgrade-modal').classList.add('open');
@@ -408,13 +394,13 @@ function renderSellList() {
     const s = h.stats;
     const value = heroSellValue(h).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
     const confirming = pendingSellId === h.id;
-    const where = { casa: 'Na casa', descanso: 'Descansando' }[h.location] || 'No mapa';
+    const where = h.location === HeroLocation.CASA ? 'Na casa' : 'No mapa';
     return `
       <div class="sell-row">
         <span class="dot" style="background:${rarityColor(h.rarity)}">${h.id}</span>
         <div class="sell-info">
           <div><b>${h.name}</b> <span class="rarity">${h.rarity}</span> <span class="badge">${where}</span></div>
-          <div class="stats">P ${s.poder} · V ${s.velocidade} · E ${s.estamina} · B ${s.bombas} · D ${s.distancia} · ${h.abilities.size} hab.</div>
+          <div class="stats">P ${heroStat(h, 'poder')} · V ${heroStat(h, 'velocidade')} · E ${heroStat(h, 'estamina')} · B ${s.bombas} · D ${s.distancia} · ${h.abilities.size} hab.</div>
         </div>
         <button class="${confirming ? 'danger' : 'primary'}" data-sell="${h.id}" ${onlyOne ? 'disabled' : ''}>
           ${confirming ? `Confirmar · +${value}` : `Vender · ${value}`}
@@ -444,6 +430,169 @@ $('sell-list').addEventListener('click', (e) => {
   renderSellList();
   renderPanels();
 });
+
+// ---------- Loja: compra de heróis e casa ----------
+
+let selectedHouseTier = Math.min(HOUSE_TIERS.length, game.house.tier + 1);
+
+$('house-tier-select').innerHTML = HOUSE_TIERS
+  .map((t) => `<option value="${t.tier}">Tier ${t.tier}</option>`).join('');
+$('house-tier-select').addEventListener('change', (e) => {
+  selectedHouseTier = Number(e.target.value);
+  renderPanels();
+});
+
+$('shop-chances').innerHTML = RARITY_CHANCES
+  .map((r) => `<span><i style="background:${rarityColor(r.rarity)}"></i>${r.rarity} · ${r.chance.toLocaleString('pt-BR')}%</span>`)
+  .join('');
+
+function showBuyResults(results) {
+  const caged = results.filter((r) => r.caged).length;
+  $('buy-result-title').textContent = results.length === 1 ? 'Herói comprado!' : `${results.length} heróis comprados!`;
+  $('buy-result-note').textContent = caged > 0
+    ? `${caged} herói(s) ficaram esperando em "Libertar" na aba Heróis (limite de ${HERO_LIMIT}).`
+    : 'Os heróis já foram para o mapa trabalhar.';
+  const sorted = [...results].sort((a, b) => Rarity.indexOf(b.hero.rarity) - Rarity.indexOf(a.hero.rarity));
+  $('buy-result-list').innerHTML = sorted.map(({ hero: h, caged: c }) => `
+    <div class="result-row">
+      <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
+      <span class="stats">${statsLine(h)} · ${h.abilities.size} hab.</span>
+      ${c ? '<span class="badge">Libertar</span>' : ''}
+    </div>`).join('');
+  $('buy-result-modal').classList.add('open');
+}
+$('buy-result-ok').addEventListener('click', () => $('buy-result-modal').classList.remove('open'));
+
+// ---------- Laboratório · Fusão (aba Heróis) ----------
+
+let fusionLeftId = null;
+let fusionRightId = null;
+let fusionConfirming = false;
+
+function heroOptionLabel(h) {
+  return `#${h.id} ${h.name} · ${h.rarity} · P ${heroStat(h, 'poder')} V ${heroStat(h, 'velocidade')} E ${heroStat(h, 'estamina')}`;
+}
+
+function fillHeroSelect(id, selected, exclude) {
+  const html = '<option value="">Escolha um herói</option>' + game.heroes
+    .map((h) => `<option value="${h.id}" ${h.id === exclude ? 'disabled' : ''}>${heroOptionLabel(h)}</option>`).join('');
+  const el = $(id);
+  if (el.dataset.html !== html) {
+    el.innerHTML = html;
+    el.dataset.html = html;
+  }
+  el.value = selected ? String(selected) : '';
+}
+
+function fusionSlotInfo(h) {
+  if (!h) return '<div class="muted">Nenhum herói escolhido.</div>';
+  return `<div><span class="rarity">${h.rarity}</span> · Nv. ${h.level}</div><div class="stats">${statsLine(h)}</div>`;
+}
+
+function renderFusion() {
+  const byId = (id) => game.heroes.find((h) => h.id === id) || null;
+  if (!byId(fusionLeftId)) fusionLeftId = null;
+  if (!byId(fusionRightId)) fusionRightId = null;
+  const left = byId(fusionLeftId);
+  const right = byId(fusionRightId);
+  fillHeroSelect('fusion-left', fusionLeftId, fusionRightId);
+  fillHeroSelect('fusion-right', fusionRightId, fusionLeftId);
+  setHTML('fusion-left-info', fusionSlotInfo(left));
+  setHTML('fusion-right-info', fusionSlotInfo(right));
+
+  const ok = game.canFuse(left, right);
+  let preview = game.heroes.length < 2 ? '<span class="muted">Você precisa de pelo menos 2 heróis.</span>' : '';
+  if (ok) {
+    const lines = FUSION_STATS.map((k) => {
+      const before = heroStat(left, k);
+      const gain = heroStat(right, k);
+      return `${ATTRIBUTES[k].label}: ${before} → <b>${before + gain}</b> <span class="bonus">(+${gain})</span>`;
+    });
+    preview = `<div>${lines.join(' · ')}</div><div class="muted">${right.name} será destruído.</div>`;
+  }
+  setHTML('fusion-preview', preview);
+  const btn = $('fusion-confirm');
+  btn.disabled = !ok;
+  btn.className = fusionConfirming && ok ? 'danger' : 'primary';
+  btn.textContent = fusionConfirming && ok ? 'Confirmar fusão' : 'Fundir';
+}
+
+$('open-lab').addEventListener('click', () => {
+  fusionConfirming = false;
+  renderFusion();
+  $('lab-modal').classList.add('open');
+});
+$('lab-close').addEventListener('click', () => $('lab-modal').classList.remove('open'));
+$('fusion-left').addEventListener('change', (e) => {
+  fusionLeftId = Number(e.target.value) || null;
+  fusionConfirming = false;
+  renderFusion();
+});
+$('fusion-right').addEventListener('change', (e) => {
+  fusionRightId = Number(e.target.value) || null;
+  fusionConfirming = false;
+  renderFusion();
+});
+$('fusion-confirm').addEventListener('click', () => {
+  const left = game.heroes.find((h) => h.id === fusionLeftId);
+  const right = game.heroes.find((h) => h.id === fusionRightId);
+  if (!game.canFuse(left, right)) return;
+  if (!fusionConfirming) {
+    fusionConfirming = true; // primeiro clique: pede confirmação
+    renderFusion();
+    return;
+  }
+  game.fuseHeroes(left, right);
+  if (selectedId === right.id) selectedId = null;
+  fusionConfirming = false;
+  fusionRightId = null;
+  saveGame(game);
+  $('lab-modal').classList.remove('open');
+  showHeroPopup(left, 'Fusão concluída!', `${right.name} foi destruído e os atributos dele viraram bônus.`);
+  renderPanels();
+});
+
+// ---------- Missões diárias (aba Mapa) ----------
+
+function renderMissions() {
+  game.missions.refresh();
+  const s = secondsUntilMidnight();
+  const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  $('missions-reset').textContent = `As missões resetam em ${hh}:${mm} (meia-noite). Cada uma só pode ser concluída 1 vez por dia; a recompensa é entregue na hora.`;
+  setHTML('missions-list', DAILY_MISSIONS.map((m) => {
+    const done = game.missions.isCompleted(m);
+    const prog = game.missions.progress(m);
+    return `
+      <div class="mission ${done ? 'done' : ''}">
+        <div class="mission-head"><b>${m.label}</b><span>${done ? 'Concluída ✔' : `${prog}/${m.goal}`}</span></div>
+        <div class="bar"><div style="width:${(100 * prog) / m.goal}%"></div></div>
+        <div class="muted">Recompensa: ${missionRewardText(m)}</div>
+      </div>`;
+  }).join(''));
+}
+
+$('open-missions').addEventListener('click', () => {
+  renderMissions();
+  $('missions-modal').classList.add('open');
+});
+$('missions-close').addEventListener('click', () => $('missions-modal').classList.remove('open'));
+
+// ---------- Avisos (recompensas de mapas e missões) ----------
+
+const TOAST_SECONDS = 6;
+
+function showToast(text) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = text;
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), TOAST_SECONDS * 1000);
+}
+
+function drainEvents() {
+  for (const ev of game.events.splice(0)) showToast(ev.text);
+}
 
 // ---------- Configurações: modo Usuário / Administrador ----------
 
@@ -527,6 +676,8 @@ function runOfflineProgress(seconds) {
       offlineRunning = false;
       saveGame(game);
       const coins = r.coins.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const events = game.events.splice(0);
+      const MAX_EVENTS = 6;
       $('offline-body').innerHTML = `
         <p>Enquanto você esteve fora por <b>${formatDuration(r.seconds)}</b>:</p>
         <div class="offline-summary">
@@ -534,6 +685,8 @@ function runOfflineProgress(seconds) {
           <div><b>${r.mapsCleared}</b> mapa(s) limpo(s)</div>
           ${r.caged > 0 ? `<div><b>+${r.caged}</b> herói(s) em jaula para libertar</div>` : ''}
         </div>
+        ${events.length ? `<div class="muted" style="text-align:left">${events.slice(-MAX_EVENTS).map((ev) => `• ${ev.text}`).join('<br>')}
+          ${events.length > MAX_EVENTS ? `<br>… e mais ${events.length - MAX_EVENTS} recompensa(s)` : ''}</div>` : ''}
         ${r.capped ? `<p class="muted">O progresso offline vai até ${OFFLINE_MAX_SECONDS / 3600} horas.</p>` : ''}`;
       $('offline-ok').hidden = false;
       renderPanels();

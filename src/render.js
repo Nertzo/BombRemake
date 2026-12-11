@@ -8,10 +8,10 @@ const COLORS = {
   hover: 'rgba(255, 255, 255, 0.35)',
   [ObjectType.PAREDE]: '#c9a27a',
   destrutivo: { 10: '#8a6a4a', 30: '#6e5238', 100: '#4f3a28' },
-  [ObjectType.BAU_MADEIRA]: '#a0652e',
-  [ObjectType.BAU_FERRO]: '#9aa3ad',
-  [ObjectType.BAU_OURO]: '#e8b923',
-  [ObjectType.BAU_DIAMANTE]: '#5fd4f0',
+  [ObjectType.BAU_TIER01]: '#a0652e',
+  [ObjectType.BAU_TIER02]: '#9aa3ad',
+  [ObjectType.BAU_TIER03]: '#e8b923',
+  [ObjectType.BAU_TIER04]: '#5fd4f0',
   [ObjectType.JAULA]: '#6b6b78',
 };
 
@@ -36,7 +36,7 @@ function drawObject(ctx, obj, px, py) {
     ctx.textBaseline = 'middle';
     ctx.fillText(obj.maxHp, px + s / 2, py + s / 2);
   } else if (def.category === Category.BAU) {
-    if (obj.type === ObjectType.BAU_ARCO_IRIS) {
+    if (obj.type === ObjectType.BAU_TIER05) {
       const grad = ctx.createLinearGradient(px + 4, 0, px + s - 4, 0);
       RAINBOW.forEach((c, i) => grad.addColorStop(i / (RAINBOW.length - 1), c));
       ctx.fillStyle = grad;
