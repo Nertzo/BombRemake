@@ -39,16 +39,16 @@ const HeroPlace = Object.freeze({
   LIBERTAR: 'libertar', // Heróis e Depósito cheios: espera em "Libertar" para não se perder
 });
 
-// Recompensas por mapas concluídos (mapa concluído = todos os baús e jaulas destruídos).
-const MAP_REWARD_CHEST_EVERY = 5;   // a cada 5 mapas: 5 baús abertos na hora
-const MAP_REWARD_CHEST_COUNT = 5;
-const MAP_REWARD_HERO_EVERY = 10;   // a cada 10 mapas: 1 herói aleatório
-const MAP_REWARD_CHEST_CHANCES = Object.freeze([
-  { type: ObjectType.BAU_TIER01, chance: 95 },
-  { type: ObjectType.BAU_TIER02, chance: 3 },
-  { type: ObjectType.BAU_TIER03, chance: 1.989 },
-  { type: ObjectType.BAU_TIER04, chance: 0.01 },
-  { type: ObjectType.BAU_TIER05, chance: 0.001 },
+// Recompensas por mapas concluídos (0.9.9a). Mapa concluído = todos os
+// baús e jaulas destruídos. Várias podem cair no mesmo mapa (ex.: o 50º dá
+// as de 5, 25 e 50). heroAmong: herói com raridade sorteada entre essas,
+// com a mesma chance. perks: Perk de Upgrade de Herói grátis (acumula).
+const MAP_REWARDS = Object.freeze([
+  { every: 5, coins: 5 },
+  { every: 15, heroAmong: ['Comum', 'Raro'] },
+  { every: 25, perks: 1 },
+  { every: 50, coins: 100 },
+  { every: 100, heroAmong: ['Super Raro', 'Épico', 'Lendário'] },
 ]);
 
 // Texto curto de onde um herói novo foi parar (para avisos).
@@ -60,8 +60,10 @@ function placeNote(place) {
 
 // Evolução: heróis da mesma raridade gastos para subir 1 raridade.
 const EVOLUTION_COST = 25;
-// Chance, por baú destruído, de ganhar 1 giro extra da Roleta.
+// Chance de ganhar 1 giro extra da Roleta ao destruir um baú. Desde a
+// 0.9.9a só o baú de ouro (BauTier03) pode dar giros.
 const WHEEL_SPIN_DROP_CHANCE = 0.01;
+const WHEEL_SPIN_DROP_TYPE = ObjectType.BAU_TIER03;
 
 // Vigia: segundos sem colocar bomba (com baús no mapa e Energia) até destravar.
 const HERO_STUCK_SECONDS = 45;
@@ -89,7 +91,8 @@ class Game {
     // Compra da Loja que passou do espaço livre: dados dos heróis sorteados,
     // esperando o jogador escolher quais excluir.
     this.pendingPurchase = null;
-    this.missions = new DailyMissions();
+    this.missions = new WeeklyMissions();
+    this.upgradePerks = 0;  // Perks de Upgrade de Herói grátis (a cada 25 mapas)
     this.events = [];       // avisos para a interface (recompensas, missões)
     this.time = 0;
     this.mapNumber = 0;
@@ -427,19 +430,23 @@ class Game {
   }
 
   canUpgradeHero(hero) {
-    return this.wallet.coins >= HERO_UPGRADE_COST;
+    return this.upgradePerks > 0 || this.wallet.coins >= HERO_UPGRADE_COST;
   }
 
   // Upgrade (sem nível máximo): gasta 3 moedas, sobe 1 nível e dá +1 num
   // atributo sorteado (Poder, Velocidade ou Estamina), guardado em
   // upgradeBonus. Retorna o atributo que subiu, ou null.
   // Bombas já colocadas mantêm o poder antigo; as próximas usam o novo.
-  upgradeHero(hero) {
+  // usePerk: gasta 1 Perk de Upgrade grátis no lugar das moedas.
+  upgradeHero(hero, usePerk = false) {
     if (!this.heroes.includes(hero)) return null;
     // Sorteia entre os atributos que ainda não chegaram ao limite da raridade.
     const open = HERO_UPGRADE_STATS.filter((k) => heroStatRoom(hero, k) > 0);
-    if (!open.length) return null; // no limite: nada é cobrado
-    if (!this.wallet.spend(HERO_UPGRADE_COST)) return null;
+    if (!open.length) return null; // no limite: nada é cobrado (nem o Perk)
+    if (usePerk) {
+      if (this.upgradePerks <= 0) return null;
+      this.upgradePerks--;
+    } else if (!this.wallet.spend(HERO_UPGRADE_COST)) return null;
     const key = open[Math.floor(this.rng() * open.length)];
     hero.level++;
     hero.upgradeBonus[key] += 1;
@@ -525,37 +532,51 @@ class Game {
     this.events.push({ text, time: this.time });
   }
 
-  // Mapa concluído: conta e entrega as recompensas de 5 em 5 e de 10 em 10.
+  // Mapa concluído: conta, entrega as recompensas de mapa e soma na missão
+  // semanal "SpeedRun de Mapa".
   completeMap() {
     this.mapsCompleted++;
     const n = this.mapsCompleted;
-    if (n % MAP_REWARD_CHEST_EVERY === 0) {
-      let coins = 0;
-      const opened = [];
-      for (let i = 0; i < MAP_REWARD_CHEST_COUNT; i++) {
-        const { type } = pickWeighted(MAP_REWARD_CHEST_CHANCES, this.rng);
-        coins += getObjectDef(type).coins;
-        opened.push(type);
+    for (const r of MAP_REWARDS) {
+      if (n % r.every !== 0) continue;
+      if (r.coins) {
+        this.wallet.add(r.coins);
+        this.pushEvent(`🏁 ${n} mapas concluídos! +${r.coins} moedas`);
       }
-      this.wallet.add(coins);
-      this.pushEvent(`${n} mapas concluídos! ${MAP_REWARD_CHEST_COUNT} baús abertos (${opened.join(', ')}): +${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} moedas`);
+      if (r.heroAmong) {
+        const rarity = r.heroAmong[Math.floor(this.rng() * r.heroAmong.length)];
+        const { hero, place } = this.grantHero(randomHeroData(this.rng, rarity));
+        this.pushEvent(`🏁 ${n} mapas concluídos! Novo herói ${hero.rarity}: ${hero.name}${placeNote(place)}`);
+      }
+      if (r.perks) {
+        this.upgradePerks += r.perks;
+        this.pushEvent(`🏁 ${n} mapas concluídos! +1 Perk de Upgrade de Herói grátis (você tem ${this.upgradePerks})`);
+      }
     }
-    if (n % MAP_REWARD_HERO_EVERY === 0) {
-      const { hero, place } = this.grantHero(randomHeroData(this.rng));
-      this.pushEvent(`${n} mapas concluídos! Novo herói ${hero.rarity}${placeNote(place)}`);
-    }
+    this.trackMission(MissionCounter.MAPAS);
   }
 
-  // Missões diárias: conta o objeto destruído e entrega o que for concluído.
-  trackMission(counter) {
-    for (const m of this.missions.add(counter)) {
-      let extra = '';
-      if (m.reward.coins) this.wallet.add(m.reward.coins);
-      if (m.reward.hero) {
-        const { hero, place } = this.grantHero(randomHeroData(this.rng));
-        extra = ` · herói ${hero.rarity}${placeNote(place)}`;
+  // Entrega uma recompensa de missão. Retorna um texto extra para o aviso.
+  grantMissionReward(reward) {
+    if (reward.coins) this.wallet.add(reward.coins);
+    if (reward.spins) this.wheel.extraSpins += reward.spins;
+    if (reward.hero) {
+      const data = reward.hero === 'aleatorio' ? randomHeroData(this.rng) : randomHeroData(this.rng, reward.hero);
+      const { hero, place } = this.grantHero(data);
+      return `: ${hero.name} (${hero.rarity})${placeNote(place)}`;
+    }
+    return '';
+  }
+
+  // Missões semanais: soma no contador e entrega as etapas alcançadas.
+  trackMission(counter, amount = 1) {
+    for (const { mission: m, stage, final } of this.missions.add(counter, amount)) {
+      const extra = this.grantMissionReward(m.stageReward);
+      this.pushEvent(`📜 ${m.label}: etapa ${stage}/${m.goals.length} concluída · ${missionRewardText(m.stageReward)}${extra}`);
+      if (final) {
+        const extraFinal = this.grantMissionReward(m.finalReward);
+        this.pushEvent(`🏆 ${m.label} concluída! Recompensa: ${missionRewardText(m.finalReward)}${extraFinal}`);
       }
-      this.pushEvent(`Missão diária concluída: ${m.label} · ${missionRewardText(m)}${extra}`);
     }
   }
 
@@ -572,12 +593,14 @@ class Game {
         const text = `+${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
         this.popups.push({ x, y, text, color: '#ffd84a', timer: COIN_POPUP_SECONDS });
         if (this.coinDrops.length < 40) this.coinDrops.push({ x, y });
+        // Missão "Money! Money! Money!": moedas ganhas no mapa nesta semana.
+        if (def.category === Category.BAU) this.trackMission(MissionCounter.MOEDAS, coins);
       }
-      // 1% de chance, por baú destruído, de ganhar um giro extra da Roleta.
-      if (def.category === Category.BAU && this.rng() < WHEEL_SPIN_DROP_CHANCE) {
+      // Só o baú de ouro (BauTier03) tem chance de dar um giro extra da Roleta.
+      if (result.object.type === WHEEL_SPIN_DROP_TYPE && this.rng() < WHEEL_SPIN_DROP_CHANCE) {
         this.wheel.extraSpins++;
         this.popups.push({ x, y, text: '🎡 +1 Giro!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
-        this.pushEvent('🎡 Um baú deu +1 giro na Roleta da Sorte!');
+        this.pushEvent('🎡 Um baú de ouro deu +1 giro na Roleta da Sorte!');
       }
       if (def.category === Category.DESTRUTIVO) {
         this.trackMission(MissionCounter.BLOCOS);

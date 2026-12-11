@@ -629,6 +629,10 @@
       font-size: 13px;
     }
     .mission.done { border: 2px solid #4cd964; }
+    .mission-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+    .mission-step { padding: 1px 6px; border-radius: 4px; background: #2c2f44; color: #9aa0b8; font-size: 11px; }
+    .mission-step.ok { background: #1f4a2a; color: #7fe39a; }
+    .mission-step.now { background: #5a4a12; color: #ffd84a; font-weight: 700; }
     .mission-head { display: flex; justify-content: space-between; gap: 8px; }
     .mission .bar div { background: #e8b923; }
     .mission.done .bar div { background: #4cd964; }
@@ -892,7 +896,7 @@
     <section class="page active" id="page-mapa">
       <div class="map-top">
         <div class="muted" id="map-title"></div>
-        <button class="primary" id="open-missions">Missão Diária <span class="tab-badge" id="missions-badge"></span></button>
+        <button class="primary" id="open-missions">Missões Semanais <span class="tab-badge" id="missions-badge"></span></button>
       </div>
       <button class="secondary mobile-only" id="map-zoom">🔍 Ampliar mapa</button>
       <div class="map-wrap"><canvas id="game"></canvas></div>
@@ -975,10 +979,11 @@
     <!-- Aba Roleta -->
     <section class="page" id="page-roleta">
       <h2>Roleta da Sorte</h2>
-      <div class="muted">1 giro gratuito por dia. Reseta à meia-noite.</div>
+      <div class="muted">1 giro gratuito por dia (reseta à meia-noite). Giros extras: baú de ouro (BauTier03) e missão semanal SpeedRun de Mapa.</div>
       <canvas id="wheel" width="420" height="420"></canvas>
       <div id="wheel-status"></div>
       <button class="primary wheel-btn" id="wheel-spin">Girar</button>
+      <button class="secondary wheel-btn" id="wheel-spin-all" hidden>Girar tudo</button>
       <div class="wheel-legend">
         <span><i style="background:#ef1a74"></i>Herói Super Lendário · 1/32</span>
         <span><i style="background:#3fd0c9"></i>150 moedas · 1/32</span>
@@ -1030,7 +1035,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.9</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.9a</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1061,6 +1066,7 @@
       <div id="upgrade-body"></div>
       <div class="modal-actions">
         <button class="secondary" id="upgrade-cancel">Cancelar</button>
+        <button class="primary" id="upgrade-perk" hidden>Usar Perk grátis</button>
         <button class="primary" id="upgrade-confirm">Confirmar</button>
       </div>
     </div>
@@ -1208,7 +1214,7 @@
   <!-- Missões diárias (aba Mapa) -->
   <div class="modal-backdrop" id="missions-modal">
     <div class="modal missions-modal">
-      <h3>Missão Diária</h3>
+      <h3>Missões Semanais</h3>
       <p id="missions-reset"></p>
       <div id="missions-list"></div>
       <div class="modal-actions">
@@ -1233,23 +1239,23 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.9"></script>
-  <script src="src/map.js?v=0.9.9"></script>
-  <script src="src/generator.js?v=0.9.9"></script>
-  <script src="src/heroes.js?v=0.9.9"></script>
-  <script src="src/wallet.js?v=0.9.9"></script>
-  <script src="src/house.js?v=0.9.9"></script>
-  <script src="src/shop.js?v=0.9.9"></script>
-  <script src="src/wheel.js?v=0.9.9"></script>
-  <script src="src/missions.js?v=0.9.9"></script>
-  <script src="src/ai.js?v=0.9.9"></script>
-  <script src="src/game.js?v=0.9.9"></script>
-  <script src="src/sprites.js?v=0.9.9"></script>
-  <script src="src/render.js?v=0.9.9"></script>
-  <script src="src/save.js?v=0.9.9"></script>
-  <script src="src/main.js?v=0.9.9"></script>
-  <script src="src/wheel-ui.js?v=0.9.9"></script>
-  <script src="src/house-ui.js?v=0.9.9"></script>
-  <script src="src/shop-ui.js?v=0.9.9"></script>
+  <script src="src/objects.js?v=0.9.9a"></script>
+  <script src="src/map.js?v=0.9.9a"></script>
+  <script src="src/generator.js?v=0.9.9a"></script>
+  <script src="src/heroes.js?v=0.9.9a"></script>
+  <script src="src/wallet.js?v=0.9.9a"></script>
+  <script src="src/house.js?v=0.9.9a"></script>
+  <script src="src/shop.js?v=0.9.9a"></script>
+  <script src="src/wheel.js?v=0.9.9a"></script>
+  <script src="src/missions.js?v=0.9.9a"></script>
+  <script src="src/ai.js?v=0.9.9a"></script>
+  <script src="src/game.js?v=0.9.9a"></script>
+  <script src="src/sprites.js?v=0.9.9a"></script>
+  <script src="src/render.js?v=0.9.9a"></script>
+  <script src="src/save.js?v=0.9.9a"></script>
+  <script src="src/main.js?v=0.9.9a"></script>
+  <script src="src/wheel-ui.js?v=0.9.9a"></script>
+  <script src="src/house-ui.js?v=0.9.9a"></script>
+  <script src="src/shop-ui.js?v=0.9.9a"></script>
 </body>
 </html>

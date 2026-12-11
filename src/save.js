@@ -74,11 +74,13 @@ function serializeGame(game) {
     coupons: game.shop.coupons,
     selectedCoupon: game.shop.selectedCoupon,
     mapsCompleted: game.mapsCompleted,
+    // Missões semanais (0.9.9a)
     missions: {
-      day: game.missions.day,
+      week: game.missions.week,
       counters: game.missions.counters,
-      completed: game.missions.completed,
+      stages: game.missions.stages,
     },
+    upgradePerks: game.upgradePerks,
     cagedHeroes: game.cagedHeroes,
     heroes: game.heroes.map(serializeHero),
     depot: game.depot.map(serializeHero),
@@ -106,8 +108,14 @@ function restoreGame(data) {
   for (const c of COUPONS) game.shop.coupons[c.discount] = Math.max(0, (data.coupons && data.coupons[c.discount]) || 0);
   game.shop.selectCoupon(data.selectedCoupon || 0);
   game.mapsCompleted = data.mapsCompleted || 0;
-  if (data.missions) Object.assign(game.missions, data.missions);
+  // Saves antigos tinham Missões Diárias: a semana começa do zero.
+  if (data.missions && data.missions.week) {
+    game.missions.week = data.missions.week;
+    game.missions.counters = data.missions.counters || {};
+    game.missions.stages = data.missions.stages || {};
+  }
   game.missions.refresh();
+  game.upgradePerks = Math.max(0, Math.floor(data.upgradePerks || 0));
   game.cagedHeroes = data.cagedHeroes || [];
 
   // Mapa: mesmo layout e mesma vida dos objetos de quando foi salvo
