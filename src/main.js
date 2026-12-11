@@ -174,8 +174,9 @@ function renderPanels() {
     $('caged-count').textContent = caged > 0
       ? `${caged} herói(s) preso(s) em jaula esperando para ser libertado(s)`
       : 'Nenhum herói preso em jaula';
-    $('release-hero').disabled = caged === 0 || full;
-    $('release-hero').textContent = caged > 0 && full ? 'Limite de heróis' : 'Libertar';
+    const noRoom = game.freeHeroSlots === 0;
+    $('release-hero').disabled = caged === 0 || noRoom;
+    $('release-hero').textContent = caged > 0 && noRoom ? 'Depósito cheio' : caged > 1 ? `Libertar todos (${caged})` : 'Libertar';
     setHTML('all-heroes', game.heroes.map((h) => heroCard(h, { actions: heroTabActions(h) })).join('') || emptyBox('Nenhum herói.'));
   }
 
@@ -340,8 +341,15 @@ function showHeroPopup(h, title, note = 'O herói já foi para o mapa trabalhar.
 }
 
 $('release-hero').addEventListener('click', () => {
-  const hero = game.releaseCagedHero();
-  if (hero) showHeroPopup(hero, 'Herói libertado!');
+  const results = game.releaseAllCagedHeroes();
+  if (results.length === 1 && results[0].place === HeroPlace.HEROIS) showHeroPopup(results[0].hero, 'Herói libertado!');
+  else if (results.length) {
+    showBuyResults(results, 0, results.length === 1 ? 'Herói libertado!' : `${results.length} heróis libertados!`);
+    if (game.cagedHeroes.length) {
+      $('buy-result-note').textContent += ` ${game.cagedHeroes.length} continuam presos: o Depósito está cheio.`;
+    }
+  }
+  saveGame(game);
   renderPanels();
 });
 $('released-ok').addEventListener('click', () => $('released-modal').classList.remove('open'));
@@ -398,8 +406,8 @@ $('shop-chances').innerHTML = RARITY_CHANCES
 
 const PLACE_LABELS = { [HeroPlace.DEPOSITO]: 'Depósito', [HeroPlace.LIBERTAR]: 'Libertar' };
 
-function showBuyResults(results, discarded = 0) {
-  $('buy-result-title').textContent = results.length === 1 ? 'Herói comprado!' : `${results.length} heróis comprados!`;
+function showBuyResults(results, discarded = 0, title = null) {
+  $('buy-result-title').textContent = title || (results.length === 1 ? 'Herói comprado!' : `${results.length} heróis comprados!`);
   const inDepot = results.filter((r) => r.place === HeroPlace.DEPOSITO).length;
   const notes = [];
   if (results.length - inDepot > 0) notes.push(`${results.length - inDepot} foram para o mapa trabalhar`);

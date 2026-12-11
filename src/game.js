@@ -113,10 +113,16 @@ class Game {
 
   // Liberta o próximo herói das jaulas quebradas: ele entra na lista de
   // heróis e vai trabalhar no mapa. Retorna o herói, ou null se não houver.
-  releaseCagedHero() {
-    if (this.isHeroLimitReached) return null; // continua preso até liberar vaga
-    const data = this.cagedHeroes.shift();
-    return data ? this.addHero(createHero(data)) : null;
+  // Liberta todos os heróis das jaulas de uma vez: os primeiros vão para o
+  // mapa enquanto houver vaga na aba Heróis, o restante vai para o Depósito.
+  // Se o Depósito também encher, os que sobrarem continuam presos.
+  // Retorna a lista de { hero, place }.
+  releaseAllCagedHeroes() {
+    const results = [];
+    while (this.cagedHeroes.length && this.freeHeroSlots > 0) {
+      results.push(this.grantHero(this.cagedHeroes.shift()));
+    }
+    return results;
   }
 
   get isDepotFull() {

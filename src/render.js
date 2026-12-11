@@ -150,6 +150,13 @@ function drawHeroes(ctx, game, selectedId) {
     const cx = (tx + 0.5) * s;
     const cy = (ty + 0.5) * s;
 
+    // Alvo reservado pelo herói selecionado (Tracking de Objetivo)
+    if (h.id === selectedId && h.focus) {
+      ctx.strokeStyle = h.focus.shared ? '#ffb142' : '#ff5252';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(h.focus.x * s + 1.5, h.focus.y * s + 1.5, s - 3, s - 3);
+    }
+
     if (h.id === selectedId && h.plan) {
       ctx.strokeStyle = 'rgba(255,255,255,0.8)';
       ctx.setLineDash([4, 3]);
