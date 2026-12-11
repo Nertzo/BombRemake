@@ -559,24 +559,13 @@
     .overflow-status.ok { color: #4cd964; }
     .overflow-status.bad { color: #ff7b7b; }
 
-    /* ---------- Aviso de atualização ---------- */
-    #update-banner {
-      position: fixed;
-      top: 70px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 40;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 16px;
-      border-radius: 8px;
-      background: #262838;
-      border: 2px solid #4aa8ff;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-      font-size: 14px;
+    /* ---------- Rodapé ---------- */
+    footer {
+      padding: 12px 20px 18px;
+      text-align: center;
+      font-size: 12px;
+      opacity: 0.5;
     }
-    #update-banner[hidden] { display: none; }
 
     .empty {
       padding: 20px;
@@ -755,6 +744,9 @@
     </section>
   </main>
 
+  <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
+  <footer>Bomber Idle · Versão <span id="game-version">0.6v</span></footer>
+
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
     <div class="modal">
@@ -906,12 +898,6 @@
 
   <div id="toasts"></div>
 
-  <!-- Aviso: nova versão publicada no GitHub -->
-  <div id="update-banner" hidden>
-    <span>🔄 <b>O repositório foi atualizado!</b> Há uma nova versão do jogo.</span>
-    <button class="primary" id="update-reload">Recarregar</button>
-    <button class="secondary" id="update-later">Depois</button>
-  </div>
 
   <!-- Pop-up do herói libertado (fica fora das abas) -->
   <div class="modal-backdrop" id="released-modal">
@@ -924,23 +910,22 @@
     </div>
   </div>
 
-  <!-- ?v=...: versão dos arquivos. Troque a cada atualização para o navegador
-       (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=2026-12-11-6"></script>
-  <script src="src/map.js?v=2026-12-11-6"></script>
-  <script src="src/generator.js?v=2026-12-11-6"></script>
-  <script src="src/heroes.js?v=2026-12-11-6"></script>
-  <script src="src/wallet.js?v=2026-12-11-6"></script>
-  <script src="src/house.js?v=2026-12-11-6"></script>
-  <script src="src/shop.js?v=2026-12-11-6"></script>
-  <script src="src/wheel.js?v=2026-12-11-6"></script>
-  <script src="src/missions.js?v=2026-12-11-6"></script>
-  <script src="src/ai.js?v=2026-12-11-6"></script>
-  <script src="src/game.js?v=2026-12-11-6"></script>
-  <script src="src/render.js?v=2026-12-11-6"></script>
-  <script src="src/save.js?v=2026-12-11-6"></script>
-  <script src="src/main.js?v=2026-12-11-6"></script>
-  <script src="src/wheel-ui.js?v=2026-12-11-6"></script>
-  <script src="src/updates.js?v=2026-12-11-6"></script>
+  <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
+       para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
+  <script src="src/objects.js?v=0.6"></script>
+  <script src="src/map.js?v=0.6"></script>
+  <script src="src/generator.js?v=0.6"></script>
+  <script src="src/heroes.js?v=0.6"></script>
+  <script src="src/wallet.js?v=0.6"></script>
+  <script src="src/house.js?v=0.6"></script>
+  <script src="src/shop.js?v=0.6"></script>
+  <script src="src/wheel.js?v=0.6"></script>
+  <script src="src/missions.js?v=0.6"></script>
+  <script src="src/ai.js?v=0.6"></script>
+  <script src="src/game.js?v=0.6"></script>
+  <script src="src/render.js?v=0.6"></script>
+  <script src="src/save.js?v=0.6"></script>
+  <script src="src/main.js?v=0.6"></script>
+  <script src="src/wheel-ui.js?v=0.6"></script>
 </body>
 </html>
