@@ -38,16 +38,17 @@ function rollRarity(rng = Math.random) {
   return RARITY_CHANCES[0].rarity;
 }
 
-// Upgrade de herói: começa no nível 1 e pode evoluir até o nível 10.
-// Cada upgrade custa 3 moedas e dá +1 de Poder.
-const HERO_MAX_LEVEL = 10;
+// Upgrade de herói (0.9.4v): sem nível máximo. Cada upgrade custa 3 moedas,
+// sobe 1 nível e dá +1 num atributo sorteado: Poder, Velocidade ou Estamina.
+// O ganho fica em hero.upgradeBonus, separado do valor base (como a fusão).
 const HERO_UPGRADE_COST = 3;
-const HERO_UPGRADE_POWER = 1;
+const HERO_UPGRADE_STATS = Object.freeze(['poder', 'velocidade', 'estamina']);
 
-// Limites gerais de cada atributo (o maior valor possível em qualquer raridade).
-// Poder vai até 39: 30 do Super Místico + 9 upgrades.
+// Limites gerais do valor BASE de cada atributo (o maior em qualquer raridade).
+// Poder vai até 39 por causa dos upgrades antigos (até a 0.9.3v davam +1 de
+// Poder direto no valor base, até o nível 10).
 const ATTRIBUTES = Object.freeze({
-  poder:      { label: 'Poder',      min: 1, max: 30 + (HERO_MAX_LEVEL - 1) * HERO_UPGRADE_POWER }, // dano da bomba
+  poder:      { label: 'Poder',      min: 1, max: 39 }, // dano da bomba
   velocidade: { label: 'Velocidade', min: 1, max: 30 }, // velocidade de locomoção
   // Estamina define o tamanho da Bateria: 1 de Estamina = 50 de Energia.
   estamina:   { label: 'Estamina',   min: 1, max: 30 },
@@ -168,9 +169,10 @@ function emptyFusionBonus() {
   return { poder: 0, velocidade: 0, estamina: 0 };
 }
 
-// Valor efetivo de um atributo: base + bônus de fusão.
+// Valor efetivo de um atributo: base + bônus de fusão + bônus de upgrade.
 function heroStat(hero, key) {
-  return hero.stats[key] + ((hero.fusionBonus && hero.fusionBonus[key]) || 0);
+  return hero.stats[key] + ((hero.fusionBonus && hero.fusionBonus[key]) || 0)
+    + ((hero.upgradeBonus && hero.upgradeBonus[key]) || 0);
 }
 
 // Bateria: Energia que o herói gasta para colocar bombas.
@@ -197,9 +199,9 @@ function randomHeroName(rng = Math.random) {
 }
 
 // name: nome completo (saves). heroName: só o nome base, sorteado se faltar.
-function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], level = 1, fusionBonus = null }) {
-  if (!Number.isInteger(level) || level < 1 || level > HERO_MAX_LEVEL) {
-    throw new Error(`Nível deve ser inteiro entre 1 e ${HERO_MAX_LEVEL}; recebeu ${level}`);
+function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], level = 1, fusionBonus = null, upgradeBonus = null }) {
+  if (!Number.isInteger(level) || level < 1) {
+    throw new Error(`Nível deve ser inteiro a partir de 1; recebeu ${level}`);
   }
   if (!Rarity.includes(rarity)) throw new Error(`Raridade desconhecida: ${rarity}`);
   const validAbilities = Object.values(Ability);
@@ -221,11 +223,12 @@ function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], l
     level,
     stats: s,
     fusionBonus: { ...emptyFusionBonus(), ...(fusionBonus || {}) },
+    upgradeBonus: { ...emptyFusionBonus(), ...(upgradeBonus || {}) },
     // Heróis antigos (de antes da 0.8.2v), de jaulas e de compras pendentes
     // recebem habilidades sorteadas até completar o número da raridade.
     abilities: new Set(fillAbilities(abilities, RARITY_DEFS[rarity].abilityCount)),
     // Bateria começa cheia
-    energy: (s.estamina + ((fusionBonus && fusionBonus.estamina) || 0)) * ENERGY_PER_STAMINA,
+    energy: (s.estamina + ((fusionBonus && fusionBonus.estamina) || 0) + ((upgradeBonus && upgradeBonus.estamina) || 0)) * ENERGY_PER_STAMINA,
     // Visão através das paredes: o herói sempre sabe onde estão todos os
     // baús e jaulas do mapa (a IA usa isso para escolher o alvo).
     seeThroughWalls: true,

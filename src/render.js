@@ -138,7 +138,7 @@ function drawExplosions(ctx, game) {
   }
 }
 
-function drawHeroes(ctx, game, selectedId) {
+function drawHeroes(ctx, game, selectedId, showTargets) {
   const s = TILE_SIZE;
   for (const h of game.mapHeroes) {
     const tx = h.moveTo ? h.x + (h.moveTo.x - h.x) * h.progress : h.x;
@@ -147,13 +147,13 @@ function drawHeroes(ctx, game, selectedId) {
     const cy = (ty + 0.5) * s;
 
     // Alvo reservado pelo herói selecionado (Tracking de Objetivo)
-    if (h.id === selectedId && h.focus) {
+    if (showTargets && h.id === selectedId && h.focus) {
       ctx.strokeStyle = h.focus.shared ? '#ffb142' : '#ff5252';
       ctx.lineWidth = 3;
       ctx.strokeRect(h.focus.x * s + 1.5, h.focus.y * s + 1.5, s - 3, s - 3);
     }
 
-    if (h.id === selectedId && h.plan) {
+    if (showTargets && h.id === selectedId && h.plan) {
       ctx.strokeStyle = 'rgba(255,255,255,0.8)';
       ctx.setLineDash([4, 3]);
       ctx.strokeRect(h.plan.spot.x * s + 2, h.plan.spot.y * s + 2, s - 4, s - 4);
@@ -200,11 +200,11 @@ function drawPopups(ctx, game) {
   }
 }
 
-function drawGame(ctx, game, hover, selectedId) {
+function drawGame(ctx, game, hover, selectedId, showTargets = false) {
   drawMap(ctx, game.map, hover);
   drawBombs(ctx, game);
   drawExplosions(ctx, game);
-  drawHeroes(ctx, game, selectedId);
+  drawHeroes(ctx, game, selectedId, showTargets);
   drawPopups(ctx, game);
 
   if (game.resetTimer !== null) {

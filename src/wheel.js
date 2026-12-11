@@ -1,6 +1,7 @@
 // Roleta da Sorte diária: 1 giro gratuito por dia (reseta à meia-noite,
-// pelo relógio do computador do jogador). 16 opções com a mesma chance:
-//   8x Vazio · 4x 5 moedas · 2x 10 moedas · 1x herói Raro ou Super Raro · 1x herói Lendário
+// pelo relógio do computador do jogador). 32 fatias com a mesma chance (0.9.4v):
+//   8x Vazio · 12x 5 moedas · 6x 10 moedas · 4x 50 moedas · 1x 150 moedas
+//   · 1x herói Super Lendário
 
 const WheelPrize = Object.freeze({
   VAZIO: 'vazio',
@@ -11,22 +12,38 @@ const WheelPrize = Object.freeze({
 // Ordem das fatias na roda (sentido horário, começando no topo).
 // Os prêmios ficam intercalados com as fatias vazias.
 const WHEEL_SLICES = Object.freeze([
-  { type: WheelPrize.HEROI, rarities: ['Lendário'], label: 'Lendário' },
-  { type: WheelPrize.VAZIO, label: 'Vazio' },
+  { type: WheelPrize.HEROI, rarities: ['Super Lendário'], label: 'S. Lendário' },
   { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
   { type: WheelPrize.VAZIO, label: 'Vazio' },
+  { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
+  { type: WheelPrize.MOEDAS, amount: 50, label: '50' },
   { type: WheelPrize.MOEDAS, amount: 10, label: '10' },
   { type: WheelPrize.VAZIO, label: 'Vazio' },
   { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
-  { type: WheelPrize.VAZIO, label: 'Vazio' },
-  { type: WheelPrize.HEROI, rarities: ['Raro', 'Super Raro'], label: 'Raro / S. Raro' },
-  { type: WheelPrize.VAZIO, label: 'Vazio' },
+  { type: WheelPrize.MOEDAS, amount: 10, label: '10' },
   { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
   { type: WheelPrize.VAZIO, label: 'Vazio' },
+  { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
+  { type: WheelPrize.MOEDAS, amount: 50, label: '50' },
   { type: WheelPrize.MOEDAS, amount: 10, label: '10' },
   { type: WheelPrize.VAZIO, label: 'Vazio' },
   { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
+  { type: WheelPrize.MOEDAS, amount: 150, label: '150' },
+  { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
   { type: WheelPrize.VAZIO, label: 'Vazio' },
+  { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
+  { type: WheelPrize.MOEDAS, amount: 50, label: '50' },
+  { type: WheelPrize.MOEDAS, amount: 10, label: '10' },
+  { type: WheelPrize.VAZIO, label: 'Vazio' },
+  { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
+  { type: WheelPrize.MOEDAS, amount: 10, label: '10' },
+  { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
+  { type: WheelPrize.VAZIO, label: 'Vazio' },
+  { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
+  { type: WheelPrize.MOEDAS, amount: 50, label: '50' },
+  { type: WheelPrize.MOEDAS, amount: 10, label: '10' },
+  { type: WheelPrize.VAZIO, label: 'Vazio' },
+  { type: WheelPrize.MOEDAS, amount: 5, label: '5' },
 ]);
 
 // Data local no formato AAAA-MM-DD (o "dia" da roleta).
@@ -42,8 +59,8 @@ function secondsUntilMidnight(date = new Date()) {
   return Math.max(0, Math.ceil((midnight - date) / 1000));
 }
 
-// Na fatia "Raro / S. Raro", a raridade segue a proporção da tabela da Loja
-// (Raro 10,36 : Super Raro 5,18, ou seja, 2 em 3 vezes Raro).
+// Sorteia a raridade entre as da fatia, na proporção da tabela da Loja
+// (com uma raridade só, como a fatia Super Lendário, é sempre ela).
 function rollRarityAmong(rarities, rng = Math.random) {
   const options = RARITY_CHANCES.filter((r) => rarities.includes(r.rarity));
   const total = options.reduce((sum, r) => sum + r.chance, 0);

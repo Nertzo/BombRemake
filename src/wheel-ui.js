@@ -11,8 +11,9 @@ const SLICE_COLORS = {
   vazio: ['#2f3245', '#383b52'],
   moedas5: '#c99a1e',
   moedas10: '#e8b923',
-  raro: '#4cd964',
-  lendario: '#a66cff',
+  moedas50: '#ff9f43',
+  moedas150: '#ff5e7e',
+  superLendario: '#a66cff',
 };
 
 let wheelRotation = 0;   // rotação atual da roda (radianos, sentido horário)
@@ -20,8 +21,12 @@ let wheelSpinning = false;
 
 function sliceColor(slice, i) {
   if (slice.type === WheelPrize.VAZIO) return SLICE_COLORS.vazio[i % 2];
-  if (slice.type === WheelPrize.MOEDAS) return slice.amount >= 10 ? SLICE_COLORS.moedas10 : SLICE_COLORS.moedas5;
-  return slice.rarities.includes('Lendário') ? SLICE_COLORS.lendario : SLICE_COLORS.raro;
+  if (slice.type === WheelPrize.MOEDAS) {
+    if (slice.amount >= 150) return SLICE_COLORS.moedas150;
+    if (slice.amount >= 50) return SLICE_COLORS.moedas50;
+    return slice.amount >= 10 ? SLICE_COLORS.moedas10 : SLICE_COLORS.moedas5;
+  }
+  return SLICE_COLORS.superLendario;
 }
 
 function drawWheel() {
@@ -55,8 +60,9 @@ function drawWheel() {
     ctx.textBaseline = 'middle';
     const isEmpty = slice.type === WheelPrize.VAZIO;
     ctx.fillStyle = isEmpty ? 'rgba(255,255,255,0.45)' : '#111';
-    ctx.font = `bold ${slice.type === WheelPrize.HEROI ? 11 : 14}px system-ui, sans-serif`;
-    const text = slice.type === WheelPrize.MOEDAS ? `${slice.label} moedas` : slice.label;
+    // 32 fatias finas: texto curto (o número de moedas; "S. Lendário" no herói)
+    ctx.font = `bold ${slice.type === WheelPrize.MOEDAS ? 14 : 11}px system-ui, sans-serif`;
+    const text = slice.label;
     ctx.fillText(text, flip ? -(r - 12) : r - 12, 0);
     ctx.restore();
   });

@@ -348,7 +348,7 @@ class Game {
   spinWheel(now = new Date()) {
     const index = this.wheel.spin(this.rng, now);
     if (index === null) return null;
-    const slice = WHEEL_SLICES[index];
+    const slice = WHEEL_SLICES[index]; // 32 fatias com a mesma chance
     const result = { index, slice, coins: 0, hero: null, place: null };
     if (slice.type === WheelPrize.MOEDAS) {
       this.wallet.add(slice.amount);
@@ -363,17 +363,20 @@ class Game {
   }
 
   canUpgradeHero(hero) {
-    return hero.level < HERO_MAX_LEVEL && this.wallet.coins >= HERO_UPGRADE_COST;
+    return this.wallet.coins >= HERO_UPGRADE_COST;
   }
 
-  // Upgrade: gasta 3 moedas, sobe 1 nível e dá +1 de Poder.
+  // Upgrade (sem nível máximo): gasta 3 moedas, sobe 1 nível e dá +1 num
+  // atributo sorteado (Poder, Velocidade ou Estamina), guardado em
+  // upgradeBonus. Retorna o atributo que subiu, ou null.
   // Bombas já colocadas mantêm o poder antigo; as próximas usam o novo.
   upgradeHero(hero) {
-    if (!this.heroes.includes(hero) || hero.level >= HERO_MAX_LEVEL) return false;
-    if (!this.wallet.spend(HERO_UPGRADE_COST)) return false;
+    if (!this.heroes.includes(hero)) return null;
+    if (!this.wallet.spend(HERO_UPGRADE_COST)) return null;
+    const key = HERO_UPGRADE_STATS[Math.floor(this.rng() * HERO_UPGRADE_STATS.length)];
     hero.level++;
-    hero.stats.poder += HERO_UPGRADE_POWER;
-    return true;
+    hero.upgradeBonus[key] += 1;
+    return key;
   }
 
   get houseHeroes() {

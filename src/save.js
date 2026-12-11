@@ -21,6 +21,7 @@ function serializeHero(h) {
     level: h.level,
     stats: h.stats,
     fusionBonus: h.fusionBonus,
+    upgradeBonus: h.upgradeBonus,
     abilities: [...h.abilities],
     energy: h.energy,
     location: h.location,
@@ -36,7 +37,7 @@ function restoreHero(d) {
   const h = createHero({
     // Saves antigos: "Herói #12" ganha um dos nomes novos ("Ninja #12").
     name: /^Herói #\d+$/.test(d.name || '') ? `${randomHeroName()} #${d.id}` : d.name,
-    rarity: d.rarity, stats: d.stats, abilities: d.abilities, level: d.level || 1, fusionBonus: d.fusionBonus,
+    rarity: d.rarity, stats: d.stats, abilities: d.abilities, level: d.level || 1, fusionBonus: d.fusionBonus, upgradeBonus: d.upgradeBonus,
   });
   // Saves antes da versão 0.7 guardavam a estamina atual (0 a Estamina): vira
   // Energia na mesma proporção da Bateria (x50).
