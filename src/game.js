@@ -1,7 +1,7 @@
 // Estado e regras da partida: heróis, bombas, explosões e o tempo.
 
 const BOMB_FUSE_SECONDS = 5;        // tempo até a bomba explodir
-const EXPLOSION_VISUAL_SECONDS = 0.4;
+const EXPLOSION_VISUAL_SECONDS = 0.55; // só visual: o raio cresce e depois afina até sumir
 const KICK_TILES_PER_SECOND = 8;    // velocidade da bomba arremessada (provisório)
 // Recuperação passiva de Energia: só para quem está descansando (0,5/min no
 // Descanso; na Casa, a taxa do tier). Trabalhando no mapa não há recarga
