@@ -276,6 +276,7 @@ function renderPanels() {
   const caged = game.cagedHeroes.length;
   $('caged-badge').textContent = caged > 0 ? caged : '';
   $('wheel-badge').textContent = game.wheel.spinsAvailable() || '';
+  $('rebirth-badge').textContent = game.canRebirth ? '!' : '';
   game.missions.refresh();
   const missionsLeft = WEEKLY_MISSIONS.filter((m) => !game.missions.isCompleted(m)).length;
   $('missions-badge').textContent = missionsLeft > 0 ? missionsLeft : '';
@@ -294,6 +295,7 @@ function renderPanels() {
   if (game.errorLog.length) renderErrorLog();
 
   if (activeTab === 'roleta' && typeof renderWheelPanel === 'function') renderWheelPanel();
+  if (activeTab === 'renascer' && typeof renderRebirthPage === 'function') renderRebirthPage();
 
   if (activeTab === 'herois') {
     const full = game.isHeroLimitReached;
@@ -713,9 +715,10 @@ $('house-tier-select').addEventListener('change', (e) => {
   renderPanels();
 });
 
-$('shop-chances').innerHTML = RARITY_CHANCES
+// Chances com o bônus do Renascer (0.9.11), quando houver.
+$('shop-chances').innerHTML = currentRarityChances()
   .filter((r) => r.chance > 0) // Mega e acima: só pela Evolução
-  .map((r) => `<span><i style="background:${rarityColor(r.rarity)}"></i>${r.rarity} · ${r.chance.toLocaleString('pt-BR')}%</span>`)
+  .map((r) => `<span><i style="background:${rarityColor(r.rarity)}"></i>${r.rarity} · ${r.chance.toLocaleString('pt-BR', { maximumFractionDigits: 3 })}%</span>`)
   .join('');
 
 const PLACE_LABELS = { [HeroPlace.DEPOSITO]: 'Depósito de Heróis', [HeroPlace.LIBERTAR]: 'Libertar' };

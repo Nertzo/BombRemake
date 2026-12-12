@@ -94,7 +94,7 @@ function buildGlossary() {
     ['Raridade', 'Chance na Loja', 'Atributos base', 'Bombas / Range', 'Habilidades', 'Limite de Status', 'Custo na Fusão', 'Evoluir custa'],
     Rarity.map((r) => {
       const def = RARITY_DEFS[r];
-      const chance = RARITY_CHANCES.find((c) => c.rarity === r).chance;
+      const chance = currentRarityChances().find((c) => c.rarity === r).chance;
       const next = Rarity[Rarity.indexOf(r) + 1];
       return [
         rarityLabel(r),
@@ -176,6 +176,19 @@ function buildGlossary() {
       <li>Um cupom vale para a compra inteira (x1, x10 ou x15) e é gasto na compra.</li>
       <li>Com o Banco cheio, os heróis comprados vão para o Depósito de Heróis.</li>
     </ul>`));
+
+  const rb = rebirthBonuses(1);
+  sections.push(infoSection('🌅 Renascer', `
+    <p>Na aba Renascer, ao juntar a meta de moedas (${fmtN(REBIRTH_FIRST_GOAL)} no 1º, +25% a cada Renascer, arredondando para cima), você pode Renascer: a conta é resetada por completo e você ganha bônus permanentes. Você tem <b>${game.rebirths}</b> Renascer(es).</p>
+    <p><b>Bônus de cada Renascer</b> (somam a cada vez e nunca são apagados):</p>
+    <ul>
+      <li>+${pctN(rb.coins, 2)} de ganho de moedas e +${pctN(rb.essence, 2)} de ganho de Essência.</li>
+      <li>+${fmtN(rb.rareChest * 100)} ponto percentual de chance em cada baú Tier 3, 4 e 5 (sai do Tier 1).</li>
+      <li>+${fmtN(rb.rareHero)} pontos percentuais em Super Raro, Épico, Lendário e Super Lendário (sai do Comum).</li>
+      <li>+${fmtN(rb.spinTicket * 100)} ponto percentual de giro da Roleta no baú de ouro e +${fmtN(rb.coupon * 100)} de cupom nos blocos.</li>
+    </ul>
+    <p><b>Debuff de rendimento:</b> com o saldo de moedas acima da meta, todos os ganhos de moedas e Essência caem: ${[...REBIRTH_DEBUFFS].reverse().map((d) => `${pctN(d.at, 0)} da meta: -${pctN(d.cut, 0)}`).join(' · ')}. Bônus de porcentagem (Mais Ganho e Renascer) não são cortados.</p>
+    <p class="muted">Mantidos ao Renascer: os bônus, o giro grátis do dia e as Missões Semanais. O resto (moedas, Essência, heróis, Casa, Perks, cupons, giros extras) recomeça do zero, com 1 herói gratuito.</p>`));
 
   sections.push(infoSection('🏆 Missões e recompensas de mapa', `
     <p><b>Missões Semanais</b> (resetam toda segunda-feira). Cada etapa dá uma recompensa; a última etapa dá também a recompensa final.</p>

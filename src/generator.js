@@ -39,13 +39,16 @@ const RARE_CHEST_TYPES = [ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectTy
 //   muda enquanto o BauTier01 tiver chance para ceder;
 // - chanceBau / chanceJaula: baús / jaulas saem essa fração a mais
 //   (0,05 = +5%).
-function spawnTable({ raridadeBau = 0, chanceBau = 0, chanceJaula = 0 } = {}) {
+// - renascerBau (0.9.11): bônus do Renascer, em pontos percentuais só nos
+//   baús Tier 3, 4 e 5, também tirados do BauTier01.
+const REBIRTH_CHEST_TYPES = [ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
+function spawnTable({ raridadeBau = 0, chanceBau = 0, chanceJaula = 0, renascerBau = 0 } = {}) {
   const table = SPAWN_TABLE.map((e) => ({ ...e }));
   const entry = (type) => table.find((e) => e.type === type);
   let moved = 0;
   for (const type of RARE_CHEST_TYPES) {
     const e = entry(type);
-    const add = raridadeBau;
+    const add = raridadeBau + (REBIRTH_CHEST_TYPES.includes(type) ? renascerBau : 0);
     e.chance += add;
     moved += add;
   }

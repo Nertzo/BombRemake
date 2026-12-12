@@ -46,14 +46,20 @@ const RARITY_STAT_LIMITS = Object.freeze({
 });
 const STAT_LIMIT_MESSAGE = 'Esse herói atingiu o limite máximo de Status.';
 
+// Chances com o bônus do Renascer (rebirth.js), quando houver.
+function currentRarityChances() {
+  return typeof effectiveRarityChances === 'function' ? effectiveRarityChances() : RARITY_CHANCES;
+}
+
 function rollRarity(rng = Math.random) {
-  const total = RARITY_CHANCES.reduce((sum, r) => sum + r.chance, 0);
+  const chances = currentRarityChances();
+  const total = chances.reduce((sum, r) => sum + r.chance, 0);
   let roll = rng() * total;
-  for (const r of RARITY_CHANCES) {
+  for (const r of chances) {
     roll -= r.chance;
     if (roll < 0) return r.rarity;
   }
-  return RARITY_CHANCES[0].rarity;
+  return chances[0].rarity;
 }
 
 // Upgrade de herói (0.9.9d): até o nível 100. Cada upgrade sobe 1 nível e

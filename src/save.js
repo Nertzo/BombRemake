@@ -70,6 +70,7 @@ function serializeGame(game) {
     nextHeroId,
     wallet: game.wallet.cents,
     essence: game.essence.cents,
+    rebirths: game.rebirths,
     houseTier: game.house.tier,
     houseUpgrade: game.house.upgradeLevel,
     wheelLastSpinDay: game.wheel.lastSpinDay,
@@ -105,6 +106,8 @@ function restoreGame(data) {
   game.time = data.time || 0;
   game.wallet.cents = data.wallet;
   game.essence.cents = Number.isFinite(data.essence) ? data.essence : 0;
+  game.rebirths = Math.max(0, Math.floor(Number(data.rebirths) || 0)); // Renascer (0.9.11)
+  game.applyRebirthGlobals();
   game.house.tier = Math.max(0, Math.min(HOUSE_TIERS.length, data.houseTier || 0));
   game.house.upgradeLevel = Math.max(0, Math.min(HOUSE_UPGRADE_MAX, Math.floor(data.houseUpgrade || 0)));
   game.wheel.lastSpinDay = data.wheelLastSpinDay || null; // saves antigos: giro liberado

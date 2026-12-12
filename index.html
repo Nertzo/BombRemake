@@ -58,6 +58,13 @@
       cursor: pointer;
     }
     .tab:hover { opacity: 1; background: var(--card2); }
+    /* Janelas médias (0.9.11): com 7 abas e 2 carteiras, as abas descem para
+       uma 2ª linha no topo. */
+    @media (max-width: 1100px) {
+      body.desktop header { flex-wrap: wrap; row-gap: 6px; }
+      body.desktop header nav { order: 3; width: 100%; overflow-x: auto; }
+      body.desktop .tab { padding: 6px 12px; }
+    }
     .tab.active { opacity: 1; background: var(--btn); font-weight: 600; }
     .wallet {
       margin-left: auto;
@@ -736,6 +743,23 @@
     .mission.done { border: 2px solid #4cd964; }
     /* ---------- Rendimento ---------- */
     #page-rendimento { max-width: 760px; margin: 0 auto; }
+    /* Renascer (0.9.11) */
+    #page-renascer { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    #rebirth-body { display: flex; flex-direction: column; gap: 12px; }
+    .rebirth-intro { text-align: center; font-size: 13px; }
+    .rebirth-box { padding: 12px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+    .rebirth-box ul { margin: 0; padding-left: 20px; }
+    .rebirth-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+    .rebirth-progress { position: relative; height: 26px; border-radius: 13px; background: var(--btn); overflow: hidden; }
+    .rebirth-progress > div { height: 100%; width: 0; background: linear-gradient(90deg, #ff9f43, #f5c542); transition: width 0.3s; }
+    .rebirth-progress > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; }
+    .rebirth-btn { padding: 12px; font-size: 16px; }
+    .rebirth-debuff { padding: 8px 10px; border-radius: 8px; background: rgba(255, 60, 60, 0.15); color: #ff8080; }
+    .rebirth-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .rebirth-table th, .rebirth-table td { border-bottom: 1px solid var(--line); padding: 6px; text-align: left; }
+    .rebirth-table .rebirth-next { color: #4cd964; font-weight: 700; }
+    .rebirth-table tr.rebirth-active td { background: rgba(255, 60, 60, 0.15); font-weight: 700; }
+    .table-wrap { overflow-x: auto; }
     .income-note { font-size: 13px; text-align: center; }
     .income-tabs { display: flex; gap: 8px; justify-content: center; margin: 10px 0; }
     .income-tabs button.active { background: #e8b923; color: var(--bg); }
@@ -883,7 +907,7 @@
     /* Barra de abas fixa embaixo, estilo aplicativo */
     body.mobile nav {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
-      display: grid; grid-template-columns: repeat(6, 1fr); gap: 0;
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 0;
       padding: 4px 4px max(4px, env(safe-area-inset-bottom));
       background: var(--surface); border-top: 2px solid var(--card2);
     }
@@ -991,6 +1015,7 @@
       <button class="tab" data-tab="loja"><span class="tab-icon">🛒</span><span class="tab-label">Loja</span></button>
       <button class="tab" data-tab="roleta"><span class="tab-icon">🎡</span><span class="tab-label">Roleta</span><span class="tab-badge" id="wheel-badge"></span></button>
       <button class="tab" data-tab="rendimento"><span class="tab-icon">📈</span><span class="tab-label">Rendimento</span></button>
+      <button class="tab" data-tab="renascer"><span class="tab-icon">🌅</span><span class="tab-label">Renascer</span><span class="tab-badge" id="rebirth-badge"></span></button>
     </nav>
     <div class="wallet" title="Carteira">
       <span class="coin"></span>
@@ -1168,6 +1193,13 @@
       </div>
     </section>
 
+    <!-- Aba Renascer (0.9.11) -->
+    <section class="page" id="page-renascer">
+      <h2>Renascer</h2>
+      <div class="muted rebirth-intro">Alcance a meta de moedas para Renascer: a conta é resetada por completo e você ganha bônus permanentes.</div>
+      <div id="rebirth-body"></div>
+    </section>
+
     <section class="page" id="page-roleta">
       <h2>Roleta da Sorte</h2>
       <div class="muted">1 giro gratuito por dia (reseta à meia-noite). Giros extras: baú de ouro (BauTier03, 0,1% de chance), missão semanal SpeedRun de Mapa e a própria Roleta. 192 fatias com a mesma chance: 40% vazias.</div>
@@ -1219,7 +1251,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.10</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.11</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1335,7 +1367,7 @@
       </div>
       <div id="lab-evolution" hidden>
         <p>Escolha o herói <b>principal</b> e marque <b>10 heróis da mesma raridade</b>. Os 10 são destruídos e o principal sobe 1 raridade. Custa moedas, pela raridade atual do principal.</p>
-        <p class="muted">Mega, Super Mega, Místico e Super Místico não saem na Loja: só pela Evolução (o Super Mega também sai, com sorte, na Roleta).</p>
+        <p class="muted">Mega, Super Mega, Místico e Super Místico não saem na Loja: só pela Evolução (o Mega também sai, com sorte, na Roleta).</p>
         <div class="fusion-slot left">
           <h4>Herói principal · evolui</h4>
           <select id="evolution-main"></select>
@@ -1404,26 +1436,28 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.10"></script>
-  <script src="src/map.js?v=0.9.10"></script>
-  <script src="src/generator.js?v=0.9.10"></script>
-  <script src="src/heroes.js?v=0.9.10"></script>
-  <script src="src/wallet.js?v=0.9.10"></script>
-  <script src="src/house.js?v=0.9.10"></script>
-  <script src="src/shop.js?v=0.9.10"></script>
-  <script src="src/wheel.js?v=0.9.10"></script>
-  <script src="src/missions.js?v=0.9.10"></script>
-  <script src="src/ai.js?v=0.9.10"></script>
-  <script src="src/game.js?v=0.9.10"></script>
-  <script src="src/sprites.js?v=0.9.10"></script>
-  <script src="src/ability-icons.js?v=0.9.10"></script>
-  <script src="src/render.js?v=0.9.10"></script>
-  <script src="src/save.js?v=0.9.10"></script>
-  <script src="src/main.js?v=0.9.10"></script>
-  <script src="src/wheel-ui.js?v=0.9.10"></script>
-  <script src="src/house-ui.js?v=0.9.10"></script>
-  <script src="src/shop-ui.js?v=0.9.10"></script>
-  <script src="src/income-ui.js?v=0.9.10"></script>
-  <script src="src/info-ui.js?v=0.9.10"></script>
+  <script src="src/objects.js?v=0.9.11"></script>
+  <script src="src/map.js?v=0.9.11"></script>
+  <script src="src/generator.js?v=0.9.11"></script>
+  <script src="src/heroes.js?v=0.9.11"></script>
+  <script src="src/wallet.js?v=0.9.11"></script>
+  <script src="src/rebirth.js?v=0.9.11"></script>
+  <script src="src/house.js?v=0.9.11"></script>
+  <script src="src/shop.js?v=0.9.11"></script>
+  <script src="src/wheel.js?v=0.9.11"></script>
+  <script src="src/missions.js?v=0.9.11"></script>
+  <script src="src/ai.js?v=0.9.11"></script>
+  <script src="src/game.js?v=0.9.11"></script>
+  <script src="src/sprites.js?v=0.9.11"></script>
+  <script src="src/ability-icons.js?v=0.9.11"></script>
+  <script src="src/render.js?v=0.9.11"></script>
+  <script src="src/save.js?v=0.9.11"></script>
+  <script src="src/main.js?v=0.9.11"></script>
+  <script src="src/wheel-ui.js?v=0.9.11"></script>
+  <script src="src/house-ui.js?v=0.9.11"></script>
+  <script src="src/shop-ui.js?v=0.9.11"></script>
+  <script src="src/income-ui.js?v=0.9.11"></script>
+  <script src="src/info-ui.js?v=0.9.11"></script>
+  <script src="src/rebirth-ui.js?v=0.9.11"></script>
 </body>
 </html>
