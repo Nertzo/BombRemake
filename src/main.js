@@ -1021,6 +1021,9 @@ function sumGains(rights, left = null) {
   return total;
 }
 
+// Valor em moedas para os custos do Laboratório (0.9.9f).
+const fmtCost = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+
 function renderFusion() {
   if (!findOwnedHero(fusionLeftId)) fusionLeftId = null;
   fusionRightIds = fusionRightIds.filter((id) => id !== fusionLeftId && findOwnedHero(id));
@@ -1033,13 +1036,18 @@ function renderFusion() {
   pickBtn.textContent = rights.length ? `Escolher heróis (${rights.length} escolhido${rights.length > 1 ? 's' : ''})` : 'Escolher heróis';
   pickBtn.disabled = !left;
 
-  const ok = !!left && rights.length > 0 && rights.every((r) => game.canFuse(left, r));
+  const valid = !!left && rights.length > 0 && rights.every((r) => game.canFuse(left, r));
+  const cost = game.fusionCost(rights);
+  const enough = game.wallet.coins + 1e-9 >= cost;
+  const ok = valid && enough;
+  const costLine = valid
+    ? `<div class="${enough ? '' : 'error-text'}">Custo: <span class="coin"></span> <b>${fmtCost(cost)}</b>${enough ? '' : ` · faltam ${fmtCost(cost - game.wallet.coins)} moedas`}</div>` : '';
   let preview = '';
   if (fusionCandidates().length < 2) preview = '<span class="muted">Você precisa de pelo menos 2 heróis.</span>';
   else if (!left) preview = '<span class="muted">Escolha primeiro o herói da esquerda.</span>';
   if (left && isHeroAtStatLimit(left)) {
     preview = `<span class="error-text">${STAT_LIMIT_MESSAGE}</span> <span class="muted">(limite do ${left.rarity}: ${heroStatLimit(left).toLocaleString('pt-BR')})</span>`;
-  } else if (ok) {
+  } else if (valid) {
     const raw = sumGains(rights);
     const gains = sumGains(rights, left);
     const lines = FUSION_STATS.map((k) => {
@@ -1053,15 +1061,17 @@ function renderFusion() {
     const strong = rights.filter((r) => !FUSION_NO_CONFIRM_RARITIES.includes(r.rarity));
     preview = `<div>${lines.join(' · ')}</div>`
       + `<div class="muted">${rights.length === 1 ? `${rights[0].name} será destruído.` : `${rights.length} heróis serão destruídos.`}`
-      + `${strong.length ? ` Inclui ${strong.length} herói(s) Épico ou acima: pede confirmação.` : ''}</div>`;
+      + `${strong.length ? ` Inclui ${strong.length} herói(s) Épico ou acima: pede confirmação.` : ''}</div>`
+      + costLine;
   }
   setHTML('fusion-preview', preview);
   setHTML('fusion-result', lastFusionText);
   const btn = $('fusion-confirm');
   btn.disabled = !ok;
   btn.className = fusionConfirming && ok ? 'danger' : 'primary';
-  btn.textContent = fusionConfirming && ok ? 'Confirmar fusão'
-    : rights.length > 1 ? `Fundir ${rights.length} heróis` : 'Fundir';
+  const costTxt = valid ? ` · ${fmtCost(cost)} moedas` : '';
+  btn.textContent = fusionConfirming && ok ? `Confirmar fusão${costTxt}`
+    : (rights.length > 1 ? `Fundir ${rights.length} heróis` : 'Fundir') + costTxt;
 }
 
 $('open-lab').addEventListener('click', () => {
@@ -1083,6 +1093,8 @@ $('fusion-confirm').addEventListener('click', () => {
   const rights = fusionRights();
   if (!left || !rights.length || !rights.every((r) => game.canFuse(left, r))) return;
   if (isHeroAtStatLimit(left)) { showStatLimit(); return; }
+  const cost = game.fusionCost(rights);
+  if (game.wallet.coins + 1e-9 < cost) { showMessage('Moedas insuficientes', `Essa fusão custa ${fmtCost(cost)} moedas.`); return; }
   if (!fusionConfirming && fusionNeedsConfirm(rights)) {
     fusionConfirming = true; // primeiro clique: pede confirmação (algum Épico ou acima)
     renderFusion();
@@ -1097,7 +1109,8 @@ $('fusion-confirm').addEventListener('click', () => {
   // O Laboratório continua aberto para fundir de novo.
   const who = rights.length === 1 ? `${rights[0].name} (${rights[0].rarity}) foi fundido` : `${rights.length} heróis foram fundidos`;
   lastFusionText = `✔ ${who} em ${left.name}: `
-    + FUSION_STATS.map((k) => `${statIcon(k)}+${gained[k]}`).join(' · ');
+    + FUSION_STATS.map((k) => `${statIcon(k)}+${gained[k]}`).join(' · ')
+    + ` · <span class="coin"></span> -${fmtCost(cost)}`;
   renderFusion();
   renderPanels();
 });
@@ -1135,7 +1148,7 @@ function updatePickerCount() {
   const picked = [...pickerSelection].map(findOwnedHero).filter(Boolean);
   const g = sumGains(picked, findOwnedHero(fusionLeftId));
   $('fusion-picker-count').innerHTML = picked.length
-    ? `${picked.length} herói(s) marcado(s) · ${FUSION_STATS.map((k) => `${statIcon(k)}+${g[k]}`).join(' · ')}`
+    ? `${picked.length} herói(s) marcado(s) · ${FUSION_STATS.map((k) => `${statIcon(k)}+${g[k]}`).join(' · ')} · <span class="coin"></span> ${fmtCost(game.fusionCost(picked))}`
     : 'Nenhum herói marcado';
   document.querySelectorAll('#fusion-picker-list .depot-row').forEach((row) => {
     const on = pickerSelection.has(Number(row.dataset.id));
@@ -1154,6 +1167,7 @@ function renderPicker() {
     <label class="depot-row" data-id="${h.id}">
       <input type="checkbox" data-pick="${h.id}">
       ${heroInfoBlock(h)}
+      <span class="fusion-cost" title="Custo para fundir este herói"><span class="coin"></span> ${fmtCost(heroFusionCost(h))}</span>
     </label>`).join('');
   $('fusion-picker-list').innerHTML =
     (team.length ? `<div class="picker-group">Banco de Heróis (${team.length})</div>${rows(team)}` : '')
@@ -1257,6 +1271,8 @@ function updateEvolutionStatus() {
     row.querySelector('input').checked = on;
   });
   const ok = !!main && game.canEvolve(main, picked);
+  const evoCost = main ? EVOLUTION_COIN_COST[main.rarity] : 0;
+  const enough = game.wallet.coins + 1e-9 >= evoCost;
   let preview = '';
   if (main && nextRarity(main.rarity)) {
     const to = nextRarity(main.rarity);
@@ -1264,14 +1280,16 @@ function updateEvolutionStatus() {
     const range = (k) => `${def.stats[k][0]}–${def.stats[k][1]}`;
     preview = `<div><b>${main.rarity}</b> → <b style="color:${rarityColor(to)}">${to}</b> · limite de Status ${RARITY_STAT_LIMITS[main.rarity].toLocaleString('pt-BR')} → <b>${RARITY_STAT_LIMITS[to].toLocaleString('pt-BR')}</b></div>`
       + `<div>Base nova: ${statIcon('poder')}${range('poder')} · ${statIcon('velocidade')}${range('velocidade')} · ${statIcon('estamina')}${range('estamina')} (nunca diminui) · ${statIcon('bombas')}<b>${def.stats.bombas[0]}</b> · ${statIcon('distancia')}<b>${def.stats.distancia[0]}</b> · Habilidades <b>${def.abilityCount}</b></div>`
-      + `<div class="muted">Os bônus de Fusão e Upgrade continuam. ${n === EVOLUTION_COST ? `${EVOLUTION_COST} heróis ${main.rarity} serão destruídos.` : ''}</div>`;
+      + `<div class="muted">Os bônus de Fusão e Upgrade continuam. ${n === EVOLUTION_COST ? `${EVOLUTION_COST} heróis ${main.rarity} serão destruídos.` : ''}</div>`
+      + `<div class="${enough ? '' : 'error-text'}">Custo: <span class="coin"></span> <b>${fmtCost(evoCost)}</b>${enough ? '' : ` · faltam ${fmtCost(evoCost - game.wallet.coins)} moedas`}</div>`;
   }
   setHTML('evolution-preview', preview);
   setHTML('evolution-result', lastEvolutionText);
   const btn = $('evolution-confirm');
   btn.disabled = !ok;
   btn.className = evolutionConfirming && ok ? 'danger' : 'primary';
-  btn.textContent = evolutionConfirming && ok ? 'Confirmar evolução' : 'Evoluir';
+  const evoTxt = main && nextRarity(main.rarity) ? ` · ${fmtCost(evoCost)} moedas` : '';
+  btn.textContent = (evolutionConfirming && ok ? 'Confirmar evolução' : 'Evoluir') + evoTxt;
 }
 
 function renderEvolution() {
@@ -1281,7 +1299,7 @@ function renderEvolution() {
   const top = fusionCandidates().filter((h) => !nextRarity(h.rarity)).map((h) => h.id);
   fillHeroSelect('evolution-main', evolutionMainId, top);
   setHTML('evolution-main-info', main
-    ? fusionSlotInfo(main) + `<div class="muted">Evolui para <b>${nextRarity(main.rarity)}</b> gastando ${EVOLUTION_COST} heróis ${main.rarity}.</div>`
+    ? fusionSlotInfo(main) + `<div class="muted">Evolui para <b>${nextRarity(main.rarity)}</b> gastando ${EVOLUTION_COST} heróis ${main.rarity} e <span class="coin"></span> ${fmtCost(EVOLUTION_COIN_COST[main.rarity])}.</div>`
     : '<div class="muted">Escolha o herói que vai evoluir.</div>');
   const list = evolutionCandidates(main);
   const valid = new Set(list.map((h) => h.id));

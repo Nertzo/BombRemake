@@ -604,6 +604,7 @@
     .fusion-slot.left { border: 2px solid #4cd964; }
     .fusion-arrow { align-self: center; font-size: 24px; opacity: 0.7; }
     .fusion-preview { margin-top: 10px; font-size: 13px; }
+    .fusion-cost { margin-left: auto; white-space: nowrap; font-weight: 700; color: #f5c542; align-self: center; }
     .bonus { color: #4cd964; font-weight: 700; }
     .up-bonus { color: #5ecbff; font-weight: 700; }
     .hero-detail {
@@ -1082,7 +1083,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.9e</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.9f</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1197,7 +1198,7 @@
         <div class="fusion-result" id="fusion-result"></div>
       </div>
       <div id="lab-evolution" hidden>
-        <p>Escolha o herói <b>principal</b> e marque <b>25 heróis da mesma raridade</b>. Os 25 são destruídos e o principal sobe 1 raridade.</p>
+        <p>Escolha o herói <b>principal</b> e marque <b>10 heróis da mesma raridade</b>. Os 10 são destruídos e o principal sobe 1 raridade. Custa moedas, pela raridade atual do principal.</p>
         <p class="muted">Mega, Super Mega, Místico e Super Místico só são alcançados pela Evolução.</p>
         <div class="fusion-slot left">
           <h4>Herói principal · evolui</h4>
@@ -1207,7 +1208,7 @@
         <div class="evolution-head">
           <b id="evolution-count"></b>
           <span class="evolution-tools" id="evolution-tools">
-            <button class="secondary" id="evolution-auto">Marcar 25 mais fracos</button>
+            <button class="secondary" id="evolution-auto">Marcar 10 mais fracos</button>
             <button class="secondary" id="evolution-clear">Limpar</button>
           </span>
         </div>
@@ -1267,24 +1268,24 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.9e"></script>
-  <script src="src/map.js?v=0.9.9e"></script>
-  <script src="src/generator.js?v=0.9.9e"></script>
-  <script src="src/heroes.js?v=0.9.9e"></script>
-  <script src="src/wallet.js?v=0.9.9e"></script>
-  <script src="src/house.js?v=0.9.9e"></script>
-  <script src="src/shop.js?v=0.9.9e"></script>
-  <script src="src/wheel.js?v=0.9.9e"></script>
-  <script src="src/missions.js?v=0.9.9e"></script>
-  <script src="src/ai.js?v=0.9.9e"></script>
-  <script src="src/game.js?v=0.9.9e"></script>
-  <script src="src/sprites.js?v=0.9.9e"></script>
-  <script src="src/render.js?v=0.9.9e"></script>
-  <script src="src/save.js?v=0.9.9e"></script>
-  <script src="src/main.js?v=0.9.9e"></script>
-  <script src="src/wheel-ui.js?v=0.9.9e"></script>
-  <script src="src/house-ui.js?v=0.9.9e"></script>
-  <script src="src/shop-ui.js?v=0.9.9e"></script>
-  <script src="src/income-ui.js?v=0.9.9e"></script>
+  <script src="src/objects.js?v=0.9.9f"></script>
+  <script src="src/map.js?v=0.9.9f"></script>
+  <script src="src/generator.js?v=0.9.9f"></script>
+  <script src="src/heroes.js?v=0.9.9f"></script>
+  <script src="src/wallet.js?v=0.9.9f"></script>
+  <script src="src/house.js?v=0.9.9f"></script>
+  <script src="src/shop.js?v=0.9.9f"></script>
+  <script src="src/wheel.js?v=0.9.9f"></script>
+  <script src="src/missions.js?v=0.9.9f"></script>
+  <script src="src/ai.js?v=0.9.9f"></script>
+  <script src="src/game.js?v=0.9.9f"></script>
+  <script src="src/sprites.js?v=0.9.9f"></script>
+  <script src="src/render.js?v=0.9.9f"></script>
+  <script src="src/save.js?v=0.9.9f"></script>
+  <script src="src/main.js?v=0.9.9f"></script>
+  <script src="src/wheel-ui.js?v=0.9.9f"></script>
+  <script src="src/house-ui.js?v=0.9.9f"></script>
+  <script src="src/shop-ui.js?v=0.9.9f"></script>
+  <script src="src/income-ui.js?v=0.9.9f"></script>
 </body>
 </html>

@@ -59,7 +59,7 @@ function placeNote(place) {
 }
 
 // Evolução: heróis da mesma raridade gastos para subir 1 raridade.
-const EVOLUTION_COST = 25;
+const EVOLUTION_COST = 10; // 0.9.8: 25 heróis; 0.9.9f: 10
 // Quantidades do botão ao lado de "Melhorar" (0.9.9c). 'max' = o máximo que
 // o dinheiro (e os Perks) pagam, até o nível máximo (100).
 const UPGRADE_QUANTITIES = Object.freeze([1, 10, 50, 100, 1000, 'max']);
@@ -347,9 +347,15 @@ class Game {
 
   // Funde vários heróis da direita no da esquerda, um por um.
   // Retorna o total ganho, ou null se algum não puder ser fundido.
+  // 0.9.9f: custa a soma de heroFusionCost dos heróis da direita.
+  fusionCost(rights) {
+    return rights.reduce((sum, r) => sum + heroFusionCost(r), 0);
+  }
+
   fuseMany(left, rights) {
     if (!rights.length || new Set(rights).size !== rights.length) return null;
     if (!rights.every((r) => this.canFuse(left, r))) return null;
+    if (!this.wallet.spend(this.fusionCost(rights))) return null;
     const total = { poder: 0, velocidade: 0, estamina: 0 };
     for (const r of rights) {
       const gained = this.fuseHeroes(left, r);
@@ -368,6 +374,8 @@ class Game {
       // Estamina recebida: a Energia atual sobe junto com a Bateria.
       if (key === 'estamina') left.energy += gained[key] * ENERGY_PER_STAMINA;
     }
+    // O custo de quem foi fundido passa a fazer parte do custo do herói.
+    left.fusionCostExtra = (left.fusionCostExtra || 0) + heroFusionCost(right);
     this.removeOwnedHero(right);
     return gained;
   }
@@ -390,11 +398,13 @@ class Game {
     if (!main || !this.ownsHero(main)) return false;
     if (Rarity.indexOf(main.rarity) >= Rarity.length - 1) return false;
     if (sacrifices.length !== EVOLUTION_COST || new Set(sacrifices).size !== EVOLUTION_COST) return false;
+    if (this.wallet.coins + 1e-9 < EVOLUTION_COIN_COST[main.rarity]) return false;
     return sacrifices.every((h) => h !== main && this.ownsHero(h) && h.rarity === main.rarity);
   }
 
   evolveHero(main, sacrifices) {
     if (!this.canEvolve(main, sacrifices)) return null;
+    if (!this.wallet.spend(EVOLUTION_COIN_COST[main.rarity])) return null;
     for (const h of sacrifices) this.removeOwnedHero(h);
     const from = main.rarity;
     const to = Rarity[Rarity.indexOf(from) + 1];

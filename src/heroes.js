@@ -215,6 +215,26 @@ function heroStatLimit(hero) {
   return RARITY_STAT_LIMITS[hero.rarity] || Infinity;
 }
 
+// Custo em moedas para descartar um herói na Fusão (lado direito, 0.9.9f).
+const FUSION_COIN_COST = Object.freeze({
+  'Comum': 1, 'Raro': 3, 'Super Raro': 5, 'Épico': 10, 'Lendário': 15,
+  'Super Lendário': 20, 'Mega': 30, 'Super Mega': 50, 'Místico': 100, 'Super Místico': 150,
+});
+
+// Custo de fusão de um herói: o da raridade + o de todos que já foram
+// fundidos nele (acumulativo). Ex.: Comum que recebeu 3 Super Místicos custa
+// 1 + 3 × 150 = 451; Super Místico que recebeu 100 Comuns custa 150 + 100 = 250.
+function heroFusionCost(hero) {
+  return (FUSION_COIN_COST[hero.rarity] || 0) + (hero.fusionCostExtra || 0);
+}
+
+// Custo em moedas da Evolução, pela raridade ATUAL do herói principal (0.9.9f).
+// Super Místico é o topo e não evolui (o valor fica só de referência).
+const EVOLUTION_COIN_COST = Object.freeze({
+  'Comum': 50, 'Raro': 100, 'Super Raro': 250, 'Épico': 500, 'Lendário': 5000,
+  'Super Lendário': 50000, 'Mega': 100000, 'Super Mega': 250000, 'Místico': 500000, 'Super Místico': 1000000,
+});
+
 // Parte do atributo que conta para o limite de Status: base + fusão.
 // O bônus de upgrade (0.9.9d) fica fora e pode passar do limite.
 function heroCappedStat(hero, key) {
@@ -304,6 +324,9 @@ function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], l
     stats: s,
     fusionBonus: { ...emptyFusionBonus(), ...(fusionBonus || {}) },
     upgradeBonus: { ...emptyFusionBonus(), ...(upgradeBonus || {}) },
+    // Custo de fusão acumulado (0.9.9f): soma do custo de todos os heróis já
+    // fundidos neste. Fica junto do custo da raridade (heroFusionCost).
+    fusionCostExtra: 0,
     // Heróis antigos (de antes da 0.8.2v), de jaulas e de compras pendentes
     // recebem habilidades sorteadas até completar o número da raridade.
     abilities: new Set(fillAbilities(abilities, RARITY_DEFS[rarity].abilityCount)),
