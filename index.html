@@ -1413,6 +1413,56 @@
     }
     .rebirth-progress { box-shadow: 0 0 0 2px #1e0f08; background: #3a1f12 !important; }
     .rarity-pill { box-shadow: 0 0 0 2px rgba(0,0,0,0.35); }
+
+    /* ---------- Tela de escolha de modo (0.9.20e) ---------- */
+    .mode-screen {
+      position: fixed; inset: 0; z-index: 18; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      padding: 20px; overflow-y: auto;
+      background: repeating-conic-gradient(#6ab0ff 0 25%, #5aa0f2 0 50%) 0 0 / 48px 48px;
+    }
+    .mode-screen.open { display: flex; }
+    body.mode-open .dock { display: none; }
+    .mode-title { font-family: 'Press Start 2P', monospace; font-size: 30px; color: #ffcf4a; letter-spacing: 2px;
+      text-shadow: 3px 0 #4a2208, -3px 0 #4a2208, 0 3px #4a2208, 0 -3px #4a2208, 3px 3px #4a2208, -3px -3px #4a2208, 3px -3px #4a2208, -3px 3px #4a2208, 0 7px 0 #2a1004; }
+    .mode-sub { font-family: 'Tiny5', sans-serif; font-size: 18px; color: #fff; text-shadow: 2px 0 #0f2a55, -2px 0 #0f2a55, 0 2px #0f2a55, 0 -2px #0f2a55; margin-bottom: 8px; }
+    .mode-cards { display: flex; gap: 34px; flex-wrap: wrap; justify-content: center; }
+    .mode-card {
+      position: relative; width: 228px; padding: 0; border: none; border-radius: 0; cursor: pointer; background: #3a1f12;
+      display: flex; flex-direction: column;
+      box-shadow: 0 -4px 0 #2a140a, 0 4px 0 #2a140a, -4px 0 0 #2a140a, 4px 0 0 #2a140a, 0 12px 0 4px rgba(10,30,70,0.35);
+      transition: transform 0.12s;
+    }
+    .mode-card:hover { transform: translateY(-6px); }
+    .mode-card:active { transform: translateY(-2px); }
+    .mode-art { display: block; width: 228px; height: 266px; image-rendering: pixelated; }
+    .mode-name {
+      display: block; padding: 10px 6px; font-family: 'Tiny5', sans-serif; font-size: 18px; color: #fff; letter-spacing: 0.5px;
+      background: linear-gradient(#c8764a 0 50%, #b05e34 50% 100%); box-shadow: inset 0 3px 0 #e89a6a, inset 0 -3px 0 #84401e;
+      text-shadow: 2px 0 #4a2208, -2px 0 #4a2208, 0 2px #4a2208, 0 -2px #4a2208;
+    }
+    .mode-card.locked .mode-name { background: linear-gradient(#8a6a5a 0 50%, #6e5244 50% 100%); box-shadow: inset 0 3px 0 #a88a7a, inset 0 -3px 0 #4a3428; }
+    .mode-lock-text { position: absolute; left: 0; right: 0; top: 200px; text-align: center; font-family: 'Press Start 2P', monospace; font-size: 14px; color: #fff;
+      text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000; }
+    .mode-ribbon { position: absolute; top: 10px; right: -8px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: 9px; color: #fff;
+      background: #e83a3a; box-shadow: 0 -2px 0 #4a0a0a, 0 2px 0 #4a0a0a, -2px 0 0 #4a0a0a, 2px 0 0 #4a0a0a; text-shadow: 1px 1px 0 #4a0a0a; }
+    .mode-card.shake { animation: mode-shake 0.35s; }
+    @keyframes mode-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+    .mode-back {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; margin: 3px; border: none; border-radius: 0; cursor: pointer;
+      font-family: 'Tiny5', sans-serif; font-size: 13px; color: #fff; background: linear-gradient(#ffcf6a 0 50%, #ff9f1c 50% 100%);
+      text-shadow: 1px 0 #4a2208, -1px 0 #4a2208, 0 1px #4a2208, 0 -1px #4a2208;
+      box-shadow: 0 -3px 0 #4a2208, 0 3px 0 #4a2208, -3px 0 0 #4a2208, 3px 0 0 #4a2208, inset 0 3px 0 #ffe8ad, inset 0 -3px 0 #d8740a;
+    }
+    .mode-back-arrow { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 7px solid #fff; filter: drop-shadow(1px 1px 0 #4a2208); }
+    body.mobile .mode-title { font-size: 18px; }
+    body.mobile .mode-sub { font-size: 15px; }
+    body.mobile .mode-screen { justify-content: flex-start; padding-top: 30px; }
+    body.mobile .mode-cards { gap: 20px; flex-direction: column; align-items: center; }
+    body.mobile .mode-card { width: 300px; flex-direction: row; }
+    body.mobile .mode-art { width: 120px; height: 140px; }
+    body.mobile .mode-name { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 17px; }
+    body.mobile .mode-lock-text { top: auto; bottom: 12px; left: 0; right: auto; width: 120px; font-size: 10px; }
+    body.mobile .mode-back { font-size: 0; gap: 0; padding: 6px 8px; }
 </style>
   <script>
     // Aplica o tema salvo antes de desenhar a página (evita piscar).
@@ -1425,7 +1475,13 @@
   </script>
 </head>
 <body>
+  <div id="mode-screen" class="mode-screen">
+    <div class="mode-title">BOMBER IDLE</div>
+    <div class="mode-sub">Escolha o modo de jogo</div>
+    <div class="mode-cards" id="mode-cards"></div>
+  </div>
   <header>
+    <button class="mode-back" id="open-modes" title="Voltar para a escolha de modo"><span class="mode-back-arrow"></span>Modos</button>
     <h1>Bomber Idle</h1>
     <span class="admin-badge admin-only">ADMIN</span>
     <div class="wallet" title="Carteira">
@@ -1912,31 +1968,32 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.20d"></script>
-  <script src="src/map.js?v=0.9.20d"></script>
-  <script src="src/generator.js?v=0.9.20d"></script>
-  <script src="src/heroes.js?v=0.9.20d"></script>
-  <script src="src/wallet.js?v=0.9.20d"></script>
-  <script src="src/rebirth.js?v=0.9.20d"></script>
-  <script src="src/house.js?v=0.9.20d"></script>
-  <script src="src/shop.js?v=0.9.20d"></script>
-  <script src="src/wheel.js?v=0.9.20d"></script>
-  <script src="src/missions.js?v=0.9.20d"></script>
-  <script src="src/ai.js?v=0.9.20d"></script>
-  <script src="src/game.js?v=0.9.20d"></script>
-  <script src="src/sprites.js?v=0.9.20d"></script>
-  <script src="src/menu-icons.js?v=0.9.20d"></script>
-  <script src="src/ability-icons.js?v=0.9.20d"></script>
-  <script src="src/render.js?v=0.9.20d"></script>
-  <script src="src/save.js?v=0.9.20d"></script>
-  <script src="src/main.js?v=0.9.20d"></script>
-  <script src="src/wheel-ui.js?v=0.9.20d"></script>
-  <script src="src/house-ui.js?v=0.9.20d"></script>
-  <script src="src/shop-ui.js?v=0.9.20d"></script>
-  <script src="src/income-ui.js?v=0.9.20d"></script>
-  <script src="src/info-ui.js?v=0.9.20d"></script>
-  <script src="src/rebirth-ui.js?v=0.9.20d"></script>
-  <script src="src/lab-extra-ui.js?v=0.9.20d"></script>
-  <script src="src/card-picker.js?v=0.9.20d"></script>
+  <script src="src/objects.js?v=0.9.20e"></script>
+  <script src="src/map.js?v=0.9.20e"></script>
+  <script src="src/generator.js?v=0.9.20e"></script>
+  <script src="src/heroes.js?v=0.9.20e"></script>
+  <script src="src/wallet.js?v=0.9.20e"></script>
+  <script src="src/rebirth.js?v=0.9.20e"></script>
+  <script src="src/house.js?v=0.9.20e"></script>
+  <script src="src/shop.js?v=0.9.20e"></script>
+  <script src="src/wheel.js?v=0.9.20e"></script>
+  <script src="src/missions.js?v=0.9.20e"></script>
+  <script src="src/ai.js?v=0.9.20e"></script>
+  <script src="src/game.js?v=0.9.20e"></script>
+  <script src="src/sprites.js?v=0.9.20e"></script>
+  <script src="src/menu-icons.js?v=0.9.20e"></script>
+  <script src="src/ability-icons.js?v=0.9.20e"></script>
+  <script src="src/render.js?v=0.9.20e"></script>
+  <script src="src/save.js?v=0.9.20e"></script>
+  <script src="src/main.js?v=0.9.20e"></script>
+  <script src="src/mode-screen.js?v=0.9.20e"></script>
+  <script src="src/wheel-ui.js?v=0.9.20e"></script>
+  <script src="src/house-ui.js?v=0.9.20e"></script>
+  <script src="src/shop-ui.js?v=0.9.20e"></script>
+  <script src="src/income-ui.js?v=0.9.20e"></script>
+  <script src="src/info-ui.js?v=0.9.20e"></script>
+  <script src="src/rebirth-ui.js?v=0.9.20e"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.20e"></script>
+  <script src="src/card-picker.js?v=0.9.20e"></script>
 </body>
 </html>
