@@ -138,12 +138,7 @@ $('ascension-confirm').addEventListener('click', () => {
 // os heróis do Depósito).
 
 function trainerRules() {
-  return `
-    <ul>
-      <li><b>Vaga no mapa:</b> todo herói descansando (no Descanso ou na Casa) com a <b>Bateria 100%</b> vai trabalhar sozinho, até o mapa ter ${MAP_ACTIVE_LIMIT}.</li>
-      <li><b>Depósito → Banco:</b> quando o Depósito recebe heróis novos, o melhor herói do Depósito (Poder + Velocidade + Estamina) que passa nos filtros troca de lugar com o de piores status do Banco, se for mais forte.</li>
-      <li>Ele olha <b>só os status</b>: não troca um herói sem Energia por outro com Energia.</li>
-    </ul>`;
+  return `<p>O Treinador é a melhor forma de automatizar as trocas dos seus heróis cansados e escolher os melhores no Depósito para formar seu time no Banco de Heróis. Utilize filtros específicos para que, sempre que conseguir um herói com uma habilidade específica ou os atributos que você procura, ele seja atribuído automaticamente ao seu Banco de Heróis, trocando o piorzinho deles.</p>`;
 }
 
 function trainerLiveText() {
