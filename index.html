@@ -648,7 +648,8 @@
     .lab-options button.active { outline: 2px solid #e8b923; }
     .evolution-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; }
     .evolution-tools { display: flex; gap: 6px; }
-    .evolution-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+    .evolution-list { margin: 6px 0; }
+    .deck-summary { text-align: center; font-size: 13px; }
     .error-text { color: #ff6b6b; font-weight: bold; }
     .house-upgrade-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0 12px; }
     #house-upgrade .coin { vertical-align: middle; }
@@ -698,7 +699,52 @@
     }
     .fusion-slot h4 { margin: 0; font-size: 13px; }
     .fusion-slot select, .fusion-slot > button { width: 100%; padding: 6px; }
-    #fusion-picker-modal { z-index: 22; } /* por cima do Laboratório */
+    #card-picker-modal { z-index: 22; } /* por cima do Laboratório */
+    /* Seletor de heróis em cartas (0.9.15) */
+    .card-picker-modal { width: min(860px, 96vw); display: flex; flex-direction: column; max-height: 92vh; }
+    .card-picker-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-picker-head h3 { margin: 0; }
+    .card-sort { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+    .card-sort select { font-size: 13px; padding: 4px 6px; }
+    .card-grid {
+      flex: 1; min-height: 160px; overflow-y: auto; padding: 6px 2px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; justify-items: center;
+    }
+    .card-grid .empty, .card-more { grid-column: 1 / -1; }
+    .pick-card {
+      position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 4px; border-radius: 8px; cursor: pointer; border: 2px solid transparent;
+      transition: transform 0.12s, background 0.12s; -webkit-tap-highlight-color: transparent;
+    }
+    .pick-card:hover { transform: translateY(-2px); }
+    .pick-card.picked { border-color: var(--rc); background: color-mix(in srgb, var(--rc) 28%, transparent); box-shadow: 0 0 10px var(--rc); }
+    .pick-check {
+      display: none; position: absolute; top: -4px; right: -4px; z-index: 2; width: 24px; height: 24px; border-radius: 50%;
+      place-items: center; background: #2ecc71; color: #fff; font-weight: 900; border: 2px solid #fff; box-shadow: 0 1px 3px #000;
+    }
+    .pick-card.picked .pick-check { display: grid; }
+    .pick-stats { display: flex; flex-direction: column; align-items: center; font-size: 11px; line-height: 1.35; text-align: center; }
+    .pick-stats .stat-icon { width: 12px; height: 12px; }
+    .pick-where { font-size: 10px; padding: 0 5px; border-radius: 6px; background: #6b4ea8; color: #fff; }
+    .pick-where.bank { background: #2e7d4f; }
+    .pick-btn { margin-bottom: 6px; }
+    .picked-slot { display: flex; justify-content: center; margin: 4px 0; }
+    .picked-slot .pick-card, .hero-deck .pick-card { cursor: default; }
+    .picked-slot .pick-card:hover, .hero-deck .pick-card:hover { transform: none; }
+    /* Pilha (baralho) dos heróis da direita: o topo é o melhor. */
+    .hero-deck { position: relative; width: 120px; margin: 10px auto 4px; padding: 0 12px 0 0; }
+    .deck-layer {
+      position: absolute; top: calc(var(--i) * 4px); left: calc(var(--i) * 4px); width: 96px; height: 164px;
+      margin: 6px; border-radius: 6px; border: 3px solid #c9a27a; background: #e8d2b4; box-shadow: 0 0 0 2px #2a160a;
+    }
+    .deck-top { position: relative; }
+    .hero-deck .pick-stats { margin-top: 14px; }
+    .deck-count {
+      position: absolute; right: -6px; top: -6px; z-index: 3; padding: 2px 8px; border-radius: 10px;
+      background: #2a160a; color: #ffd86b; font-weight: 900; font-size: 13px; border: 2px solid #ffd86b;
+    }
+    body.mobile .card-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+    body.mobile .card-picker-modal { max-height: 94vh; }
     .picker-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
     .picker-tools button { padding: 4px 10px; font-size: 12px; }
     .picker-tools button.tier { border: 2px solid var(--tier, #888); }
@@ -1267,7 +1313,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.14</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.15</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1382,13 +1428,13 @@
         <div class="fusion">
           <div class="fusion-slot left">
             <h4>Esquerda · recebe</h4>
-            <select id="fusion-left"></select>
+            <button class="secondary pick-btn" id="fusion-left-pick">🃏 Escolher um Herói</button>
             <div id="fusion-left-info"></div>
           </div>
           <div class="fusion-arrow">⟵</div>
           <div class="fusion-slot right">
             <h4>Direita · será(ão) destruído(s)</h4>
-            <button class="secondary" id="fusion-right-pick">Escolher heróis</button>
+            <button class="secondary pick-btn" id="fusion-right-pick">🃏 Escolher heróis</button>
             <div id="fusion-right-info"></div>
           </div>
         </div>
@@ -1400,12 +1446,13 @@
         <p class="muted">Mega, Super Mega, Místico e Super Místico não saem na Loja: só pela Evolução (o Mega também sai, com sorte, na Roleta).</p>
         <div class="fusion-slot left">
           <h4>Herói principal · evolui</h4>
-          <select id="evolution-main"></select>
+          <button class="secondary pick-btn" id="evolution-main-pick">🃏 Escolher um Herói</button>
           <div id="evolution-main-info"></div>
         </div>
         <div class="evolution-head">
           <b id="evolution-count"></b>
           <span class="evolution-tools" id="evolution-tools">
+            <button class="secondary pick-btn" id="evolution-pick">🃏 Escolher heróis</button>
             <button class="secondary" id="evolution-auto">Marcar 10 mais fracos</button>
             <button class="secondary" id="evolution-clear">Limpar</button>
           </span>
@@ -1420,7 +1467,7 @@
         <p class="muted">O 1º Re-Roll custa 15 moedas e o custo dobra a cada Re-Roll do mesmo herói (15, 30, 60, 120...).</p>
         <div class="fusion-slot left">
           <h4>Herói</h4>
-          <select id="reroll-hero"></select>
+          <button class="secondary pick-btn" id="reroll-pick">🃏 Escolher um Herói</button>
           <div id="reroll-info"></div>
         </div>
         <div class="fusion-preview" id="reroll-preview"></div>
@@ -1431,7 +1478,7 @@
         <p class="muted">Custo: 50 Essências da 1ª à 9ª Ascensão, 500 da 10ª à 19ª e 5.000 da 20ª em diante. Limite por raridade: Comum 1 · Raro 3 · Super Raro 5 · Épico 7 · Lendário 10 · Super Lendário 13 · Mega 17 · Super Mega 20 · Místico 25 · Super Místico 30.</p>
         <div class="fusion-slot left">
           <h4>Herói</h4>
-          <select id="ascension-hero"></select>
+          <button class="secondary pick-btn" id="ascension-pick">🃏 Escolher um Herói</button>
           <div id="ascension-info"></div>
         </div>
         <div class="fusion-preview" id="ascension-preview"></div>
@@ -1447,17 +1494,20 @@
     </div>
   </div>
 
-  <!-- Fusão: escolha dos heróis da direita (vários de uma vez) -->
-  <div class="modal-backdrop" id="fusion-picker-modal">
-    <div class="modal depot-modal">
-      <h3>Escolher heróis para fundir</h3>
-      <p id="fusion-picker-note"></p>
-      <div class="overflow-status ok" id="fusion-picker-count"></div>
-      <div class="picker-tools" id="fusion-picker-tools"></div>
-      <div class="depot-list" id="fusion-picker-list"></div>
+  <!-- Laboratório: escolha de heróis em cartas (0.9.15) -->
+  <div class="modal-backdrop" id="card-picker-modal">
+    <div class="modal card-picker-modal">
+      <div class="card-picker-head">
+        <h3 id="card-picker-title">Escolher um Herói</h3>
+        <label class="card-sort">🔽 Filtro <select id="card-picker-sort"></select></label>
+      </div>
+      <p class="muted" id="card-picker-note"></p>
+      <div class="overflow-status ok" id="card-picker-summary" hidden></div>
+      <div class="picker-tools" id="card-picker-tools" hidden></div>
+      <div class="card-grid" id="card-picker-grid"></div>
       <div class="modal-actions">
-        <button class="secondary" id="fusion-picker-cancel">Cancelar</button>
-        <button class="primary" id="fusion-picker-ok">OK</button>
+        <button class="secondary" id="card-picker-cancel">Cancelar</button>
+        <button class="primary" id="card-picker-ok">OK</button>
       </div>
     </div>
   </div>
@@ -1490,29 +1540,30 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.14"></script>
-  <script src="src/map.js?v=0.9.14"></script>
-  <script src="src/generator.js?v=0.9.14"></script>
-  <script src="src/heroes.js?v=0.9.14"></script>
-  <script src="src/wallet.js?v=0.9.14"></script>
-  <script src="src/rebirth.js?v=0.9.14"></script>
-  <script src="src/house.js?v=0.9.14"></script>
-  <script src="src/shop.js?v=0.9.14"></script>
-  <script src="src/wheel.js?v=0.9.14"></script>
-  <script src="src/missions.js?v=0.9.14"></script>
-  <script src="src/ai.js?v=0.9.14"></script>
-  <script src="src/game.js?v=0.9.14"></script>
-  <script src="src/sprites.js?v=0.9.14"></script>
-  <script src="src/ability-icons.js?v=0.9.14"></script>
-  <script src="src/render.js?v=0.9.14"></script>
-  <script src="src/save.js?v=0.9.14"></script>
-  <script src="src/main.js?v=0.9.14"></script>
-  <script src="src/wheel-ui.js?v=0.9.14"></script>
-  <script src="src/house-ui.js?v=0.9.14"></script>
-  <script src="src/shop-ui.js?v=0.9.14"></script>
-  <script src="src/income-ui.js?v=0.9.14"></script>
-  <script src="src/info-ui.js?v=0.9.14"></script>
-  <script src="src/rebirth-ui.js?v=0.9.14"></script>
-  <script src="src/lab-extra-ui.js?v=0.9.14"></script>
+  <script src="src/objects.js?v=0.9.15"></script>
+  <script src="src/map.js?v=0.9.15"></script>
+  <script src="src/generator.js?v=0.9.15"></script>
+  <script src="src/heroes.js?v=0.9.15"></script>
+  <script src="src/wallet.js?v=0.9.15"></script>
+  <script src="src/rebirth.js?v=0.9.15"></script>
+  <script src="src/house.js?v=0.9.15"></script>
+  <script src="src/shop.js?v=0.9.15"></script>
+  <script src="src/wheel.js?v=0.9.15"></script>
+  <script src="src/missions.js?v=0.9.15"></script>
+  <script src="src/ai.js?v=0.9.15"></script>
+  <script src="src/game.js?v=0.9.15"></script>
+  <script src="src/sprites.js?v=0.9.15"></script>
+  <script src="src/ability-icons.js?v=0.9.15"></script>
+  <script src="src/render.js?v=0.9.15"></script>
+  <script src="src/save.js?v=0.9.15"></script>
+  <script src="src/main.js?v=0.9.15"></script>
+  <script src="src/wheel-ui.js?v=0.9.15"></script>
+  <script src="src/house-ui.js?v=0.9.15"></script>
+  <script src="src/shop-ui.js?v=0.9.15"></script>
+  <script src="src/income-ui.js?v=0.9.15"></script>
+  <script src="src/info-ui.js?v=0.9.15"></script>
+  <script src="src/rebirth-ui.js?v=0.9.15"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.15"></script>
+  <script src="src/card-picker.js?v=0.9.15"></script>
 </body>
 </html>

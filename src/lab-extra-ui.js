@@ -1,5 +1,5 @@
 // Laboratório (0.9.12): abas Re-Roll de Habilidade e Ascensão.
-// Usa `game`, `$`, `setHTML`, `fillHeroSelect`, `fusionSlotInfo`,
+// Usa `game`, `$`, `setHTML`, `fusionSlotInfo`,
 // `findOwnedHero`, `abilityIcons`, `essenceIcon`, `fmtEssence`, `fmtCost`,
 // `showToast`, `showMessage`, `saveGame` e `renderPanels` do main.js.
 
@@ -13,9 +13,9 @@ let lastAscensionText = '';
 function renderReroll() {
   if (!findOwnedHero(rerollHeroId)) rerollHeroId = null;
   const h = findOwnedHero(rerollHeroId);
-  fillHeroSelect('reroll-hero', rerollHeroId, []);
+  $('reroll-pick').textContent = h ? '🃏 Trocar herói' : '🃏 Escolher um Herói';
   setHTML('reroll-info', h
-    ? `${fusionSlotInfo(h)}
+    ? `${selectedHeroSlot(h)}
        <div class="lab-abilities"><b>Habilidades atuais (${h.abilities.size}):</b> ${abilityIcons(h) || '<span class="muted">nenhuma</span>'}</div>`
     : '<div class="muted">Escolha o herói que vai trocar as habilidades.</div>');
   const btn = $('reroll-confirm');
@@ -37,10 +37,13 @@ function renderReroll() {
   setHTML('reroll-result', lastRerollText);
 }
 
-$('reroll-hero').addEventListener('change', (e) => {
-  rerollHeroId = e.target.value ? Number(e.target.value) : null;
-  lastRerollText = '';
-  renderReroll();
+$('reroll-pick').addEventListener('click', () => {
+  openCardPicker({
+    title: 'Escolher herói para o Re-Roll',
+    candidates: fusionCandidates,
+    selected: rerollHeroId ? [rerollHeroId] : [],
+    onOk: ([id]) => { rerollHeroId = id; lastRerollText = ''; renderReroll(); },
+  });
 });
 
 $('reroll-confirm').addEventListener('click', () => {
@@ -75,9 +78,9 @@ function ascensionCostText(h) {
 function renderAscension() {
   if (!findOwnedHero(ascensionHeroId)) ascensionHeroId = null;
   const h = findOwnedHero(ascensionHeroId);
-  fillHeroSelect('ascension-hero', ascensionHeroId, []);
+  $('ascension-pick').textContent = h ? '🃏 Trocar herói' : '🃏 Escolher um Herói';
   setHTML('ascension-info', h
-    ? `${fusionSlotInfo(h)}
+    ? `${selectedHeroSlot(h)}
        <div>Ascensões: <b>${h.ascensions || 0}/${heroAscensionLimit(h)}</b> (limite da raridade ${h.rarity})</div>
        <div class="muted">Custo por Ascensão: ${ascensionCostText(h)} Essências.</div>`
     : '<div class="muted">Escolha o herói que vai ascender.</div>');
@@ -108,10 +111,13 @@ function renderAscension() {
   setHTML('ascension-result', lastAscensionText);
 }
 
-$('ascension-hero').addEventListener('change', (e) => {
-  ascensionHeroId = e.target.value ? Number(e.target.value) : null;
-  lastAscensionText = '';
-  renderAscension();
+$('ascension-pick').addEventListener('click', () => {
+  openCardPicker({
+    title: 'Escolher herói para ascender',
+    candidates: fusionCandidates,
+    selected: ascensionHeroId ? [ascensionHeroId] : [],
+    onOk: ([id]) => { ascensionHeroId = id; lastAscensionText = ''; renderAscension(); },
+  });
 });
 
 $('ascension-confirm').addEventListener('click', () => {
