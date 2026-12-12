@@ -49,9 +49,9 @@ function incomeKey(heroes) {
 function workFraction(h, bombsPerMinute) {
   const mult = heroRegenMultiplier(h);
   const back = h.abilities.has(Ability.REGEN_EXPLOSIVA) ? ABILITY_VALUES.regenExplosivaPorBomba * mult : 0;
-  const workRegen = game.energyPerMinute({ location: HeroLocation.MAPA, abilities: h.abilities });
+  const workRegen = game.energyPerMinute(h, HeroLocation.MAPA);
   const restWhere = game.house.owned ? HeroLocation.CASA : HeroLocation.RESERVA;
-  const restRegen = game.energyPerMinute({ location: restWhere, abilities: h.abilities });
+  const restRegen = game.energyPerMinute(h, restWhere);
   const drain = bombsPerMinute * Math.max(0, heroBombCost(h) - back) - workRegen;
   if (drain <= 0) return 1;
   return restRegen / (drain + restRegen);

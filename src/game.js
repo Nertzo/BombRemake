@@ -149,7 +149,6 @@ class Game {
       raridadeBau: count(Ability.RARIDADE_BAU) * ABILITY_VALUES.raridadeBauBonus,
       chanceBau: count(Ability.CHANCE_BAU) * ABILITY_VALUES.chanceBauBonus,
       chanceJaula: count(Ability.CHANCE_JAULA) * ABILITY_VALUES.chanceJaulaBonus,
-      renascerBau: this.rebirthBonus.rareChest,
     };
   }
 

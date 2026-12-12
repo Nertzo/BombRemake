@@ -175,3 +175,8 @@ const emptyBox = (text) => `<div class="empty">${text}</div>`;
 // ordem (raridade, depois ordem de chegada), trabalhando ou descansando.
 // Carta à esquerda; à direita nome, atributos, habilidades, botões e, por
 // último, a barra de energia.
+
+// Recarga de uma casa em % da Bateria por minuto (ex.: "8%").
+function fmtHousePct(def) {
+  return `${(def.rechargePct * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+}

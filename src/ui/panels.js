@@ -98,7 +98,7 @@ function renderPanels() {
 
     const owned = house.current;
     $('house-shop-note').textContent = owned
-      ? `Sua casa: ${owned.name} · ${owned.capacity} heróis · recarrega ${owned.energyPerMinute} de Energia por minuto`
+      ? `Sua casa: ${owned.name} · ${owned.capacity} heróis · recarrega ${fmtHousePct(owned)} da Bateria por minuto`
       : 'Na casa, os heróis alocados descansam e recarregam a Bateria.';
     if (selectedHouseTier <= house.tier) selectedHouseTier = Math.min(HOUSE_TIERS.length, house.tier + 1);
     const tierSelect = $('house-tier-select');
@@ -116,7 +116,7 @@ function renderPanels() {
       houseBtn.textContent = `${def.price.toLocaleString('pt-BR')} Compra`;
       houseBtn.disabled = !house.canBuy(selectedHouseTier, wallet);
     }
-    setHTML('house-tier-list', HOUSE_TIERS.map((t) => `<span>${house.tier === t.tier ? '✔ ' : ''}<b>Tier ${t.tier} · ${t.name}</b> · ${t.capacity} heróis · ${t.energyPerMinute} energia/min · ${t.price.toLocaleString('pt-BR')}</span>`).join(''));
+    setHTML('house-tier-list', HOUSE_TIERS.map((t) => `<span>${house.tier === t.tier ? '✔ ' : ''}<b>Tier ${t.tier} · ${t.name}</b> · ${t.capacity} heróis · ${fmtHousePct(t)} da Bateria/min · ${t.price.toLocaleString('pt-BR')}</span>`).join(''));
   }
 
   if (activeTab === 'casa') {
@@ -127,7 +127,7 @@ function renderPanels() {
     if (house.owned) {
       const c = house.current;
       const cut = Math.round(house.upgradeLevel * HOUSE_UPGRADE_TIME_CUT * 100);
-      setHTML('house-info', `<b>${c.name}</b> · Tier ${c.tier} · Heróis <b>${game.houseHeroes.length}/${c.capacity}</b> · recarrega <b>${c.energyPerMinute}</b> de Energia por minuto`
+      setHTML('house-info', `<b>${c.name}</b> · Tier ${c.tier} · Heróis <b>${game.houseHeroes.length}/${c.capacity}</b> · recarrega <b>${fmtHousePct(c)}</b> da Bateria por minuto`
         + (cut ? ` · Upgrade: <b>-${cut}%</b> no tempo de recarga` : ''));
       const cost = house.nextUpgradeCost;
       const up = $('house-upgrade');

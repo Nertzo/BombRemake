@@ -58,17 +58,19 @@ class GameHousePart {
   // a taxa do tier na Casa, 0 trabalhando no mapa. As habilidades de recarga
   // (Restauração, Regeneração Aprimorada/Master) valem em qualquer lugar, e a
   // Regeneração Acelerada multiplica o total.
-  energyPerMinute(hero) {
+  // location: onde calcular (padrão: onde o herói está). Na Casa (0.9.32) a
+  // recarga é uma % da Bateria máxima do herói por minuto.
+  energyPerMinute(hero, location = hero.location) {
     let base = 0;
-    if (hero.location === HeroLocation.CASA) base = this.house.energyPerMinute;
-    else if (hero.location === HeroLocation.RESERVA) base = REST_ENERGY_PER_MINUTE;
+    if (location === HeroLocation.CASA) base = this.house.rechargePct * heroMaxEnergy(hero);
+    else if (location === HeroLocation.RESERVA) base = REST_ENERGY_PER_MINUTE;
     const a = hero.abilities;
     const extra = (a.has(Ability.RESTAURACAO) ? ABILITY_VALUES.restauracaoPorMinuto : 0)
       + (a.has(Ability.REGEN_APRIMORADA) ? ABILITY_VALUES.regenAprimoradaPorMinuto : 0)
       + (a.has(Ability.REGEN_MASTER) ? ABILITY_VALUES.regenMasterPorMinuto : 0);
     // Regeneração Acelerada: +50% sobre tudo (mapa/Descanso/Casa + habilidades).
     // Upgrade da casa: na casa, o tempo de recarga cai 1% por nível.
-    const houseSpeed = hero.location === HeroLocation.CASA ? this.house.speedMultiplier : 1;
+    const houseSpeed = location === HeroLocation.CASA ? this.house.speedMultiplier : 1;
     return (base + extra) * heroRegenMultiplier(hero) * houseSpeed;
   }
 

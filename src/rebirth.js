@@ -16,13 +16,11 @@ const REBIRTH_GOAL_GROWTH = 1.25;
 const REBIRTH_BONUS = Object.freeze({
   coins: 0.01,        // +1% de ganho de moedas
   essence: 0.01,      // +1% de ganho de Essência
-  rareChest: 0.02,    // +2 pontos percentuais em cada baú Tier 3, 4 e 5 (sai do Tier 1)
   rareHero: 2,        // +2 pontos percentuais em Super Raro, Épico, Lendário e Super Lendário (sai do Comum)
   spinTicket: 0.005,  // +0,5 ponto percentual de giro da Roleta no baú de ouro
   coupon: 0.005,      // +0,5 ponto percentual de cupom nos blocos
 });
 const REBIRTH_RARE_HERO_RARITIES = Object.freeze(['Super Raro', 'Épico', 'Lendário', 'Super Lendário']);
-const REBIRTH_RARE_CHEST_TYPES = Object.freeze([ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05]);
 
 // Debuff pelo saldo de moedas em relação à meta (do maior para o menor).
 const REBIRTH_DEBUFFS = Object.freeze([

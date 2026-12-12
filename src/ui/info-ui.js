@@ -86,7 +86,7 @@ function buildGlossary() {
       <li>Cada bomba colocada gasta <b>1 de Energia</b> da Bateria (Bateria: 50 de Energia por ponto de Estamina até 30, 5 por ponto de 31 a 50 e 2 por ponto acima de 50, contando base, Fusão, Upgrade e Ascensão).</li>
       <li><b>Trabalhando no mapa</b> o herói não recarrega sozinho; só as habilidades de recarga funcionam.</li>
       <li><b>Descanso:</b> recarrega ${fmtN(REST_ENERGY_PER_MINUTE)} de Energia por minuto (+ habilidades).</li>
-      <li><b>Casa:</b> recarrega mais rápido, conforme o tier (veja "Casas").</li>
+      <li><b>Casa:</b> recarrega uma porcentagem da Bateria máxima do herói por minuto, conforme o tier (veja "Casas"), + habilidades. Assim, heróis com Bateria grande não demoram mais para encher.</li>
       <li>Quando a Energia acaba, o herói vai descansar sozinho (na Casa, se você tiver e houver vaga). Ele volta sozinho ao mapa com a Bateria 100% cheia.</li>
       <li>O botão <b>Trabalho</b> manda o herói de volta antes disso, desde que tenha Energia para 1 bomba e haja vaga no mapa. A barra fica vermelha abaixo de 20%.</li>
     </ul>`));
@@ -172,7 +172,7 @@ function buildGlossary() {
 
   sections.push(infoSection('🏠 Casas', infoTable(
     ['Casa', 'Heróis', 'Recarga', 'Preço'],
-    HOUSE_TIERS.map((d) => [`Tier ${d.tier} · ${d.name}`, d.capacity, `${fmtN(d.energyPerMinute)} energia/min`, `${fmtN(d.price)} moedas`]),
+    HOUSE_TIERS.map((d) => [`Tier ${d.tier} · ${d.name}`, d.capacity, `${fmtHousePct(d)} da Bateria/min`, `${fmtN(d.price)} moedas`]),
   ) + `<p><b>Upgrade da Casa:</b> cada nível corta ${fmtN(HOUSE_UPGRADE_TIME_CUT * 100)}% do tempo de recarga na casa, até ${HOUSE_UPGRADE_MAX} níveis. Custa ${fmtN(houseUpgradeCost(0))} moedas no primeiro nível e depois 1.000, 2.000, 3.000…</p>`));
 
   sections.push(infoSection('🛒 Loja', `
@@ -188,7 +188,6 @@ function buildGlossary() {
     <p><b>Bônus de cada Renascer</b> (somam a cada vez e nunca são apagados):</p>
     <ul>
       <li>+${pctN(rb.coins, 2)} de ganho de moedas e +${pctN(rb.essence, 2)} de ganho de Essência.</li>
-      <li>+${fmtN(rb.rareChest * 100)} ponto percentual de chance em cada baú Tier 3, 4 e 5 (sai do Tier 1).</li>
       <li>+${fmtN(rb.rareHero)} pontos percentuais em Super Raro, Épico, Lendário e Super Lendário (sai do Comum).</li>
       <li>+${fmtN(rb.spinTicket * 100)} ponto percentual de giro da Roleta no baú de ouro e +${fmtN(rb.coupon * 100)} de cupom nos blocos.</li>
     </ul>
