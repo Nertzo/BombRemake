@@ -181,13 +181,9 @@ function fmtHousePct(def) {
   return `${(def.rechargePct * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
 }
 
-// Ícone de raridade (0.9.35): sigla desenhada pelo jogador (C, R, SR, E, L,
-// SL, M, SM, M, SM), para a raridade não depender só da cor.
-const RARITY_ICON_FILES = {
-  'Comum': 'comum', 'Raro': 'raro', 'Super Raro': 'super-raro', 'Épico': 'epico', 'Lendário': 'lendario',
-  'Super Lendário': 'super-lendario', 'Mega': 'mega', 'Super Mega': 'super-mega', 'Místico': 'mistico', 'Super Místico': 'super-mistico',
-};
+// Ícone de raridade (0.9.36): gema em pixel art (src/sprites/rarity.js). A forma
+// mostra a família e o contorno dourado mostra que é "Super".
 function rarityIcon(rarity, cls = 'rarity-icon') {
-  const file = RARITY_ICON_FILES[rarity];
-  return file ? `<img class="${cls}" src="assets/rarity/${file}.png" alt="" title="${rarity}">` : '';
+  const src = RARITY_ICONS[rarity];
+  return src ? `<img class="${cls}" src="${src}" alt="" title="${rarity}">` : '';
 }

@@ -13,7 +13,7 @@ pasta como está.
 | `src/` (gráficos) | `sprites.js` (mapa, baús, ícones), `src/sprites/` (heróis e moedas), `menu-icons.js`, `ability-icons.js`, `render.js`: pixel art gerada por código e desenho do mapa no canvas. | Só o canvas. |
 | `src/ui/` | **Interface**: telas, botões, pop-ups, avisos, configurações. | Sim. |
 | `tools/` | Verificação, teste no navegador e troca de versão. | — |
-| `assets/` | Fontes (com as licenças) e `rarity/` (ícones de raridade desenhados pelo jogador). | — |
+| `assets/` | Fontes (com as licenças). | — |
 
 Separar regra de interface permite simular o jogo sem navegador (as
 simulações de economia carregam só os arquivos de `src/`) e evita que uma
@@ -49,6 +49,7 @@ em `src/game/` e adicione no `index.html` logo depois das outras).
 | `sprites/hero-side-back.js` | Desenho de lado e de costas |
 | `sprites/heroes.js` | Quadros de caminhada, refinamento, `heroSprite()`, retratos |
 | `sprites/coins.js` | Moeda, moeda voando e Essência |
+| `sprites/rarity.js` | Gemas de raridade (carregado depois de `render.js`, que tem as cores) |
 
 ## Interface (`src/ui/`)
 
