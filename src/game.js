@@ -61,7 +61,7 @@ function placeNote(place) {
 // Evolução: heróis da mesma raridade gastos para subir 1 raridade.
 const EVOLUTION_COST = 25;
 // Quantidades do botão ao lado de "Melhorar" (0.9.9c). 'max' = o máximo que
-// o dinheiro (e os Perks) pagam, até o limite de Status do herói.
+// o dinheiro (e os Perks) pagam, até o nível máximo (100).
 const UPGRADE_QUANTITIES = Object.freeze([1, 10, 50, 100, 1000, 'max']);
 // Chance de ganhar 1 giro extra da Roleta ao destruir um baú. Desde a
 // 0.9.9a só o baú de ouro (BauTier03) pode dar giros.
@@ -434,21 +434,38 @@ class Game {
   }
 
   canUpgradeHero(hero) {
-    return this.upgradePerks > 0 || this.wallet.coins >= HERO_UPGRADE_COST;
+    if (heroLevelRoom(hero) <= 0) return false;
+    return this.upgradePerks > 0 || this.wallet.coins + 1e-9 >= heroUpgradeCost(hero.level);
   }
 
-  // Quantos upgrades ainda cabem no herói até o limite de Status da raridade.
+  // Quantos upgrades ainda cabem no herói até o nível máximo (100).
   upgradeRoom(hero) {
-    return HERO_UPGRADE_STATS.reduce((sum, k) => sum + heroStatRoom(hero, k), 0);
+    return heroLevelRoom(hero);
   }
 
-  // Quantos upgrades dá para fazer agora: Perks grátis + moedas, até o limite.
+  // Custo em moedas de `count` upgrades: os Perks cobrem os primeiros níveis.
+  upgradeCoins(hero, count) {
+    const free = Math.min(count, this.upgradePerks);
+    return heroUpgradeCostMany(hero.level + free, count - free);
+  }
+
+  // Quantos upgrades dá para fazer agora: Perks grátis + moedas, até o Nv. 100.
   maxUpgrades(hero) {
-    return Math.min(this.upgradeRoom(hero), this.upgradePerks + Math.floor(this.wallet.coins / HERO_UPGRADE_COST + 1e-9));
+    const room = heroLevelRoom(hero);
+    const free = Math.min(room, this.upgradePerks);
+    let n = free;
+    let coins = this.wallet.coins + 1e-9;
+    while (n < room) {
+      const cost = heroUpgradeCost(hero.level + n);
+      if (coins < cost) break;
+      coins -= cost;
+      n++;
+    }
+    return n;
   }
 
   // Vários upgrades de uma vez (0.9.9c). Usa primeiro os Perks grátis e
-  // depois as moedas; para no limite de Status (o que não foi feito não é
+  // depois as moedas; para no nível máximo (o que não foi feito não é
   // cobrado). Retorna { done, gains, perksUsed, coinsSpent }.
   upgradeHeroMany(hero, count) {
     const out = { done: 0, gains: { poder: 0, velocidade: 0, estamina: 0 }, perksUsed: 0, coinsSpent: 0 };
@@ -459,26 +476,25 @@ class Game {
       out.done++;
       out.gains[key]++;
       if (usePerk) out.perksUsed++;
-      else out.coinsSpent += HERO_UPGRADE_COST;
+      else out.coinsSpent += heroUpgradeCost(hero.level - 1);
     }
     return out;
   }
 
-  // Upgrade (sem nível máximo): gasta 3 moedas, sobe 1 nível e dá +1 num
-  // atributo sorteado (Poder, Velocidade ou Estamina), guardado em
-  // upgradeBonus. Retorna o atributo que subiu, ou null.
+  // Upgrade (0.9.9d): até o nível 100. Custa 3 moedas no Nv. 1 e +1 por
+  // nível; sobe 1 nível e dá +1 num atributo sorteado (Poder, Velocidade ou
+  // Estamina), guardado em upgradeBonus, que pode passar do limite de Status.
+  // Retorna o atributo que subiu, ou null.
   // Bombas já colocadas mantêm o poder antigo; as próximas usam o novo.
   // usePerk: gasta 1 Perk de Upgrade grátis no lugar das moedas.
   upgradeHero(hero, usePerk = false) {
     if (!this.heroes.includes(hero)) return null;
-    // Sorteia entre os atributos que ainda não chegaram ao limite da raridade.
-    const open = HERO_UPGRADE_STATS.filter((k) => heroStatRoom(hero, k) > 0);
-    if (!open.length) return null; // no limite: nada é cobrado (nem o Perk)
+    if (heroLevelRoom(hero) <= 0) return null; // nível máximo: nada é cobrado
     if (usePerk) {
       if (this.upgradePerks <= 0) return null;
       this.upgradePerks--;
-    } else if (!this.wallet.spend(HERO_UPGRADE_COST)) return null;
-    const key = open[Math.floor(this.rng() * open.length)];
+    } else if (!this.wallet.spend(heroUpgradeCost(hero.level))) return null;
+    const key = HERO_UPGRADE_STATS[Math.floor(this.rng() * HERO_UPGRADE_STATS.length)];
     hero.level++;
     hero.upgradeBonus[key] += 1;
     // Estamina a mais: a Bateria cresce e a Energia atual sobe junto.
