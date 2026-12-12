@@ -57,18 +57,46 @@ $('map-zoom').addEventListener('click', () => {
 
 // ---------- Abas ----------
 
+// 0.9.20: o mapa é a tela central o tempo todo. As outras abas (Heróis,
+// Casa, Loja, Roleta, Rendimento, Renascer) abrem como janelas na frente
+// dele. Cada janela ganha a faixa com o título e o botão de fechar.
+const POPUP_PAGES = { casa: 'CASA', loja: 'LOJA', roleta: 'ROLETA', rendimento: 'RENDIMENTO', renascer: 'RENASCER' };
+for (const [tab, title] of Object.entries(POPUP_PAGES)) {
+  const page = $(`page-${tab}`);
+  const scroll = document.createElement('div');
+  scroll.className = 'pop-scroll';
+  while (page.firstChild) scroll.appendChild(page.firstChild);
+  const win = document.createElement('div');
+  win.className = 'inv-window pop-window';
+  win.innerHTML = `<div class="inv-ribbon">${title}</div><button class="inv-close" data-go="mapa" aria-label="Fechar">✕</button>`;
+  win.appendChild(scroll);
+  page.classList.add('pop-page');
+  page.innerHTML = '<div class="inv-backdrop" data-go="mapa"></div>';
+  page.appendChild(win);
+}
+
 function showTab(tab) {
   activeTab = tab;
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  // Banco de Heróis (0.9.20): pop-up na frente do mapa, que continua rodando atrás.
-  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active',
-    p.id === `page-${tab}` || (tab === 'herois' && p.id === 'page-mapa')));
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${tab}` || p.id === 'page-mapa'));
   renderPanels();
 }
 
+// Menu no canto inferior direito: abre e fecha pela seta (lembra a escolha).
+const DOCK_KEY = 'bomber-idle-dock-open';
+function setDockOpen(open) {
+  $('dock').classList.toggle('open', open);
+  $('dock-toggle').setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+  try { localStorage.setItem(DOCK_KEY, open ? '1' : '0'); } catch (e) { /* sem localStorage */ }
+}
+setDockOpen((() => { try { return localStorage.getItem(DOCK_KEY) === '1'; } catch (e) { return false; } })());
+$('dock-toggle').addEventListener('click', () => setDockOpen(!$('dock').classList.contains('open')));
+
 document.querySelector('nav').addEventListener('click', (e) => {
   const btn = e.target.closest('.tab');
-  if (btn) showTab(btn.dataset.tab);
+  if (!btn) return;
+  // Clicar de novo na aba aberta fecha a janela e volta para o mapa.
+  showTab(btn.dataset.tab === activeTab ? 'mapa' : btn.dataset.tab);
 });
 
 // ---------- Textos ----------
@@ -256,9 +284,11 @@ function bankCardTile(h) {
   const pct = (100 * h.energy) / heroMaxEnergy(h);
   const step = Math.round(pct / 5) * 5; // a barra muda de 5 em 5% (menos redesenho)
   const where = h.location === HeroLocation.MAPA ? '⛏️' : h.location === HeroLocation.CASA ? '🏠' : '💤';
-  return `<div class="inv-card${h.id === bankSelectedId ? ' selected' : ''}" data-bank-id="${h.id}">
-    <span class="inv-where" title="${h.location === HeroLocation.MAPA ? 'No mapa' : h.location === HeroLocation.CASA ? 'Na casa' : 'Descanso'}">${where}</span>
-    ${heroCardTile(h, { cls: 'small' })}
+  return `<div class="inv-tile${h.id === bankSelectedId ? ' selected' : ''}" data-bank-id="${h.id}" style="--rc:${rarityColor(h.rarity)}" title="${h.name} · ${h.rarity}">
+    <span class="inv-where">${where}</span>
+    <span class="inv-tile-lv">Nv.${h.level}</span>
+    ${heroPortrait(h)}
+    <span class="inv-tile-name">${h.name}</span>
     <div class="inv-energy${pct < LOW_ENERGY_PERCENT ? ' low' : ''}"><div style="width:${step}%"></div></div>
   </div>`;
 }
@@ -308,7 +338,7 @@ function renderBankPopup() {
   if (!list.some((h) => h.id === bankSelectedId)) bankSelectedId = list[0] ? list[0].id : null;
   const free = HERO_LIMIT - list.length;
   setHTML('all-heroes', list.map(bankCardTile).join('')
-    + '<div class="inv-free">Vaga livre no Banco</div>'.repeat(Math.max(0, free)));
+    + '<div class="inv-free small">Vaga livre</div>'.repeat(Math.max(0, free)));
   setHTML('bank-detail', bankDetail(list.find((h) => h.id === bankSelectedId)));
 }
 
@@ -367,7 +397,7 @@ function renderPanels() {
   $('wallet').textContent = game.wallet.format();
   $('essence-wallet').textContent = game.essence.format();
 
-  if (activeTab === 'mapa' || activeTab === 'herois') {
+  {
     const counts = game.map.countByType();
     const b = game.mapBonuses || {};
     const pct = (v) => `+${fmt(Math.round(v * 1000) / 10)}%`;
@@ -390,6 +420,8 @@ function renderPanels() {
   $('caged-badge').textContent = caged > 0 ? caged : '';
   $('wheel-badge').textContent = game.wheel.spinsAvailable() || '';
   $('rebirth-badge').textContent = game.canRebirth ? '!' : '';
+  // Com o menu fechado, uma bolinha na seta avisa que há algo novo.
+  $('dock-dot').classList.toggle('on', !!(caged || game.wheel.spinsAvailable() || game.canRebirth));
   game.missions.refresh();
   const missionsLeft = WEEKLY_MISSIONS.filter((m) => !game.missions.isCompleted(m)).length;
   $('missions-badge').textContent = missionsLeft > 0 ? missionsLeft : '';
@@ -581,7 +613,7 @@ document.addEventListener('pointerdown', (e) => {
 window.addEventListener('scroll', hideStatTip, true);
 
 function handlePanelPress(target) {
-  const invCard = target.closest('.inv-card');
+  const invCard = target.closest('.inv-tile');
   if (invCard) {
     bankSelectedId = Number(invCard.dataset.bankId);
     renderPanels();
@@ -670,7 +702,7 @@ function frame(now) {
   }
   try {
     // O alvo do herói selecionado (Tracking) só aparece para o Administrador.
-    if (activeTab === 'mapa' || activeTab === 'herois') drawGame(ctx, game, hover, selectedId, isAdmin());
+    drawGame(ctx, game, hover, selectedId, isAdmin()); // o mapa fica sempre na tela (0.9.20)
     // Aba Casa: cena da casa com os heróis andando (house-ui.js).
     if (activeTab === 'casa' && typeof drawHouseScene === 'function') drawHouseScene();
   } catch (err) {

@@ -46,42 +46,49 @@
       font-size: 18px;
       letter-spacing: 0.5px;
     }
-    /* ---------- Menu flutuante embaixo (0.9.20) ----------
-       Painel de madeira com uma plaquinha "Menu" em cima e botões roxos. */
+    /* ---------- Menu no canto inferior direito (0.9.20) ----------
+       Botões quadrados coloridos com ícone em pixel art, escondidos atrás
+       de uma seta. */
     .dock {
-      position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-      z-index: 15; display: flex; flex-direction: column; align-items: center; max-width: calc(100vw - 16px);
-      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.45));
-    }
-    .dock-title {
-      padding: 3px 18px 2px; margin-bottom: -3px; position: relative; z-index: 1;
-      background: linear-gradient(#c8753f, #9a4f24); border: 3px solid #4a2412; border-bottom: none; border-radius: 8px 8px 0 0;
-      color: #ffe08a; font-weight: 900; font-size: 13px; letter-spacing: 0.5px;
-      text-shadow: 1px 1px 0 #4a2412, -1px -1px 0 #4a2412, 1px -1px 0 #4a2412, -1px 1px 0 #4a2412;
-      box-shadow: inset 0 2px 0 #e0955c;
+      position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 15;
+      display: flex; align-items: flex-end; gap: 6px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.45));
     }
     .dock-panel {
-      display: flex; gap: 6px; padding: 7px; border-radius: 10px;
-      background: linear-gradient(#b8693a, #8f4a22); border: 3px solid #4a2412;
-      box-shadow: inset 0 2px 0 #e0955c, inset 0 -2px 0 #6a3415;
+      display: flex; gap: 6px; padding: 7px; border-radius: 12px;
+      background: linear-gradient(#2c4a7a, #1a2e52); border: 3px solid #0a1630;
+      box-shadow: inset 0 2px 0 #4a6ea8;
+      transform-origin: right center; transition: transform 0.18s ease-out, opacity 0.18s;
     }
-    .tab {
-      position: relative; display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 6px; cursor: pointer;
-      font: inherit; font-weight: 800; font-size: 13px; color: #fff;
-      background: linear-gradient(#c56be0, #8e3fb3); border: 2px solid #3b1650;
-      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -2px 0 rgba(0,0,0,0.25), 0 0 0 2px #e6c48f;
-      text-shadow: 1px 1px 0 #3b1650;
+    .dock:not(.open) .dock-panel { transform: scaleX(0); opacity: 0; pointer-events: none; }
+    .dock-toggle {
+      position: relative; width: 44px; height: 76px; padding: 0; border-radius: 10px; cursor: pointer;
+      background: linear-gradient(#ffd45c, #f0a020); border: 3px solid #6a3a08; box-shadow: inset 0 2px 0 #fff3b0;
+      display: grid; place-items: center;
     }
-    .tab:hover { filter: brightness(1.1); }
-    .tab.active { background: linear-gradient(#ffd45c, #f0a020); color: #4a2412; text-shadow: none; box-shadow: inset 0 2px 0 rgba(255,255,255,0.5), 0 0 0 2px #fff3c4; }
-    .tab-icon { font-size: 16px; line-height: 1; }
+    .dock-arrow { width: 0; height: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-right: 14px solid #6a3a08; transition: transform 0.18s; }
+    .dock.open .dock-arrow { transform: scaleX(-1); }
+    .dock-dot { position: absolute; top: -5px; left: -5px; width: 14px; height: 14px; border-radius: 50%; background: #ff3b3b; border: 2px solid #fff; display: none; }
+    .dock:not(.open) .dock-dot.on { display: block; }
+    .menu-tile {
+      position: relative; width: 76px; height: 76px; padding: 4px 2px 3px; border-radius: 10px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      font: inherit; font-weight: 900; font-size: 11px; color: #fff; letter-spacing: 0.2px;
+      text-shadow: 1px 1px 0 #1a1020, -1px -1px 0 #1a1020, 1px -1px 0 #1a1020, -1px 1px 0 #1a1020;
+      background: linear-gradient(var(--t1), var(--t2)); border: 3px solid var(--t3);
+      box-shadow: inset 0 3px 0 rgba(255,255,255,0.4), inset 0 -3px 0 rgba(0,0,0,0.25);
+    }
+    .menu-tile:hover { filter: brightness(1.12); }
+    .menu-tile.active { box-shadow: 0 0 0 3px #fff3b0, 0 0 12px #ffd45c, inset 0 3px 0 rgba(255,255,255,0.4); }
+    .menu-icon { width: 48px; height: 48px; image-rendering: pixelated; }
+    .t-blue { --t1: #5ab4ff; --t2: #2a78d8; --t3: #0e3a7a; }
+    .t-orange { --t1: #ffa45a; --t2: #d8641e; --t3: #6a2a08; }
+    .t-green { --t1: #7ee05a; --t2: #3aa830; --t3: #145a10; }
+    .t-purple { --t1: #c88aff; --t2: #8a3ed8; --t3: #3a1068; }
+    .t-teal { --t1: #5ae0d0; --t2: #1ea898; --t3: #0a4a44; }
+    .t-pink { --t1: #ff8ad0; --t2: #e03ea0; --t3: #6a0a44; }
     .tab .tab-badge { position: absolute; top: -7px; right: -6px; margin: 0; }
     main { padding-bottom: 110px !important; }
     footer { padding-bottom: 100px; }
-    @media (max-width: 1100px) {
-      body.desktop .tab { padding: 6px 8px; font-size: 12px; }
-    }
     .wallet {
       margin-left: auto;
       display: flex;
@@ -1047,6 +1054,38 @@
     body.mobile .fab-icon { font-size: 20px; }
     body.mobile .inv-foot { display: none; }
 
+    /* Outras abas como janelas na frente do mapa (0.9.20) */
+    .page.pop-page.active { display: block; position: fixed; inset: 0; z-index: 12; }
+    .pop-window { width: min(1040px, calc(100vw - 40px)); }
+    .pop-scroll {
+      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px;
+      padding: 12px; border-radius: 10px; background: var(--bg); border: 3px solid #0d3d6e; box-shadow: inset 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .pop-scroll > h2:first-child { display: none; }
+    .pop-scroll > * { max-width: 100%; }
+    body.mobile .pop-window { top: 70px; height: calc(100% - 150px - env(safe-area-inset-bottom)); }
+    body.mobile .pop-scroll { padding: 8px; }
+    /* Banco de Heróis em grade (0.9.20): quadradinhos com o herói, como um inventário */
+    .inv-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) !important; }
+    .inv-tile {
+      position: relative; width: 84px; height: 104px; box-sizing: border-box; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 3px;
+      border-radius: 8px; border: 3px solid color-mix(in srgb, var(--rc) 70%, #000);
+      background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rc) 55%, #fff), color-mix(in srgb, var(--rc) 75%, #000));
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.4);
+    }
+    .inv-tile:hover { transform: translateY(-2px); }
+    .inv-tile.selected { outline: 3px solid #4cff6a; box-shadow: 0 0 12px #4cff6a; }
+    .inv-tile .hero-portrait { width: 52px; height: 52px; margin-top: 4px; image-rendering: pixelated; }
+    .inv-tile-name { font-size: 10px; font-weight: 900; color: #fff; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .inv-tile-lv { position: absolute; top: 2px; right: 3px; font-size: 9px; font-weight: 900; color: #fff; text-shadow: 1px 1px 0 #000; }
+    .inv-tile .inv-where { top: -6px; left: -6px; width: 20px; height: 20px; font-size: 11px; }
+    .inv-tile .inv-energy { width: 100%; margin-top: auto; }
+    .inv-free.small { width: 84px; height: 104px; font-size: 10px; }
+    body.mobile .inv-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)) !important; }
+    body.mobile .inv-tile, body.mobile .inv-free.small { width: 70px; height: 90px; }
+    body.mobile .inv-tile .hero-portrait { width: 44px; height: 44px; }
+
     /* Banco de Heróis em lista (0.9.17) */
     .bank-row {
       display: flex; gap: 12px; align-items: stretch; padding: 8px 10px; border-radius: 8px;
@@ -1112,13 +1151,12 @@
     body.mobile header .gear { flex-shrink: 0; }
     body.mobile .admin-badge { font-size: 10px; }
 
-    /* Menu flutuante no celular: só ícone e nome pequeno */
-    body.mobile .dock { bottom: max(6px, env(safe-area-inset-bottom)); width: calc(100vw - 12px); }
-    body.mobile .dock-title { font-size: 11px; padding: 2px 12px 1px; }
-    body.mobile .dock-panel { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 5px; width: 100%; box-sizing: border-box; }
-    body.mobile .tab { flex-direction: column; gap: 1px; padding: 4px 0; font-size: 9px; min-height: 46px; justify-content: center; min-width: 0; }
-    body.mobile .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    body.mobile .tab-icon { font-size: 18px; }
+    /* Menu no celular: botões menores, numa linha */
+    body.mobile .dock { right: 6px; bottom: max(6px, env(safe-area-inset-bottom)); gap: 4px; }
+    body.mobile .dock-panel { gap: 4px; padding: 4px; }
+    body.mobile .menu-tile { width: 52px; height: 58px; font-size: 8px; padding: 2px 1px; min-height: 0; border-width: 2px; }
+    body.mobile .menu-icon { width: 36px; height: 36px; }
+    body.mobile .dock-toggle { width: 34px; height: 58px; min-height: 0; }
     body.mobile .tab .tab-badge { top: -6px; right: -3px; }
     body.mobile main { padding: 10px 0 calc(100px + env(safe-area-inset-bottom)) !important; }
     body.mobile footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); margin-top: -70px; }
@@ -1184,10 +1222,6 @@
     /* Celular deitado: barra de abas baixa, mapa inteiro na altura da tela,
        janelas quase em tela cheia */
     @media (orientation: landscape) and (max-height: 500px) {
-      body.mobile .tab { min-height: 34px; flex-direction: row; gap: 4px; padding: 2px; font-size: 11px; }
-      body.mobile .tab-icon { font-size: 14px; }
-      body.mobile .dock { width: auto; }
-      body.mobile .dock-title { display: none; }
       body.mobile main { padding-bottom: calc(70px + env(safe-area-inset-bottom)) !important; }
       body.mobile footer { padding-bottom: calc(56px + env(safe-area-inset-bottom)); margin-top: -50px; }
       body.mobile:not(.map-zoomed) .map-wrap { width: auto; overflow: visible; }
@@ -1669,18 +1703,17 @@
 
   <div id="toasts"></div>
 
-  <!-- Menu flutuante (0.9.20) -->
-  <nav class="dock">
-    <div class="dock-title">Menu</div>
-    <div class="dock-panel">
-      <button class="tab active" data-tab="mapa"><span class="tab-icon">🗺️</span><span class="tab-label">Mapa</span></button>
-      <button class="tab" data-tab="herois"><span class="tab-icon">🦸</span><span class="tab-label">Heróis</span><span class="tab-badge" id="caged-badge"></span></button>
-      <button class="tab" data-tab="casa"><span class="tab-icon">🏠</span><span class="tab-label">Casa</span></button>
-      <button class="tab" data-tab="loja"><span class="tab-icon">🛒</span><span class="tab-label">Loja</span></button>
-      <button class="tab" data-tab="roleta"><span class="tab-icon">🎡</span><span class="tab-label">Roleta</span><span class="tab-badge" id="wheel-badge"></span></button>
-      <button class="tab" data-tab="rendimento"><span class="tab-icon">📈</span><span class="tab-label">Rendimento</span></button>
-      <button class="tab" data-tab="renascer"><span class="tab-icon">🌅</span><span class="tab-label">Renascer</span><span class="tab-badge" id="rebirth-badge"></span></button>
+  <!-- Menu no canto inferior direito (0.9.20): escondido atrás de uma seta -->
+  <nav class="dock" id="dock">
+    <div class="dock-panel" id="dock-panel">
+      <button class="tab menu-tile t-blue" data-tab="herois"><img class="menu-icon" alt=""><span class="tab-label">Heróis</span><span class="tab-badge" id="caged-badge"></span></button>
+      <button class="tab menu-tile t-orange" data-tab="casa"><img class="menu-icon" alt=""><span class="tab-label">Casa</span></button>
+      <button class="tab menu-tile t-green" data-tab="loja"><img class="menu-icon" alt=""><span class="tab-label">Loja</span></button>
+      <button class="tab menu-tile t-purple" data-tab="roleta"><img class="menu-icon" alt=""><span class="tab-label">Roleta</span><span class="tab-badge" id="wheel-badge"></span></button>
+      <button class="tab menu-tile t-teal" data-tab="rendimento"><img class="menu-icon" alt=""><span class="tab-label">Rendimento</span></button>
+      <button class="tab menu-tile t-pink" data-tab="renascer"><img class="menu-icon" alt=""><span class="tab-label">Renascer</span><span class="tab-badge" id="rebirth-badge"></span></button>
     </div>
+    <button class="dock-toggle" id="dock-toggle" aria-label="Abrir menu"><span class="dock-arrow"></span><span class="dock-dot" id="dock-dot"></span></button>
   </nav>
 
 
@@ -1698,30 +1731,31 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.20"></script>
-  <script src="src/map.js?v=0.9.20"></script>
-  <script src="src/generator.js?v=0.9.20"></script>
-  <script src="src/heroes.js?v=0.9.20"></script>
-  <script src="src/wallet.js?v=0.9.20"></script>
-  <script src="src/rebirth.js?v=0.9.20"></script>
-  <script src="src/house.js?v=0.9.20"></script>
-  <script src="src/shop.js?v=0.9.20"></script>
-  <script src="src/wheel.js?v=0.9.20"></script>
-  <script src="src/missions.js?v=0.9.20"></script>
-  <script src="src/ai.js?v=0.9.20"></script>
-  <script src="src/game.js?v=0.9.20"></script>
-  <script src="src/sprites.js?v=0.9.20"></script>
-  <script src="src/ability-icons.js?v=0.9.20"></script>
-  <script src="src/render.js?v=0.9.20"></script>
-  <script src="src/save.js?v=0.9.20"></script>
-  <script src="src/main.js?v=0.9.20"></script>
-  <script src="src/wheel-ui.js?v=0.9.20"></script>
-  <script src="src/house-ui.js?v=0.9.20"></script>
-  <script src="src/shop-ui.js?v=0.9.20"></script>
-  <script src="src/income-ui.js?v=0.9.20"></script>
-  <script src="src/info-ui.js?v=0.9.20"></script>
-  <script src="src/rebirth-ui.js?v=0.9.20"></script>
-  <script src="src/lab-extra-ui.js?v=0.9.20"></script>
-  <script src="src/card-picker.js?v=0.9.20"></script>
+  <script src="src/objects.js?v=0.9.20b"></script>
+  <script src="src/map.js?v=0.9.20b"></script>
+  <script src="src/generator.js?v=0.9.20b"></script>
+  <script src="src/heroes.js?v=0.9.20b"></script>
+  <script src="src/wallet.js?v=0.9.20b"></script>
+  <script src="src/rebirth.js?v=0.9.20b"></script>
+  <script src="src/house.js?v=0.9.20b"></script>
+  <script src="src/shop.js?v=0.9.20b"></script>
+  <script src="src/wheel.js?v=0.9.20b"></script>
+  <script src="src/missions.js?v=0.9.20b"></script>
+  <script src="src/ai.js?v=0.9.20b"></script>
+  <script src="src/game.js?v=0.9.20b"></script>
+  <script src="src/sprites.js?v=0.9.20b"></script>
+  <script src="src/menu-icons.js?v=0.9.20b"></script>
+  <script src="src/ability-icons.js?v=0.9.20b"></script>
+  <script src="src/render.js?v=0.9.20b"></script>
+  <script src="src/save.js?v=0.9.20b"></script>
+  <script src="src/main.js?v=0.9.20b"></script>
+  <script src="src/wheel-ui.js?v=0.9.20b"></script>
+  <script src="src/house-ui.js?v=0.9.20b"></script>
+  <script src="src/shop-ui.js?v=0.9.20b"></script>
+  <script src="src/income-ui.js?v=0.9.20b"></script>
+  <script src="src/info-ui.js?v=0.9.20b"></script>
+  <script src="src/rebirth-ui.js?v=0.9.20b"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.20b"></script>
+  <script src="src/card-picker.js?v=0.9.20b"></script>
 </body>
 </html>
