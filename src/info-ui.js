@@ -126,7 +126,7 @@ function buildGlossary() {
     ${infoTable(['Estrela', 'Visual', 'Custo', 'Nível máximo'], ELEVATION_COSTS.map((c, i) => [`${i + 1}`, starsBadge({ stars: i + 1 }), `${fmtN(c)} moedas`, fmtN(HERO_MAX_LEVEL + LEVELS_PER_STAR * (i + 1))]))}
     <p class="muted">As Estrelas são do herói: não passam para outro na Fusão nem na Evolução.</p>`));
 
-  sections.push(infoSection('🧪 Laboratório: Fusão e Evolução', `
+  sections.push(infoSection('🧪 Laboratório: Fusão, Evolução, Re-Roll e Ascensão', `
     <p><b>Fusão:</b> os heróis da direita são destruídos e o da esquerda recebe o Poder, a Velocidade e a Estamina deles (até o limite de Status da raridade; o que passar se perde).</p>
     <ul>
       <li>Cada herói da direita custa moedas pela raridade (tabela "Raridades"), mais o custo de todos os heróis que já foram fundidos nele.</li>
@@ -137,7 +137,10 @@ function buildGlossary() {
       <li>Os atributos base são sorteados de novo na faixa da raridade nova e nunca diminuem.</li>
       <li>Quantidade de Bombas, Range e número de habilidades passam a ser os da raridade nova (as habilidades novas são sorteadas).</li>
       <li>Os bônus de Fusão e Upgrade e as Estrelas continuam. Mega, Super Mega, Místico e Super Místico não saem na Loja.</li>
-    </ul>`));
+    </ul>
+    <p><b>Re-Roll de Habilidade:</b> troca todas as habilidades do herói por outras sorteadas, no número da raridade. Custa ${fmtN(REROLL_BASE_COST)} moedas e dobra a cada Re-Roll do mesmo herói.</p>
+    <p><b>Ascensão:</b> gasta Essência para <b>dobrar o valor base</b> de Poder, Velocidade e Estamina (fica fora do limite de Status). Custa 50 Essências da 1ª à 9ª, 500 da 10ª à 19ª e 5.000 da 20ª em diante. Ao lado do nível do herói aparece ✦N (Ascensões feitas).</p>
+    ${infoTable(['Raridade', 'Ascensões máximas'], Rarity.map((r) => [rarityLabel(r), ASCENSION_LIMITS[r]]))}`));
 
   const chestTypes = [ObjectType.BAU_TIER01, ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
   sections.push(infoSection('📦 Baús, jaulas e blocos', infoTable(

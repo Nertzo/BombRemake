@@ -726,6 +726,12 @@
     .detail-abilities { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
     #game { cursor: pointer; }
     .fusion-result { margin-top: 8px; min-height: 18px; color: #4cd964; font-size: 13px; }
+    /* Re-Roll e Ascensão (0.9.12) */
+    .fusion-preview .warn { color: #ff8080; }
+    .lab-abilities { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .fusion-result img.ability-icon, .lab-abilities img.ability-icon { width: 24px; height: 24px; vertical-align: middle; }
+    .asc-badge { color: #ff7ae0; font-weight: 700; font-size: 12px; text-shadow: 0 0 4px rgba(255, 122, 224, 0.6); white-space: nowrap; }
+    .lab-options { flex-wrap: wrap; }
 
     /* ---------- Missões diárias ---------- */
     .missions-modal { width: min(520px, 92vw); }
@@ -1251,7 +1257,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.11</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.12</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1345,6 +1351,8 @@
       <div class="lab-options">
         <button class="secondary active" id="lab-fusion-tab">Fusão</button>
         <button class="secondary" id="lab-evolution-tab">Evolução</button>
+        <button class="secondary" id="lab-reroll-tab">Re-Roll de Habilidade</button>
+        <button class="secondary" id="lab-ascension-tab">Ascensão</button>
       </div>
       <div id="lab-fusion">
         <p>Os heróis da <b>direita</b> serão destruídos. O herói da <b>esquerda</b> recebe o Poder, a Velocidade e a Estamina deles como bônus.</p>
@@ -1385,10 +1393,34 @@
         <div class="fusion-preview" id="evolution-preview"></div>
         <div class="fusion-result" id="evolution-result"></div>
       </div>
+      <div id="lab-reroll" hidden>
+        <p>Escolha um herói e troque <b>todas</b> as habilidades dele por outras sorteadas, no número de habilidades da raridade.</p>
+        <p class="muted">O 1º Re-Roll custa 15 moedas e o custo dobra a cada Re-Roll do mesmo herói (15, 30, 60, 120...).</p>
+        <div class="fusion-slot left">
+          <h4>Herói</h4>
+          <select id="reroll-hero"></select>
+          <div id="reroll-info"></div>
+        </div>
+        <div class="fusion-preview" id="reroll-preview"></div>
+        <div class="fusion-result" id="reroll-result"></div>
+      </div>
+      <div id="lab-ascension" hidden>
+        <p>Gaste <b>Essência</b> para ascender um herói: cada Ascensão <b>dobra o valor base</b> de Poder, Velocidade e Estamina.</p>
+        <p class="muted">Custo: 50 Essências da 1ª à 9ª Ascensão, 500 da 10ª à 19ª e 5.000 da 20ª em diante. Limite por raridade: Comum 1 · Raro 3 · Super Raro 5 · Épico 7 · Lendário 10 · Super Lendário 13 · Mega 17 · Super Mega 20 · Místico 25 · Super Místico 30.</p>
+        <div class="fusion-slot left">
+          <h4>Herói</h4>
+          <select id="ascension-hero"></select>
+          <div id="ascension-info"></div>
+        </div>
+        <div class="fusion-preview" id="ascension-preview"></div>
+        <div class="fusion-result" id="ascension-result"></div>
+      </div>
       <div class="modal-actions">
         <button class="secondary" id="lab-close">Fechar</button>
         <button class="primary" id="fusion-confirm">Fundir</button>
         <button class="primary" id="evolution-confirm" hidden>Evoluir</button>
+        <button class="primary" id="reroll-confirm" hidden>Re-Roll</button>
+        <button class="primary" id="ascension-confirm" hidden>Ascender</button>
       </div>
     </div>
   </div>
@@ -1436,28 +1468,29 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.11"></script>
-  <script src="src/map.js?v=0.9.11"></script>
-  <script src="src/generator.js?v=0.9.11"></script>
-  <script src="src/heroes.js?v=0.9.11"></script>
-  <script src="src/wallet.js?v=0.9.11"></script>
-  <script src="src/rebirth.js?v=0.9.11"></script>
-  <script src="src/house.js?v=0.9.11"></script>
-  <script src="src/shop.js?v=0.9.11"></script>
-  <script src="src/wheel.js?v=0.9.11"></script>
-  <script src="src/missions.js?v=0.9.11"></script>
-  <script src="src/ai.js?v=0.9.11"></script>
-  <script src="src/game.js?v=0.9.11"></script>
-  <script src="src/sprites.js?v=0.9.11"></script>
-  <script src="src/ability-icons.js?v=0.9.11"></script>
-  <script src="src/render.js?v=0.9.11"></script>
-  <script src="src/save.js?v=0.9.11"></script>
-  <script src="src/main.js?v=0.9.11"></script>
-  <script src="src/wheel-ui.js?v=0.9.11"></script>
-  <script src="src/house-ui.js?v=0.9.11"></script>
-  <script src="src/shop-ui.js?v=0.9.11"></script>
-  <script src="src/income-ui.js?v=0.9.11"></script>
-  <script src="src/info-ui.js?v=0.9.11"></script>
-  <script src="src/rebirth-ui.js?v=0.9.11"></script>
+  <script src="src/objects.js?v=0.9.12"></script>
+  <script src="src/map.js?v=0.9.12"></script>
+  <script src="src/generator.js?v=0.9.12"></script>
+  <script src="src/heroes.js?v=0.9.12"></script>
+  <script src="src/wallet.js?v=0.9.12"></script>
+  <script src="src/rebirth.js?v=0.9.12"></script>
+  <script src="src/house.js?v=0.9.12"></script>
+  <script src="src/shop.js?v=0.9.12"></script>
+  <script src="src/wheel.js?v=0.9.12"></script>
+  <script src="src/missions.js?v=0.9.12"></script>
+  <script src="src/ai.js?v=0.9.12"></script>
+  <script src="src/game.js?v=0.9.12"></script>
+  <script src="src/sprites.js?v=0.9.12"></script>
+  <script src="src/ability-icons.js?v=0.9.12"></script>
+  <script src="src/render.js?v=0.9.12"></script>
+  <script src="src/save.js?v=0.9.12"></script>
+  <script src="src/main.js?v=0.9.12"></script>
+  <script src="src/wheel-ui.js?v=0.9.12"></script>
+  <script src="src/house-ui.js?v=0.9.12"></script>
+  <script src="src/shop-ui.js?v=0.9.12"></script>
+  <script src="src/income-ui.js?v=0.9.12"></script>
+  <script src="src/info-ui.js?v=0.9.12"></script>
+  <script src="src/rebirth-ui.js?v=0.9.12"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.12"></script>
 </body>
 </html>

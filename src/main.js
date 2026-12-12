@@ -91,7 +91,8 @@ function describeCell(x, y) {
 function statText(h, key) {
   const bonus = (h.fusionBonus && h.fusionBonus[key]) || 0;
   const up = (h.upgradeBonus && h.upgradeBonus[key]) || 0;
-  return `${h.stats[key]}`
+  const asc = ASCENSION_STATS.includes(key) && h.ascensions ? ' title="Valor base com Ascensão"' : '';
+  return `<span${asc}>${heroBaseStat(h, key)}</span>`
     + (bonus ? ` <span class="bonus" title="Bônus de fusão">(+${bonus})</span>` : '')
     + (up ? ` <span class="up-bonus" title="Bônus de upgrade">(⬆${up})</span>` : '');
 }
@@ -180,7 +181,8 @@ function starsBadge(h) {
     html += layer < 0 ? '<i class="star-empty">☆</i>'
       : `<i class="star-set${layer}" style="color:${STAR_SET_COLORS[layer]}">★</i>`;
   }
-  return `<span class="stars" title="Elevação: ${n}/${HERO_MAX_STARS} Estrelas">${html}</span>`;
+  const asc = h.ascensions ? ` <span class="asc-badge" title="Ascensão: ${h.ascensions}/${heroAscensionLimit(h)}">✦${h.ascensions}</span>` : '';
+  return `<span class="stars" title="Elevação: ${n}/${HERO_MAX_STARS} Estrelas">${html}</span>${asc}`;
 }
 
 function elevationAction(h) {
@@ -1038,7 +1040,8 @@ function fillHeroSelect(id, selected, exclude) {
 function fusionSlotInfo(h) {
   if (!h) return '<div class="muted">Nenhum herói escolhido.</div>';
   const where = h.location === HeroLocation.DEPOSITO ? ' · <span class="badge">Depósito de Heróis</span>' : '';
-  return `<div><b>${h.name}</b> · <span class="rarity">${h.rarity}</span> · Nv. ${h.level}${where}</div><div class="stats">${statsLine(h)}</div>`;
+  const asc = h.ascensions ? ` · <span class="asc-badge">✦${h.ascensions}</span>` : '';
+  return `<div><b>${h.name}</b> · <span class="rarity">${h.rarity}</span> · Nv. ${h.level}${asc}${where}</div><div class="stats">${statsLine(h)}</div>`;
 }
 
 // Resumo da direita: 1 herói mostra os detalhes; vários mostram as raridades e os nomes.
@@ -1270,19 +1273,24 @@ let evolutionConfirming = false;
 let lastEvolutionText = '';
 let evolutionListKey = '';
 
+// Abas do Laboratório: Fusão, Evolução, Re-Roll e Ascensão (0.9.12).
+const LAB_TABS = ['fusion', 'evolution', 'reroll', 'ascension'];
 function renderLab() {
-  $('lab-fusion-tab').classList.toggle('active', labTab === 'fusion');
-  $('lab-evolution-tab').classList.toggle('active', labTab === 'evolution');
-  $('lab-fusion').hidden = labTab !== 'fusion';
-  $('lab-evolution').hidden = labTab !== 'evolution';
-  $('fusion-confirm').hidden = labTab !== 'fusion';
-  $('evolution-confirm').hidden = labTab !== 'evolution';
+  for (const t of LAB_TABS) {
+    $(`lab-${t}-tab`).classList.toggle('active', labTab === t);
+    $(`lab-${t}`).hidden = labTab !== t;
+    $(`${t}-confirm`).hidden = labTab !== t;
+  }
   if (labTab === 'fusion') renderFusion();
-  else renderEvolution();
+  else if (labTab === 'evolution') renderEvolution();
+  else if (labTab === 'reroll') renderReroll();
+  else renderAscension();
 }
 
 $('lab-fusion-tab').addEventListener('click', () => { labTab = 'fusion'; fusionConfirming = false; renderLab(); });
 $('lab-evolution-tab').addEventListener('click', () => { labTab = 'evolution'; evolutionConfirming = false; renderLab(); });
+$('lab-reroll-tab').addEventListener('click', () => { labTab = 'reroll'; renderLab(); });
+$('lab-ascension-tab').addEventListener('click', () => { labTab = 'ascension'; renderLab(); });
 
 function nextRarity(rarity) {
   return Rarity[Rarity.indexOf(rarity) + 1] || null;

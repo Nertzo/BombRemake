@@ -511,6 +511,31 @@ class Game {
     return true;
   }
 
+  // Re-Roll de Habilidade (0.9.12): troca todas as habilidades por outras
+  // sorteadas, no número da raridade. Custa 15 moedas e dobra a cada Re-Roll
+  // do herói. Retorna as habilidades antigas, ou null.
+  rerollAbilities(hero) {
+    if (!this.ownsHero(hero)) return null;
+    if (!this.wallet.spend(heroRerollCost(hero))) return null;
+    const old = [...hero.abilities];
+    hero.abilities = new Set(fillAbilities([], RARITY_DEFS[hero.rarity].abilityCount, this.rng));
+    hero.rerolls = (hero.rerolls || 0) + 1;
+    return old;
+  }
+
+  // Ascensão (0.9.12): dobra o valor base de Poder, Velocidade e Estamina,
+  // gastando Essência. Limite de Ascensões pela raridade.
+  ascendHero(hero) {
+    if (!this.ownsHero(hero)) return false;
+    const cost = heroAscensionCost(hero);
+    if (cost === null || !this.essence.spend(cost)) return false;
+    const before = heroStat(hero, 'estamina');
+    hero.ascensions = (hero.ascensions || 0) + 1;
+    // A Bateria cresce e a Energia atual sobe junto.
+    hero.energy += (heroStat(hero, 'estamina') - before) * ENERGY_PER_STAMINA;
+    return true;
+  }
+
   // Quantos upgrades ainda cabem no herói até o nível máximo (100 + 50 por Estrela).
   upgradeRoom(hero) {
     return heroLevelRoom(hero);
