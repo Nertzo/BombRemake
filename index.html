@@ -1528,6 +1528,30 @@
     .hero .stats { font-size: 15px; }
     .chance-list { font-size: 15px; }
     .stat-icon { image-rendering: pixelated; }
+
+    /* ---------- Nitidez dos textos (0.9.24) ----------
+       As fontes pixel só têm peso normal: o navegador criava um "negrito
+       falso" que engrossava as letras e grudava o branco. Sem isso, cada
+       letra fica separada; o destaque vem do contorno escuro e do tamanho. */
+    html, body, body * { font-synthesis: none; }
+    button, .menu-tile, .tab-badge, .badge, .inv-tile-name, .inv-tile-lv, .fab-label, .inv-foot, .inv-tools .muted { letter-spacing: 0.6px; }
+    .menu-tile { font-size: 15px; }
+    .menu-tile .tab-label { text-shadow: 1px 0 #1a1020, -1px 0 #1a1020, 0 1px #1a1020, 0 -1px #1a1020, 1px 1px #1a1020; }
+    .tab-badge { font-size: 14px; line-height: 1; padding: 2px 4px; min-width: 18px; text-align: center; }
+    .inv-tile-name { font-size: 15px; text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000, 1px 1px #000; }
+    .inv-tile-lv { font-size: 14px; text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000; }
+    .hcard-id { font-size: 13px; }
+    .bd-rarity { font-size: 19px; letter-spacing: 0.6px; }
+    .stars { font-size: 18px; letter-spacing: 1px; font-family: system-ui, sans-serif;
+      text-shadow: 1px 0 #3a2008, -1px 0 #3a2008, 0 1px #3a2008, 0 -1px #3a2008; }
+    .stars .star-empty { color: #8a6a44; font-style: normal; }
+    .stars i { font-style: normal; }
+    .inv-foot, .inv-tools .muted { text-shadow: 1px 0 #0f2a55, -1px 0 #0f2a55, 0 1px #0f2a55, 0 -1px #0f2a55; }
+
+    /* Selo de Ascensão (0.9.25): plaquinha roxa escura com contorno, legível no bege */
+    .asc-badge { display: inline-block; color: #fff; background: #6a1a8a; font-family: 'Jersey 15', sans-serif;
+      font-size: 15px; line-height: 1; padding: 2px 5px 1px; letter-spacing: 0.6px; vertical-align: middle;
+      box-shadow: 0 0 0 2px #ff7ae0, 0 0 0 4px #2a0838; text-shadow: 1px 0 #2a0838, -1px 0 #2a0838, 0 1px #2a0838, 0 -1px #2a0838; margin: 0 4px; }
 </style>
   <script>
     // Aplica o tema salvo antes de desenhar a página (evita piscar).
@@ -1800,7 +1824,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.23</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.25</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1961,7 +1985,7 @@
         <div class="fusion-result" id="reroll-result"></div>
       </div>
       <div id="lab-ascension" hidden>
-        <p>Gaste <b>Essência</b> para ascender um herói: cada Ascensão <b>dobra o valor base</b> de Poder, Velocidade e Estamina.</p>
+        <p>Gaste <b>Essência</b> para ascender um herói: cada Ascensão dá <b>+5 no valor base</b> de Poder, Velocidade e Estamina.</p>
         <p class="muted">Custo: 50 Essências da 1ª à 9ª Ascensão, 500 da 10ª à 19ª e 5.000 da 20ª em diante. Limite por raridade: Comum 1 · Raro 3 · Super Raro 5 · Épico 7 · Lendário 10 · Super Lendário 13 · Mega 17 · Super Mega 20 · Místico 25 · Super Místico 30.</p>
         <div class="fusion-slot left">
           <h4>Herói</h4>
@@ -2041,32 +2065,32 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.23c"></script>
-  <script src="src/map.js?v=0.9.23c"></script>
-  <script src="src/generator.js?v=0.9.23c"></script>
-  <script src="src/heroes.js?v=0.9.23c"></script>
-  <script src="src/wallet.js?v=0.9.23c"></script>
-  <script src="src/rebirth.js?v=0.9.23c"></script>
-  <script src="src/house.js?v=0.9.23c"></script>
-  <script src="src/shop.js?v=0.9.23c"></script>
-  <script src="src/wheel.js?v=0.9.23c"></script>
-  <script src="src/missions.js?v=0.9.23c"></script>
-  <script src="src/ai.js?v=0.9.23c"></script>
-  <script src="src/game.js?v=0.9.23c"></script>
-  <script src="src/sprites.js?v=0.9.23c"></script>
-  <script src="src/menu-icons.js?v=0.9.23c"></script>
-  <script src="src/ability-icons.js?v=0.9.23c"></script>
-  <script src="src/render.js?v=0.9.23c"></script>
-  <script src="src/save.js?v=0.9.23c"></script>
-  <script src="src/main.js?v=0.9.23c"></script>
-  <script src="src/mode-screen.js?v=0.9.23c"></script>
-  <script src="src/wheel-ui.js?v=0.9.23c"></script>
-  <script src="src/house-ui.js?v=0.9.23c"></script>
-  <script src="src/shop-ui.js?v=0.9.23c"></script>
-  <script src="src/income-ui.js?v=0.9.23c"></script>
-  <script src="src/info-ui.js?v=0.9.23c"></script>
-  <script src="src/rebirth-ui.js?v=0.9.23c"></script>
-  <script src="src/lab-extra-ui.js?v=0.9.23c"></script>
-  <script src="src/card-picker.js?v=0.9.23c"></script>
+  <script src="src/objects.js?v=0.9.25"></script>
+  <script src="src/map.js?v=0.9.25"></script>
+  <script src="src/generator.js?v=0.9.25"></script>
+  <script src="src/heroes.js?v=0.9.25"></script>
+  <script src="src/wallet.js?v=0.9.25"></script>
+  <script src="src/rebirth.js?v=0.9.25"></script>
+  <script src="src/house.js?v=0.9.25"></script>
+  <script src="src/shop.js?v=0.9.25"></script>
+  <script src="src/wheel.js?v=0.9.25"></script>
+  <script src="src/missions.js?v=0.9.25"></script>
+  <script src="src/ai.js?v=0.9.25"></script>
+  <script src="src/game.js?v=0.9.25"></script>
+  <script src="src/sprites.js?v=0.9.25"></script>
+  <script src="src/menu-icons.js?v=0.9.25"></script>
+  <script src="src/ability-icons.js?v=0.9.25"></script>
+  <script src="src/render.js?v=0.9.25"></script>
+  <script src="src/save.js?v=0.9.25"></script>
+  <script src="src/main.js?v=0.9.25"></script>
+  <script src="src/mode-screen.js?v=0.9.25"></script>
+  <script src="src/wheel-ui.js?v=0.9.25"></script>
+  <script src="src/house-ui.js?v=0.9.25"></script>
+  <script src="src/shop-ui.js?v=0.9.25"></script>
+  <script src="src/income-ui.js?v=0.9.25"></script>
+  <script src="src/info-ui.js?v=0.9.25"></script>
+  <script src="src/rebirth-ui.js?v=0.9.25"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.25"></script>
+  <script src="src/card-picker.js?v=0.9.25"></script>
 </body>
 </html>

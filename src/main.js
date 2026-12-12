@@ -208,7 +208,7 @@ function starsBadge(h) {
   let html = '';
   for (let i = 0; i < STARS_PER_SET; i++) {
     const layer = n > i ? Math.floor((n - 1 - i) / STARS_PER_SET) : -1;
-    html += layer < 0 ? '<i class="star-empty">☆</i>'
+    html += layer < 0 ? '<i class="star-empty">★</i>'
       : `<i class="star-set${layer}" style="color:${STAR_SET_COLORS[layer]}">★</i>`;
   }
   const asc = h.ascensions ? ` <span class="asc-badge" title="Ascensão: ${h.ascensions}/${heroAscensionLimit(h)}">✦${h.ascensions}</span>` : '';

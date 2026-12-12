@@ -597,7 +597,7 @@ class Game {
     return old;
   }
 
-  // Ascensão (0.9.12): dobra o valor base de Poder, Velocidade e Estamina,
+  // Ascensão (0.9.12; +5 desde a 0.9.25) no valor base de Poder, Velocidade e Estamina,
   // gastando Essência. Limite de Ascensões pela raridade.
   ascendHero(hero) {
     if (!this.ownsHero(hero)) return false;
