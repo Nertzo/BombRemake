@@ -1,0 +1,72 @@
+// Renascer (0.9.11): reset completo da conta em troca de bônus permanentes.
+//
+// - Meta: 100.000 moedas no 1º Renascer; cada Renascer sobe a meta 25%,
+//   arredondando para cima (100.000 → 125.000 → 156.250 → 195.313 ...).
+// - Ao Renascer, cada bônus abaixo soma de novo (são cumulativos e nunca
+//   resetam).
+// - Debuff de rendimento: com o saldo de moedas acima da meta, todos os
+//   ganhos de moedas e Essência caem (-20% / -50% / -80%). Bônus de
+//   porcentagem (habilidade Mais Ganho e os bônus do Renascer) não são
+//   cortados pelo debuff: eles somam por fora e diminuem o efeito dele.
+
+const REBIRTH_FIRST_GOAL = 100000;
+const REBIRTH_GOAL_GROWTH = 1.25;
+
+// Bônus ganhos a CADA Renascer.
+const REBIRTH_BONUS = Object.freeze({
+  coins: 0.01,        // +1% de ganho de moedas
+  essence: 0.01,      // +1% de ganho de Essência
+  rareChest: 0.02,    // +2 pontos percentuais em cada baú Tier 3, 4 e 5 (sai do Tier 1)
+  rareHero: 2,        // +2 pontos percentuais em Super Raro, Épico, Lendário e Super Lendário (sai do Comum)
+  spinTicket: 0.005,  // +0,5 ponto percentual de giro da Roleta no baú de ouro
+  coupon: 0.005,      // +0,5 ponto percentual de cupom nos blocos
+});
+const REBIRTH_RARE_HERO_RARITIES = Object.freeze(['Super Raro', 'Épico', 'Lendário', 'Super Lendário']);
+const REBIRTH_RARE_CHEST_TYPES = Object.freeze([ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05]);
+
+// Debuff pelo saldo de moedas em relação à meta (do maior para o menor).
+const REBIRTH_DEBUFFS = Object.freeze([
+  { at: 5, cut: 0.8 },  // 500% da meta: -80%
+  { at: 2, cut: 0.5 },  // 200% da meta: -50%
+  { at: 1, cut: 0.2 },  // 100% da meta: -20%
+]);
+
+// Meta do próximo Renascer, depois de `count` Renasceres.
+function rebirthGoal(count) {
+  let goal = REBIRTH_FIRST_GOAL;
+  for (let i = 0; i < count; i++) goal = Math.ceil(goal * REBIRTH_GOAL_GROWTH);
+  return goal;
+}
+
+// Bônus totais com `count` Renasceres.
+function rebirthBonuses(count) {
+  const out = {};
+  for (const [k, v] of Object.entries(REBIRTH_BONUS)) out[k] = v * count;
+  return out;
+}
+
+// Corte de rendimento (0 a 0,8) para um saldo e uma meta.
+function rebirthDebuff(coins, goal) {
+  const ratio = coins / goal;
+  for (const d of REBIRTH_DEBUFFS) if (ratio >= d.at) return d.cut;
+  return 0;
+}
+
+// Raridade dos heróis: chances com o bônus do Renascer (em pontos
+// percentuais, tirados do Comum, que não fica negativo). Usado por toda
+// fonte que sorteia raridade (Loja, jaulas, Roleta, recompensas).
+let rebirthRareHeroBonus = 0;
+function effectiveRarityChances() {
+  if (!rebirthRareHeroBonus) return RARITY_CHANCES;
+  const list = RARITY_CHANCES.map((r) => ({ ...r }));
+  let moved = 0;
+  for (const r of list) {
+    if (REBIRTH_RARE_HERO_RARITIES.includes(r.rarity)) {
+      r.chance += rebirthRareHeroBonus;
+      moved += rebirthRareHeroBonus;
+    }
+  }
+  const comum = list.find((r) => r.rarity === 'Comum');
+  comum.chance = Math.max(0, comum.chance - moved);
+  return list;
+}

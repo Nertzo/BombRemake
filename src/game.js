@@ -65,7 +65,7 @@ const EVOLUTION_COST = 10; // 0.9.8: 25 heróis; 0.9.9f: 10
 const UPGRADE_QUANTITIES = Object.freeze([1, 10, 50, 100, 1000, 'max']);
 // Chance de ganhar 1 giro extra da Roleta ao destruir um baú. Desde a
 // 0.9.9a só o baú de ouro (BauTier03) pode dar giros.
-const WHEEL_SPIN_DROP_CHANCE = 0.10;
+const WHEEL_SPIN_DROP_CHANCE = 0.001; // 0.9.10: 0,1% (era 10%)
 const WHEEL_SPIN_DROP_TYPE = ObjectType.BAU_TIER03;
 
 // Vigia: segundos sem colocar bomba (com baús no mapa e Energia) até destravar.
@@ -81,6 +81,9 @@ class Game {
     this.rng = rng;
     this.heroes = [];       // todos os heróis adquiridos
     this.wallet = new Wallet();
+    this.rebirths = 0; // Renasceres feitos (0.9.11): os bônus nunca resetam
+    // Essência (0.9.10): moeda nova. Todo baú dá entre 0,01 e 1,00.
+    this.essence = new Wallet();
     this.house = new House();
     this.shop = new Shop(rng);
     this.wheel = new LuckyWheel();
@@ -118,7 +121,44 @@ class Game {
       raridadeBau: count(Ability.RARIDADE_BAU) * ABILITY_VALUES.raridadeBauBonus,
       chanceBau: count(Ability.CHANCE_BAU) * ABILITY_VALUES.chanceBauBonus,
       chanceJaula: count(Ability.CHANCE_JAULA) * ABILITY_VALUES.chanceJaulaBonus,
+      renascerBau: this.rebirthBonus.rareChest,
     };
+  }
+
+  // ---------- Renascer (0.9.11) ----------
+  get rebirthBonus() {
+    return rebirthBonuses(this.rebirths);
+  }
+  get rebirthGoal() {
+    return rebirthGoal(this.rebirths);
+  }
+  // Corte atual de rendimento pelo saldo (0, 0,2, 0,5 ou 0,8).
+  get incomeDebuff() {
+    return rebirthDebuff(this.wallet.coins, this.rebirthGoal);
+  }
+  get canRebirth() {
+    return this.wallet.coins + 1e-9 >= this.rebirthGoal;
+  }
+  // Multiplicador de um ganho: o debuff corta só a base; os bônus de
+  // porcentagem (habilidades e Renascer) somam por fora, sem corte.
+  gainMultiplier(percentBonus = 0) {
+    return Math.max(0, 1 - this.incomeDebuff) + percentBonus;
+  }
+  // Ganho de moedas (baús usam damageAt; aqui: recompensas e Roleta).
+  // Retorna o valor que entrou na carteira.
+  earnCoins(base) {
+    const coins = Math.round(base * this.gainMultiplier(this.rebirthBonus.coins) * 100) / 100;
+    this.wallet.add(coins);
+    return coins;
+  }
+  earnEssence(base) {
+    const amount = Math.round(base * this.gainMultiplier(this.rebirthBonus.essence) * 100) / 100;
+    this.essence.add(amount);
+    return amount;
+  }
+  // O bônus de raridade de heróis vale para todo sorteio de raridade.
+  applyRebirthGlobals() {
+    rebirthRareHeroBonus = this.rebirthBonus.rareHero;
   }
 
   newMap() {
@@ -430,10 +470,9 @@ class Game {
     const index = this.wheel.spin(this.rng, now);
     if (index === null) return null;
     const slice = WHEEL_SLICES[index]; // todas as fatias com a mesma chance
-    const result = { index, slice, coins: 0, hero: null, place: null, coupon: 0, perks: 0, spins: 0 };
+    const result = { index, slice, coins: 0, hero: null, place: null, coupon: 0, perks: 0, spins: 0, essence: 0 };
     if (slice.type === WheelPrize.MOEDAS) {
-      this.wallet.add(slice.amount);
-      result.coins = slice.amount;
+      result.coins = this.earnCoins(slice.amount);
     } else if (slice.type === WheelPrize.CUPOM) {
       this.shop.addCoupon(slice.discount);
       result.coupon = slice.discount;
@@ -443,9 +482,13 @@ class Game {
     } else if (slice.type === WheelPrize.GIROS) {
       this.wheel.extraSpins += slice.amount;
       result.spins = slice.amount;
+    } else if (slice.type === WheelPrize.ESSENCIA) {
+      result.essence = this.earnEssence(slice.amount);
     } else if (slice.type === WheelPrize.HEROI) {
-      const rarity = rollRarityAmong(slice.rarities, this.rng);
-      const data = randomHeroData(this.rng, rarity);
+      // Sem raridade definida: herói aleatório com as chances da Loja.
+      const data = slice.rarities
+        ? randomHeroData(this.rng, rollRarityAmong(slice.rarities, this.rng))
+        : randomHeroData(this.rng);
       // Com 15 heróis, o prêmio vai para o Depósito.
       Object.assign(result, this.grantHero(data));
     }
@@ -457,7 +500,7 @@ class Game {
     return this.upgradePerks > 0 || this.wallet.coins + 1e-9 >= heroUpgradeCost(hero.level);
   }
 
-  // Elevação (0.9.9g): +1 Estrela (até 5). Cada Estrela dá +50 de nível
+  // Elevação (0.9.9g): +1 Estrela (até 25 desde a 0.9.10). Cada Estrela dá +50 de nível
   // máximo. Custa 1.000 / 5.000 / 20.000 / 50.000 / 100.000 moedas.
   // As Estrelas são do herói: não passam para outro na Fusão ou Evolução.
   elevateHero(hero) {
@@ -501,10 +544,9 @@ class Game {
     const out = { done: 0, gains: { poder: 0, velocidade: 0, estamina: 0 }, perksUsed: 0, coinsSpent: 0 };
     for (let i = 0; i < count; i++) {
       const usePerk = this.upgradePerks > 0;
-      const key = this.upgradeHero(hero, usePerk);
-      if (!key) break;
+      if (!this.upgradeHero(hero, usePerk)) break;
       out.done++;
-      out.gains[key]++;
+      for (const k of HERO_UPGRADE_STATS) out.gains[k] += HERO_UPGRADE_GAIN;
       if (usePerk) out.perksUsed++;
       else out.coinsSpent += heroUpgradeCost(hero.level - 1);
     }
@@ -512,7 +554,7 @@ class Game {
   }
 
   // Upgrade (0.9.9d): até o nível 100. Custa 3 moedas no Nv. 1 e +1 por
-  // nível; sobe 1 nível e dá +1 num atributo sorteado (Poder, Velocidade ou
+  // nível; sobe 1 nível e dá +2 em Poder, Velocidade e Estamina (0.9.10; antes +1 sorteado em
   // Estamina), guardado em upgradeBonus, que pode passar do limite de Status.
   // Retorna o atributo que subiu, ou null.
   // Bombas já colocadas mantêm o poder antigo; as próximas usam o novo.
@@ -524,12 +566,12 @@ class Game {
       if (this.upgradePerks <= 0) return null;
       this.upgradePerks--;
     } else if (!this.wallet.spend(heroUpgradeCost(hero.level))) return null;
-    const key = HERO_UPGRADE_STATS[Math.floor(this.rng() * HERO_UPGRADE_STATS.length)];
+    // 0.9.10: +2 em Poder, Velocidade e Estamina a cada upgrade.
     hero.level++;
-    hero.upgradeBonus[key] += 1;
+    for (const k of HERO_UPGRADE_STATS) hero.upgradeBonus[k] += HERO_UPGRADE_GAIN;
     // Estamina a mais: a Bateria cresce e a Energia atual sobe junto.
-    if (key === 'estamina') hero.energy += ENERGY_PER_STAMINA;
-    return key;
+    hero.energy += ENERGY_PER_STAMINA * HERO_UPGRADE_GAIN;
+    return true;
   }
 
   get houseHeroes() {
@@ -617,8 +659,8 @@ class Game {
     for (const r of MAP_REWARDS) {
       if (n % r.every !== 0) continue;
       if (r.coins) {
-        this.wallet.add(r.coins);
-        this.pushEvent(`🏁 ${n} mapas concluídos! +${r.coins} moedas`);
+        const got = this.earnCoins(r.coins);
+        this.pushEvent(`🏁 ${n} mapas concluídos! +${got.toLocaleString('pt-BR')} moedas`);
       }
       if (r.heroAmong) {
         const rarity = r.heroAmong[Math.floor(this.rng() * r.heroAmong.length)];
@@ -635,7 +677,10 @@ class Game {
 
   // Entrega uma recompensa de missão. Retorna um texto extra para o aviso.
   grantMissionReward(reward) {
-    if (reward.coins) this.wallet.add(reward.coins);
+    if (reward.coins) {
+      const got = this.earnCoins(reward.coins);
+      if (Math.abs(got - reward.coins) > 0.001) return ` (${got.toLocaleString('pt-BR')} moedas com bônus/debuff)`;
+    }
     if (reward.spins) this.wheel.extraSpins += reward.spins;
     if (reward.hero) {
       const data = reward.hero === 'aleatorio' ? randomHeroData(this.rng) : randomHeroData(this.rng, reward.hero);
@@ -665,7 +710,9 @@ class Game {
     if (result.destroyed) {
       const def = getObjectDef(result.object.type);
       const bonus = def.category === Category.BAU && bomb ? bomb.coinBonus || 0 : 0;
-      const coins = Math.round((def.coins || 0) * (1 + bonus) * 100) / 100;
+      // Renascer (0.9.11): debuff corta a base; Mais Ganho e o bônus do
+      // Renascer somam por fora.
+      const coins = Math.round((def.coins || 0) * this.gainMultiplier(bonus + this.rebirthBonus.coins) * 100) / 100;
       if (coins > 0) {
         this.wallet.add(coins);
         const text = `+${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
@@ -674,8 +721,13 @@ class Game {
         // Missão "Money! Money! Money!": moedas ganhas no mapa nesta semana.
         if (def.category === Category.BAU) this.trackMission(MissionCounter.MOEDAS, coins);
       }
+      // Essência (0.9.10): todo baú dá entre 0,01 e 1,00.
+      if (def.category === Category.BAU) {
+        const essence = this.earnEssence((1 + Math.floor(this.rng() * 100)) / 100);
+        this.popups.push({ x, y: y - 0.35, text: `+${essence.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, color: ESSENCE_COLOR, timer: COIN_POPUP_SECONDS });
+      }
       // Só o baú de ouro (BauTier03) tem chance de dar um giro extra da Roleta.
-      if (result.object.type === WHEEL_SPIN_DROP_TYPE && this.rng() < WHEEL_SPIN_DROP_CHANCE) {
+      if (result.object.type === WHEEL_SPIN_DROP_TYPE && this.rng() < WHEEL_SPIN_DROP_CHANCE + this.rebirthBonus.spinTicket) {
         this.wheel.extraSpins++;
         this.popups.push({ x, y, text: '🎡 +1 Giro!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
         this.pushEvent('🎡 Um baú de ouro deu +1 giro na Roleta da Sorte!');
@@ -683,7 +735,7 @@ class Game {
       if (def.category === Category.DESTRUTIVO) {
         this.trackMission(MissionCounter.BLOCOS);
         // 0,1% de chance de cair um cupom de desconto para a Loja de heróis.
-        if (this.rng() < COUPON_DROP_CHANCE) {
+        if (this.rng() < COUPON_DROP_CHANCE + this.rebirthBonus.coupon) {
           const discount = rollCoupon(this.rng);
           this.shop.addCoupon(discount);
           this.popups.push({ x, y, text: `🎟️ ${discount}%`, color: '#ff9cf0', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });

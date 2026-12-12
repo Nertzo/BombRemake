@@ -74,6 +74,7 @@ function runIncomeSim(heroes, onProgress, onDone) {
   nextHeroId = savedId;
 
   const sim = new Game(incomeRng(9091));
+  sim.rebirths = game.rebirths; // bônus do Renascer valem na estimativa (o debuff não: saldo zerado)
   sim.trackMission = () => {};                      // sem missões
   sim.completeMap = function () { this.mapsCompleted++; }; // sem recompensas de mapa
   const stats = new Map(clones.map((c) => [c, { bombs: 0, coins: 0 }]));

@@ -1,12 +1,12 @@
 // Roleta da Sorte: 1 giro gratuito por dia (reseta à meia-noite, pelo
 // relógio do computador do jogador) + giros extras. Todas as fatias têm a
-// mesma chance. Desde a 0.9.9g são 240 fatias, 60% delas vazias:
-//   144x Vazio
-//   Moedas: 22x 5 · 11x 10 · 9x 50 · 4x 150 · 2x 1.000 · 1x 10.000
-//   Heróis: 1x Super Lendário · 1x Mega · 1x Super Mega · 1x Místico · 1x Super Místico
-//   Cupons: 10x 5% · 10x 10% · 10x 15%
-//   Perks de Upgrade: 5x 5 · 2x 10 · 1x 25
+// mesma chance. Desde a 0.9.10 são 192 fatias, 40% delas vazias (77):
+//   Moedas: 20x 10 · 15x 25 · 10x 50 · 5x 150 · 2x 500 · 1x 10.000
+//   Heróis: 10x aleatório (chances da Loja) · 1x Super Lendário · 1x Mega (0.9.11)
+//   Cupons: 10x 5% · 7x 10% · 5x 15% · 1x 50%
+//   Perks de Upgrade: 10x 1 · 5x 5 · 2x 10 · 1x 15
 //   Giros: 4x +5 giros
+//   Essência: 5x 5 Essências
 
 const WheelPrize = Object.freeze({
   VAZIO: 'vazio',
@@ -15,37 +15,41 @@ const WheelPrize = Object.freeze({
   CUPOM: 'cupom',
   PERK: 'perk',
   GIROS: 'giros',
+  ESSENCIA: 'essencia',
 });
 
 // Prêmios (sem as vazias) e quantas fatias cada um tem.
+// HEROI sem `rarities`: herói aleatório com as chances da Loja.
 const WHEEL_PRIZES = Object.freeze([
-  { count: 22, slice: { type: WheelPrize.MOEDAS, amount: 5 } },
-  { count: 11, slice: { type: WheelPrize.MOEDAS, amount: 10 } },
-  { count: 9, slice: { type: WheelPrize.MOEDAS, amount: 50 } },
-  { count: 4, slice: { type: WheelPrize.MOEDAS, amount: 150 } },
-  { count: 2, slice: { type: WheelPrize.MOEDAS, amount: 1000 } },
+  { count: 20, slice: { type: WheelPrize.MOEDAS, amount: 10 } },
+  { count: 15, slice: { type: WheelPrize.MOEDAS, amount: 25 } },
+  { count: 10, slice: { type: WheelPrize.MOEDAS, amount: 50 } },
+  { count: 5, slice: { type: WheelPrize.MOEDAS, amount: 150 } },
+  { count: 2, slice: { type: WheelPrize.MOEDAS, amount: 500 } },
   { count: 1, slice: { type: WheelPrize.MOEDAS, amount: 10000 } },
+  { count: 10, slice: { type: WheelPrize.HEROI, rarities: null } },
   { count: 1, slice: { type: WheelPrize.HEROI, rarities: ['Super Lendário'] } },
   { count: 1, slice: { type: WheelPrize.HEROI, rarities: ['Mega'] } },
-  { count: 1, slice: { type: WheelPrize.HEROI, rarities: ['Super Mega'] } },
-  { count: 1, slice: { type: WheelPrize.HEROI, rarities: ['Místico'] } },
-  { count: 1, slice: { type: WheelPrize.HEROI, rarities: ['Super Místico'] } },
   { count: 10, slice: { type: WheelPrize.CUPOM, discount: 5 } },
-  { count: 10, slice: { type: WheelPrize.CUPOM, discount: 10 } },
-  { count: 10, slice: { type: WheelPrize.CUPOM, discount: 15 } },
+  { count: 7, slice: { type: WheelPrize.CUPOM, discount: 10 } },
+  { count: 5, slice: { type: WheelPrize.CUPOM, discount: 15 } },
+  { count: 1, slice: { type: WheelPrize.CUPOM, discount: 50 } },
+  { count: 10, slice: { type: WheelPrize.PERK, amount: 1 } },
   { count: 5, slice: { type: WheelPrize.PERK, amount: 5 } },
   { count: 2, slice: { type: WheelPrize.PERK, amount: 10 } },
-  { count: 1, slice: { type: WheelPrize.PERK, amount: 25 } },
+  { count: 1, slice: { type: WheelPrize.PERK, amount: 15 } },
   { count: 4, slice: { type: WheelPrize.GIROS, amount: 5 } },
+  { count: 5, slice: { type: WheelPrize.ESSENCIA, amount: 5 } },
 ]);
-const WHEEL_EMPTY_SHARE = 0.6; // pelo menos 60% da roda é vazia
+const WHEEL_EMPTY_SHARE = 0.4; // 40% da roda é vazia
 
 function wheelPrizeLabel(slice) {
   switch (slice.type) {
     case WheelPrize.MOEDAS: return `${slice.amount.toLocaleString('pt-BR')} moedas`;
-    case WheelPrize.HEROI: return `Herói ${slice.rarities[0]}`;
+    case WheelPrize.HEROI: return slice.rarities ? `Herói ${slice.rarities[0]}` : 'Herói aleatório';
     case WheelPrize.CUPOM: return `Cupom ${slice.discount}%`;
-    case WheelPrize.PERK: return `${slice.amount} Perks de Upgrade`;
+    case WheelPrize.PERK: return slice.amount === 1 ? '1 Perk de Upgrade' : `${slice.amount} Perks de Upgrade`;
+    case WheelPrize.ESSENCIA: return `${slice.amount} Essências`;
     case WheelPrize.GIROS: return `+${slice.amount} giros`;
     default: return 'Vazio';
   }
@@ -87,7 +91,7 @@ function secondsUntilMidnight(date = new Date()) {
 // Sorteia a raridade entre as da fatia, na proporção da tabela da Loja
 // (com uma raridade só, como a fatia Super Lendário, é sempre ela).
 function rollRarityAmong(rarities, rng = Math.random) {
-  const options = RARITY_CHANCES.filter((r) => rarities.includes(r.rarity));
+  const options = currentRarityChances().filter((r) => rarities.includes(r.rarity));
   const total = options.reduce((sum, r) => sum + r.chance, 0);
   let roll = rng() * total;
   for (const r of options) {
