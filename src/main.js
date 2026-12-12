@@ -754,6 +754,12 @@ function frame(now) {
 const ERROR_STORAGE_KEY = 'bomber-idle-errors';
 let errorLog = [];
 try { errorLog = JSON.parse(localStorage.getItem(ERROR_STORAGE_KEY)) || []; } catch { errorLog = []; }
+// 0.9.28: cada erro guarda a versão em que aconteceu. Ao abrir uma versão
+// nova, os erros de versões antigas (já corrigidos ou não) são descartados,
+// para não aparecerem como se fossem da versão atual.
+const GAME_VERSION = (document.getElementById('game-version') || {}).textContent || '';
+errorLog = errorLog.filter((e) => e && e.version === GAME_VERSION);
+try { localStorage.setItem(ERROR_STORAGE_KEY, JSON.stringify(errorLog)); } catch { /* nada */ }
 const lastErrorAt = {};
 
 function logError(where, err) {
@@ -762,7 +768,7 @@ function logError(where, err) {
   const key = where + message.slice(0, 80);
   if (lastErrorAt[key] && Date.now() - lastErrorAt[key] < 10000) return; // não repete o mesmo erro a cada quadro
   lastErrorAt[key] = Date.now();
-  errorLog.push({ time: Date.now(), where, message });
+  errorLog.push({ time: Date.now(), where, message, version: GAME_VERSION });
   if (errorLog.length > 10) errorLog = errorLog.slice(-10);
   try { localStorage.setItem(ERROR_STORAGE_KEY, JSON.stringify(errorLog)); } catch { /* sem espaço: só não guarda */ }
 }
@@ -773,7 +779,7 @@ function renderErrorLog() {
   const box = $('error-log');
   box.hidden = errorLog.length === 0;
   $('error-log-text').value = errorLog.map((e) =>
-    `[${new Date(e.time).toLocaleString('pt-BR')}] ${e.where} (versão ${$('game-version').textContent})\n${e.message}`).join('\n\n');
+    `[${new Date(e.time).toLocaleString('pt-BR')}] ${e.where} (versão ${e.version})\n${e.message}`).join('\n\n');
 }
 
 // ---------- Controles ----------
