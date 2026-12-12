@@ -22,6 +22,8 @@ class GameLabPart {
       const gained = this.fuseHeroes(left, r);
       for (const k of FUSION_STATS) total[k] += gained[k];
     }
+    this.stats.fusions++;
+    this.stats.heroesFused += rights.length;
     return total;
   }
 
@@ -53,13 +55,17 @@ class GameLabPart {
     if (Rarity.indexOf(main.rarity) >= Rarity.length - 1) return false;
     if (sacrifices.length !== EVOLUTION_COST || new Set(sacrifices).size !== EVOLUTION_COST) return false;
     if (this.wallet.coins + 1e-9 < EVOLUTION_COIN_COST[main.rarity]) return false;
+    if (this.essence.coins + 1e-9 < evolutionEssenceCost(main.rarity)) return false;
     return sacrifices.every((h) => h !== main && this.ownsHero(h) && h.rarity === main.rarity);
   }
 
   evolveHero(main, sacrifices) {
     if (!this.canEvolve(main, sacrifices)) return null;
+    const essenceCost = evolutionEssenceCost(main.rarity);
     if (!this.wallet.spend(EVOLUTION_COIN_COST[main.rarity])) return null;
+    if (essenceCost) this.essence.spend(essenceCost);
     for (const h of sacrifices) this.removeOwnedHero(h);
+    this.stats.evolutions++;
     const from = main.rarity;
     const to = Rarity[Rarity.indexOf(from) + 1];
     const def = RARITY_DEFS[to];
@@ -84,13 +90,14 @@ class GameLabPart {
   }
 
   // Elevação (0.9.9g): +1 Estrela (até 25 desde a 0.9.10). Cada Estrela dá +50 de nível
-  // máximo. Custa 1.000 / 5.000 / 20.000 / 50.000 / 100.000 moedas.
+  // máximo. Custa Essência desde a 0.9.33: 50, 100, 150… (+50 por Estrela).
   // As Estrelas são do herói: não passam para outro na Fusão ou Evolução.
   elevateHero(hero) {
     if (!this.ownsHero(hero)) return false;
     const cost = heroElevationCost(hero);
-    if (cost === null || !this.wallet.spend(cost)) return false;
+    if (cost === null || !this.essence.spend(cost)) return false;
     hero.stars = (hero.stars || 0) + 1;
+    this.stats.elevations++;
     return true;
   }
 
@@ -103,6 +110,7 @@ class GameLabPart {
     const old = [...hero.abilities];
     hero.abilities = new Set(fillAbilities([], RARITY_DEFS[hero.rarity].abilityCount, this.rng));
     hero.rerolls = (hero.rerolls || 0) + 1;
+    this.stats.rerolls++;
     return old;
   }
 
@@ -114,6 +122,7 @@ class GameLabPart {
     if (cost === null || !this.essence.spend(cost)) return false;
     const before = heroMaxEnergy(hero);
     hero.ascensions = (hero.ascensions || 0) + 1;
+    this.stats.ascensions++;
     // A Bateria cresce e a Energia atual sobe junto.
     hero.energy += heroMaxEnergy(hero) - before;
     return true;
@@ -176,6 +185,7 @@ class GameLabPart {
     } else if (!this.wallet.spend(heroUpgradeCost(hero.level))) return null;
     // 0.9.10: +2 em Poder, Velocidade e Estamina a cada upgrade.
     hero.level++;
+    this.stats.upgrades++;
     const maxBefore = heroMaxEnergy(hero);
     for (const k of HERO_UPGRADE_STATS) hero.upgradeBonus[k] += HERO_UPGRADE_GAIN;
     // Estamina a mais: a Bateria cresce e a Energia atual sobe junto.

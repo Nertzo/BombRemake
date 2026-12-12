@@ -86,6 +86,7 @@
     .t-purple { --t1: #c88aff; --t2: #8a3ed8; --t3: #3a1068; }
     .t-teal { --t1: #5ae0d0; --t2: #1ea898; --t3: #0a4a44; }
     .t-pink { --t1: #ff8ad0; --t2: #e03ea0; --t3: #6a0a44; }
+    .t-gold { --t1: #ffd66a; --t2: #d89a1a; --t3: #6a4204; }
     .tab .tab-badge { position: absolute; top: -7px; right: -6px; margin: 0; }
     main { padding-bottom: 110px !important; }
     footer { padding-bottom: 100px; }
@@ -496,6 +497,13 @@
       font-size: 15px;
     }
     .offline-summary .coin { display: inline-block; vertical-align: -2px; }
+    .offline-details { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; text-align: left; }
+    .offline-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .offline-chips { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+    .offline-chip { display: inline-flex; align-items: center; gap: 3px; }
+    .offline-sprite { width: 24px; height: 24px; image-rendering: pixelated; }
+    .offline-chip .mini-portrait { width: 24px; height: 24px; image-rendering: pixelated; }
+    .offline-go { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0; }
     #offline-ok[hidden] { display: none; }
     .house-content {
       display: flex;
@@ -863,6 +871,26 @@
     .income-tabs button.active { background: #e8b923; color: var(--bg); }
     .income-box { padding: 12px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
     .income-box[hidden] { display: none; }
+    /* ---------- Estatísticas (0.9.34) ---------- */
+    #page-estatisticas { max-width: 820px; margin: 0 auto; flex-direction: column; gap: 12px; }
+    #stats-body { display: flex; flex-direction: column; gap: 12px; }
+    .stats-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .stats-big { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; background: #3a1f12; color: #fff;
+      box-shadow: 0 -3px 0 #1e0f08, 0 3px 0 #1e0f08, -3px 0 0 #1e0f08, 3px 0 0 #1e0f08, inset 0 0 0 2px #c8702a; margin: 3px; text-align: center; }
+    .stats-big .stats-label { font-size: 14px; color: #ffd9a0; }
+    .stats-big .stats-value { font-family: 'Press Start 2P', monospace; font-size: 15px; color: #ffd84a; text-shadow: 2px 2px 0 #1e0f08; word-break: break-all; }
+    .stats-box { padding: 10px 12px; background: var(--card); display: flex; flex-direction: column; gap: 8px; }
+    .stats-box h4 { margin: 0; font-family: 'Press Start 2P', monospace; font-size: 11px; color: #c0392b; letter-spacing: 1px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 14px; }
+    .stats-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 2px dotted rgba(90, 50, 20, 0.25); font-size: 16px; }
+    .stats-row b { color: #2a1408; }
+    .stats-row .stats-ico { width: 20px; height: 20px; image-rendering: pixelated; vertical-align: -4px; margin-right: 4px; }
+    .stats-chests { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
+    .stats-chest { display: flex; align-items: center; gap: 6px; font-size: 16px; }
+    .stats-chest img { width: 32px; height: 32px; image-rendering: pixelated; }
+    .stats-best { display: flex; align-items: center; gap: 10px; }
+    .stats-best .hero-portrait { width: 48px; height: 48px; }
+    .stats-note { font-size: 14px; }
     .income-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .income-team-list { display: flex; flex-wrap: wrap; gap: 4px; }
     .income-chip .hero-portrait { width: 40px; height: 40px; }
@@ -1040,7 +1068,7 @@
     .fab .tab-badge { position: absolute; top: -4px; right: -4px; margin: 0; }
     .fab .trainer-dot { position: absolute; top: 4px; right: 6px; }
     @keyframes fab-float { 50% { transform: translateY(-4px); } }
-    body.mobile .inv-window { width: calc(calc(100 * var(--vw, 1vw)) - 12px); height: calc(100% - 270px - env(safe-area-inset-bottom)); top: 168px; transform: translateX(-50%); padding: 26px 8px 8px; }
+    body.mobile .inv-window { width: calc(calc(100 * var(--vw, 1vw)) - 12px); height: calc(100% - 310px - env(safe-area-inset-bottom)); top: 168px; transform: translateX(-50%); padding: 26px 8px 8px; }
     body.mobile .inv-ribbon { font-size: 13px; padding: 5px 18px; }
     body.mobile .inv-close { right: -4px; top: -12px; }
     body.mobile .inv-body { display: flex; flex-direction: column; overflow-y: auto; gap: 8px; }
@@ -1063,7 +1091,7 @@
     }
     .pop-scroll > h2:first-child { display: none; }
     .pop-scroll > * { max-width: 100%; }
-    body.mobile .pop-window { top: 70px; height: calc(100% - 150px - env(safe-area-inset-bottom)); }
+    body.mobile .pop-window { top: 70px; height: calc(100% - 214px - env(safe-area-inset-bottom)); }
     body.mobile .pop-scroll { padding: 8px; }
     /* Banco de Heróis em grade (0.9.20): quadradinhos com o herói, como um inventário */
     .inv-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) !important; }
@@ -1153,7 +1181,7 @@
 
     /* Menu no celular: botões menores, numa linha */
     body.mobile .dock { right: 6px; bottom: max(6px, env(safe-area-inset-bottom)); gap: 4px; }
-    body.mobile .dock-panel { gap: 4px; padding: 4px; }
+    body.mobile .dock-panel { gap: 4px; padding: 4px; display: grid; grid-template-columns: repeat(4, auto); }
     body.mobile .menu-tile { width: 52px; height: 58px; font-size: 8px; padding: 2px 1px; min-height: 0; border-width: 2px; }
     body.mobile .menu-icon { width: 36px; height: 36px; }
     body.mobile .dock-toggle { width: 34px; height: 58px; min-height: 0; }
@@ -1231,6 +1259,8 @@
       body.mobile #map-zoom { position: fixed; right: 8px; bottom: calc(54px + env(safe-area-inset-bottom)); z-index: 14; min-height: 34px; padding: 4px 10px; font-size: 14px; opacity: 0.92; }
       body.mobile #map-title { flex: 1 1 auto; }
       body.mobile #toasts { top: 50px; left: auto; right: 8px; width: min(420px, calc(60 * var(--vw, 1vw))); }
+      body.mobile .dock-panel { display: flex; } /* deitado: cabe numa linha só */
+      body.mobile .pop-window { height: calc(100% - 150px - env(safe-area-inset-bottom)); }
     }
 
     /* =====================================================================
@@ -1419,7 +1449,7 @@
     .buy-group button.secondary { background: linear-gradient(var(--b1) 0 50%, var(--b2) 50% 100%); color: #fff; }
     .buy-group { gap: 12px; }
     /* Quadros dentro das janelas: borda pixelada fina */
-    .shop-card, .shop-bar, .income-box, .rebirth-box, .hero-carousel, .result-row, .lab-side, .fusion-side,
+    .shop-card, .shop-bar, .income-box, .rebirth-box, .stats-box, .hero-carousel, .result-row, .lab-side, .fusion-side,
     .depot-row, .pick-card, .mission-row, .info-section, .trainer-box, .house-panel {
       border: none !important;
       box-shadow: 0 -2px 0 #9a7448, 0 2px 0 #9a7448, -2px 0 0 #9a7448, 2px 0 0 #9a7448, inset 0 -3px 0 #c49e6a;
@@ -1805,6 +1835,11 @@
     </section>
 
     <!-- Aba Renascer (0.9.11) -->
+    <section class="page" id="page-estatisticas">
+      <h2>Estatísticas</h2>
+      <div id="stats-body"></div>
+    </section>
+
     <section class="page" id="page-renascer">
       <h2>Renascer</h2>
       <div class="muted rebirth-intro">Alcance a meta de moedas para Renascer: a conta é resetada por completo e você ganha bônus permanentes.</div>
@@ -1862,7 +1897,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.32</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.34</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1931,6 +1966,7 @@
       <p id="depot-note"></p>
       <div class="depot-list" id="depot-list"></div>
       <div class="modal-actions">
+        <button class="danger" id="depot-bulk-delete">Excluir em lote</button>
         <button class="secondary" id="depot-close">Fechar</button>
       </div>
     </div>
@@ -2083,6 +2119,7 @@
       <button class="tab menu-tile t-green" data-tab="loja"><img class="menu-icon" alt=""><span class="tab-label">Loja</span></button>
       <button class="tab menu-tile t-purple" data-tab="roleta"><img class="menu-icon" alt=""><span class="tab-label">Roleta</span><span class="tab-badge" id="wheel-badge"></span></button>
       <button class="tab menu-tile t-teal" data-tab="rendimento"><img class="menu-icon" alt=""><span class="tab-label">Rendimento</span></button>
+      <button class="tab menu-tile t-gold" data-tab="estatisticas"><img class="menu-icon" alt=""><span class="tab-label">Estatísticas</span></button>
       <button class="tab menu-tile t-pink" data-tab="renascer"><img class="menu-icon" alt=""><span class="tab-label">Renascer</span><span class="tab-badge" id="rebirth-badge"></span></button>
     </div>
     <button class="dock-toggle" id="dock-toggle" aria-label="Abrir menu"><span class="dock-arrow"></span><span class="dock-dot" id="dock-dot"></span></button>
@@ -2113,61 +2150,63 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.32"></script>
-  <script src="src/map.js?v=0.9.32"></script>
-  <script src="src/generator.js?v=0.9.32"></script>
-  <script src="src/heroes.js?v=0.9.32"></script>
-  <script src="src/wallet.js?v=0.9.32"></script>
-  <script src="src/rebirth.js?v=0.9.32"></script>
-  <script src="src/house.js?v=0.9.32"></script>
-  <script src="src/shop.js?v=0.9.32"></script>
-  <script src="src/wheel.js?v=0.9.32"></script>
-  <script src="src/missions.js?v=0.9.32"></script>
-  <script src="src/ai.js?v=0.9.32"></script>
-  <script src="src/game.js?v=0.9.32"></script>
-  <script src="src/game/economy.js?v=0.9.32"></script>
-  <script src="src/game/roster.js?v=0.9.32"></script>
-  <script src="src/game/trainer.js?v=0.9.32"></script>
-  <script src="src/game/lab.js?v=0.9.32"></script>
-  <script src="src/game/house.js?v=0.9.32"></script>
-  <script src="src/game/rewards.js?v=0.9.32"></script>
-  <script src="src/game/combat.js?v=0.9.32"></script>
-  <script src="src/sprites.js?v=0.9.32"></script>
-  <script src="src/sprites/hero-front.js?v=0.9.32"></script>
-  <script src="src/sprites/hero-side-back.js?v=0.9.32"></script>
-  <script src="src/sprites/heroes.js?v=0.9.32"></script>
-  <script src="src/sprites/coins.js?v=0.9.32"></script>
-  <script src="src/menu-icons.js?v=0.9.32"></script>
-  <script src="src/ability-icons.js?v=0.9.32"></script>
-  <script src="src/render.js?v=0.9.32"></script>
-  <script src="src/save.js?v=0.9.32"></script>
+  <script src="src/objects.js?v=0.9.34"></script>
+  <script src="src/map.js?v=0.9.34"></script>
+  <script src="src/generator.js?v=0.9.34"></script>
+  <script src="src/heroes.js?v=0.9.34"></script>
+  <script src="src/wallet.js?v=0.9.34"></script>
+  <script src="src/stats.js?v=0.9.34"></script>
+  <script src="src/rebirth.js?v=0.9.34"></script>
+  <script src="src/house.js?v=0.9.34"></script>
+  <script src="src/shop.js?v=0.9.34"></script>
+  <script src="src/wheel.js?v=0.9.34"></script>
+  <script src="src/missions.js?v=0.9.34"></script>
+  <script src="src/ai.js?v=0.9.34"></script>
+  <script src="src/game.js?v=0.9.34"></script>
+  <script src="src/game/economy.js?v=0.9.34"></script>
+  <script src="src/game/roster.js?v=0.9.34"></script>
+  <script src="src/game/trainer.js?v=0.9.34"></script>
+  <script src="src/game/lab.js?v=0.9.34"></script>
+  <script src="src/game/house.js?v=0.9.34"></script>
+  <script src="src/game/rewards.js?v=0.9.34"></script>
+  <script src="src/game/combat.js?v=0.9.34"></script>
+  <script src="src/sprites.js?v=0.9.34"></script>
+  <script src="src/sprites/hero-front.js?v=0.9.34"></script>
+  <script src="src/sprites/hero-side-back.js?v=0.9.34"></script>
+  <script src="src/sprites/heroes.js?v=0.9.34"></script>
+  <script src="src/sprites/coins.js?v=0.9.34"></script>
+  <script src="src/menu-icons.js?v=0.9.34"></script>
+  <script src="src/ability-icons.js?v=0.9.34"></script>
+  <script src="src/render.js?v=0.9.34"></script>
+  <script src="src/save.js?v=0.9.34"></script>
   <!-- Interface (src/ui). Ordem importa: veja docs/ARQUITETURA.md. boot.js sempre por último. -->
-  <script src="src/ui/app.js?v=0.9.32"></script>
-  <script src="src/ui/format.js?v=0.9.32"></script>
-  <script src="src/ui/hero-bank.js?v=0.9.32"></script>
-  <script src="src/ui/panels.js?v=0.9.32"></script>
-  <script src="src/ui/loop.js?v=0.9.32"></script>
-  <script src="src/ui/map-input.js?v=0.9.32"></script>
-  <script src="src/ui/shop-buy.js?v=0.9.32"></script>
-  <script src="src/ui/depot.js?v=0.9.32"></script>
-  <script src="src/ui/lab-fusion.js?v=0.9.32"></script>
-  <script src="src/ui/lab-evolution.js?v=0.9.32"></script>
-  <script src="src/ui/missions-ui.js?v=0.9.32"></script>
-  <script src="src/ui/notices.js?v=0.9.32"></script>
-  <script src="src/ui/settings.js?v=0.9.32"></script>
-  <script src="src/ui/session.js?v=0.9.32"></script>
-  <script src="src/ui/mode-screen.js?v=0.9.32"></script>
-  <script src="src/ui/wheel-ui.js?v=0.9.32"></script>
-  <script src="src/ui/house-art.js?v=0.9.32"></script>
-  <script src="src/ui/house-scenes.js?v=0.9.32"></script>
-  <script src="src/ui/house-ui.js?v=0.9.32"></script>
-  <script src="src/ui/shop-ui.js?v=0.9.32"></script>
-  <script src="src/ui/income-ui.js?v=0.9.32"></script>
-  <script src="src/ui/info-ui.js?v=0.9.32"></script>
-  <script src="src/ui/rebirth-ui.js?v=0.9.32"></script>
-  <script src="src/ui/lab-extra-ui.js?v=0.9.32"></script>
-  <script src="src/ui/card-picker.js?v=0.9.32"></script>
-  <script src="src/ui/backup.js?v=0.9.32"></script>
-  <script src="src/ui/boot.js?v=0.9.32"></script>
+  <script src="src/ui/app.js?v=0.9.34"></script>
+  <script src="src/ui/format.js?v=0.9.34"></script>
+  <script src="src/ui/hero-bank.js?v=0.9.34"></script>
+  <script src="src/ui/panels.js?v=0.9.34"></script>
+  <script src="src/ui/loop.js?v=0.9.34"></script>
+  <script src="src/ui/map-input.js?v=0.9.34"></script>
+  <script src="src/ui/shop-buy.js?v=0.9.34"></script>
+  <script src="src/ui/depot.js?v=0.9.34"></script>
+  <script src="src/ui/lab-fusion.js?v=0.9.34"></script>
+  <script src="src/ui/lab-evolution.js?v=0.9.34"></script>
+  <script src="src/ui/missions-ui.js?v=0.9.34"></script>
+  <script src="src/ui/notices.js?v=0.9.34"></script>
+  <script src="src/ui/settings.js?v=0.9.34"></script>
+  <script src="src/ui/session.js?v=0.9.34"></script>
+  <script src="src/ui/mode-screen.js?v=0.9.34"></script>
+  <script src="src/ui/wheel-ui.js?v=0.9.34"></script>
+  <script src="src/ui/house-art.js?v=0.9.34"></script>
+  <script src="src/ui/house-scenes.js?v=0.9.34"></script>
+  <script src="src/ui/house-ui.js?v=0.9.34"></script>
+  <script src="src/ui/shop-ui.js?v=0.9.34"></script>
+  <script src="src/ui/income-ui.js?v=0.9.34"></script>
+  <script src="src/ui/info-ui.js?v=0.9.34"></script>
+  <script src="src/ui/rebirth-ui.js?v=0.9.34"></script>
+  <script src="src/ui/stats-ui.js?v=0.9.34"></script>
+  <script src="src/ui/lab-extra-ui.js?v=0.9.34"></script>
+  <script src="src/ui/card-picker.js?v=0.9.34"></script>
+  <script src="src/ui/backup.js?v=0.9.34"></script>
+  <script src="src/ui/boot.js?v=0.9.34"></script>
 </body>
 </html>

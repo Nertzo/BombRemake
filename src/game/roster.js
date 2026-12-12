@@ -86,8 +86,12 @@ class GameRosterPart {
   // Retorna { hero, place } (place: HeroPlace).
   grantHero(data) {
     const hero = createHero(data);
-    if (this.addHero(hero)) return { hero, place: HeroPlace.HEROIS };
-    if (this.addToDepot(hero)) return { hero, place: HeroPlace.DEPOSITO };
+    const place = this.addHero(hero) ? HeroPlace.HEROIS : this.addToDepot(hero) ? HeroPlace.DEPOSITO : null;
+    if (place) {
+      this.stats.heroesObtained++;
+      this.stats.heroesByRarity[hero.rarity] = (this.stats.heroesByRarity[hero.rarity] || 0) + 1;
+      return { hero, place };
+    }
     this.cagedHeroes.push(data);
     return { hero, place: HeroPlace.LIBERTAR };
   }
@@ -192,6 +196,7 @@ class GameRosterPart {
     if (idx === -1) return false;
     this.depot.splice(idx, 1);
     hero.location = null;
+    this.stats.heroesDeleted++;
     return true;
   }
 

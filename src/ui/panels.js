@@ -53,6 +53,7 @@ function renderPanels() {
 
   if (activeTab === 'roleta' && typeof renderWheelPanel === 'function') renderWheelPanel();
   if (activeTab === 'renascer' && typeof renderRebirthPage === 'function') renderRebirthPage();
+  if (activeTab === 'estatisticas' && typeof renderStatsPage === 'function') renderStatsPage();
 
   if (activeTab === 'herois') {
     const full = game.isHeroLimitReached;

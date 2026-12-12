@@ -17,6 +17,7 @@ function heroInfoBlock(h, extra = '') {
 }
 
 function renderDepot() {
+  queueMicrotask(updateDepotBulkButton);
   const swapHero = game.depot.find((h) => h.id === swapDepotId) || null;
   if (!swapHero) swapDepotId = null;
 
@@ -120,4 +121,43 @@ $('depot-list').addEventListener('click', (e) => {
   renderDepot();
   renderPanels();
 });
+// Exclusão em lote (0.9.33): abre os heróis do Depósito em cartas, com os
+// mesmos botões de marcar da Fusão (Marcar todos, um por raridade, Limpar)
+// e o filtro de ordem. Pede confirmação antes de excluir.
+function updateDepotBulkButton() {
+  const btn = $('depot-bulk-delete');
+  btn.disabled = !game.depot.length || swapDepotId !== null;
+}
+
+$('depot-bulk-delete').addEventListener('click', () => {
+  if (!game.depot.length) return;
+  openCardPicker({
+    title: 'Excluir heróis do Depósito',
+    note: 'Marque os heróis do Depósito de Heróis que serão excluídos. Você confirma no próximo passo.',
+    candidates: () => [...game.depot],
+    multi: true,
+    selected: [],
+    tools: rarityMarkTools(),
+    summary: (picked) => (picked.length
+      ? `${picked.length} herói(s) marcado(s) para excluir · ${Rarity.filter((r) => picked.some((h) => h.rarity === r)).map((r) => `${r} ${picked.filter((h) => h.rarity === r).length}`).join(' · ')}`
+      : 'Nenhum herói marcado'),
+    onOk: (ids) => {
+      const set = new Set(ids);
+      const doomed = game.depot.filter((h) => set.has(h.id));
+      if (!doomed.length) return;
+      showMessage('Excluir heróis?', `${doomed.length} herói(s) do Depósito de Heróis serão excluídos para sempre. Essa ação não pode ser desfeita.`, {
+        okLabel: `Excluir ${doomed.length}`,
+        onOk: () => {
+          for (const h of doomed) game.deleteDepotHero(h);
+          pendingDeleteId = null;
+          showToast(`${doomed.length} herói(s) excluído(s) do Depósito de Heróis.`);
+          saveGame(game);
+          renderDepot();
+          renderPanels();
+        },
+      });
+    },
+  });
+});
+
 $('buy-result-ok').addEventListener('click', () => $('buy-result-modal').classList.remove('open'));

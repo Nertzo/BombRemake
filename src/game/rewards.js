@@ -8,14 +8,17 @@ class GameRewardsPart {
     const index = this.wheel.spin(this.rng, now);
     if (index === null) return null;
     const slice = WHEEL_SLICES[index]; // todas as fatias com a mesma chance
+    this.stats.spins++;
     const result = { index, slice, coins: 0, hero: null, place: null, coupon: 0, perks: 0, spins: 0, essence: 0 };
     if (slice.type === WheelPrize.MOEDAS) {
       result.coins = this.earnCoins(slice.amount);
     } else if (slice.type === WheelPrize.CUPOM) {
       this.shop.addCoupon(slice.discount);
+      this.stats.coupons++;
       result.coupon = slice.discount;
     } else if (slice.type === WheelPrize.PERK) {
       this.upgradePerks += slice.amount;
+      this.stats.perks += slice.amount;
       result.perks = slice.amount;
     } else if (slice.type === WheelPrize.GIROS) {
       this.wheel.extraSpins += slice.amount;
@@ -46,6 +49,7 @@ class GameRewardsPart {
   // semanal "SpeedRun de Mapa".
   completeMap() {
     this.mapsCompleted++;
+    this.stats.maps++;
     const n = this.mapsCompleted;
     for (const r of MAP_REWARDS) {
       if (n % r.every !== 0) continue;
@@ -60,6 +64,7 @@ class GameRewardsPart {
       }
       if (r.perks) {
         this.upgradePerks += r.perks;
+        this.stats.perks += r.perks;
         this.pushEvent(`🏁 ${n} mapas concluídos! +1 Perk de Upgrade de Herói grátis (você tem ${this.upgradePerks})`);
       }
     }

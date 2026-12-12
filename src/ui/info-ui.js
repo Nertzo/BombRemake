@@ -106,7 +106,7 @@ function buildGlossary() {
         fmtN(RARITY_STAT_LIMITS[r]),
         `${fmtN(FUSION_COIN_COST[r])}`,
         `+${FUSION_STAT_GAIN[r]} em cada`,
-        next ? `${fmtN(EVOLUTION_COIN_COST[r])} → ${next}` : '—',
+        next ? `${fmtN(EVOLUTION_COIN_COST[r])}${evolutionEssenceCost(r) ? ` + ${fmtN(evolutionEssenceCost(r))} Essências` : ''} → ${next}` : '—',
       ];
     }),
   ) + `<p class="muted">Limite de Status: o máximo de Poder, Velocidade e Estamina (base + Fusão) de cada raridade. O bônus de Upgrade pode passar do limite.</p>`));
@@ -125,7 +125,7 @@ function buildGlossary() {
       <li><b>Perk de Upgrade:</b> um upgrade grátis. Ganho a cada 25 mapas e na Roleta; é usado antes das moedas.</li>
     </ul>
     <p><b>Elevação:</b> dá 1 Estrela (até ${HERO_MAX_STARS}). Cada Estrela libera +${LEVELS_PER_STAR} níveis de Upgrade. As Estrelas aparecem em 5 posições que mudam de cor a cada conjunto de 5: ${STAR_SET_NAMES.map((n, i) => `<b style="color:${STAR_SET_COLORS[i]}">${n}</b>`).join(' › ')}.</p>
-    ${infoTable(['Estrela', 'Visual', 'Custo', 'Nível máximo'], ELEVATION_COSTS.map((c, i) => [`${i + 1}`, starsBadge({ stars: i + 1 }), `${fmtN(c)} moedas`, fmtN(HERO_MAX_LEVEL + LEVELS_PER_STAR * (i + 1))]))}
+    ${infoTable(['Estrela', 'Visual', 'Custo', 'Nível máximo'], ELEVATION_COSTS.map((c, i) => [`${i + 1}`, starsBadge({ stars: i + 1 }), `${fmtN(c)} Essências`, fmtN(HERO_MAX_LEVEL + LEVELS_PER_STAR * (i + 1))]))}
     <p class="muted">As Estrelas são do herói: não passam para outro na Fusão nem na Evolução.</p>`));
 
   sections.push(infoSection('🧪 Laboratório: Fusão, Evolução, Re-Roll e Ascensão', `
@@ -134,7 +134,7 @@ function buildGlossary() {
       <li>Cada herói da direita custa moedas pela raridade (tabela "Raridades"), mais o custo de todos os heróis que já foram fundidos nele.</li>
       <li>Fusões com Épico ou acima na direita pedem confirmação.</li>
     </ul>
-    <p><b>Evolução:</b> o herói principal sobe 1 raridade gastando <b>${EVOLUTION_COST} heróis da mesma raridade</b> e moedas (tabela "Raridades").</p>
+    <p><b>Evolução:</b> o herói principal sobe 1 raridade gastando <b>${EVOLUTION_COST} heróis da mesma raridade</b> e moedas; para Mega, Super Mega, Místico e Super Místico, também Essência (tabela "Raridades").</p>
     <ul>
       <li>Os atributos base são sorteados de novo na faixa da raridade nova e nunca diminuem.</li>
       <li>Quantidade de Bombas, Range e número de habilidades passam a ser os da raridade nova (as habilidades novas são sorteadas).</li>
@@ -157,7 +157,7 @@ function buildGlossary() {
       [infoSprite(SPRITES[ObjectType.DESTRUTIVO]), 'Bloco', '1', `${pctN(COUPON_DROP_CHANCE, 1)} de chance de cupom`, pctN(spawnChance(ObjectType.DESTRUTIVO))],
       [infoSprite(SPRITES[ObjectType.PAREDE]), 'Parede', 'Indestrutível', '—', 'Fixa'],
     ],
-  ) + `<p>${essenceIcon()} <b>Essência:</b> moeda azul nova. Todo baú dá um valor sorteado entre 0,01 e 1,00 (também sai na Roleta). O uso dela chega em uma próxima atualização.</p>
+  ) + `<p>${essenceIcon()} <b>Essência:</b> moeda azul nova. Todo baú dá um valor sorteado entre 0,01 e 1,00 (também sai na Roleta). Ela paga a Elevação (50 Essências na 1ª Estrela e +50 a cada uma), a Ascensão e a Evolução para Mega, Super Mega, Místico e Super Místico.</p>
     <p><b>Cupons de desconto</b> (só para comprar heróis na Loja): ${COUPONS.map((c) => `${c.discount}% (${fmtN(c.chance)}% dos cupons)`).join(' · ')}.</p>
     <p class="muted">"Chance por célula": de cada célula livre do mapa. As habilidades Raridade de Baú, Chance de Baú e Chance de Jaula mudam essas chances no próximo mapa.</p>`));
 

@@ -121,15 +121,15 @@ function elevationAction(h) {
   const cost = heroElevationCost(h);
   if (cost === null) return { label: `Elevação ★${HERO_MAX_STARS}/${HERO_MAX_STARS} · máxima`, act: 'elevate', cls: 'secondary elevate', disabled: true };
   return {
-    label: `Elevação ★${(h.stars || 0) + 1} · ${cost.toLocaleString('pt-BR')} moedas`,
-    act: 'elevate', cls: 'secondary elevate', disabled: game.wallet.coins + 1e-9 < cost,
+    label: `Elevação ★${(h.stars || 0) + 1} · ${cost.toLocaleString('pt-BR')} Essências`,
+    act: 'elevate', cls: 'secondary elevate', disabled: game.essence.coins + 1e-9 < cost,
   };
 }
 
 function doElevate(hero) {
   const cost = heroElevationCost(hero);
   if (cost === null || !game.elevateHero(hero)) return;
-  showToast(`★ ${hero.name} recebeu a ${hero.stars}ª Estrela! Nível máximo: ${heroMaxLevel(hero)} · -${cost.toLocaleString('pt-BR')} moedas`);
+  showToast(`★ ${hero.name} recebeu a ${hero.stars}ª Estrela! Nível máximo: ${heroMaxLevel(hero)} · -${cost.toLocaleString('pt-BR')} Essências`);
   saveGame(game);
 }
 
