@@ -1190,11 +1190,11 @@ function renderFusion() {
   fusionRightIds = fusionRightIds.filter((id) => id !== fusionLeftId && findOwnedHero(id));
   const left = findOwnedHero(fusionLeftId);
   const rights = fusionRights();
-  $('fusion-left-pick').textContent = left ? '🃏 Trocar herói' : '🃏 Escolher um Herói';
+  $('fusion-left-pick').textContent = left ? 'Trocar herói' : 'Escolher um Herói';
   setHTML('fusion-left-info', left ? selectedHeroSlot(left) : '<div class="muted">Nenhum herói escolhido.</div>');
   setHTML('fusion-right-info', fusionRightInfo(rights));
   const pickBtn = $('fusion-right-pick');
-  pickBtn.textContent = rights.length ? `🃏 Escolher heróis (${rights.length} escolhido${rights.length > 1 ? 's' : ''})` : '🃏 Escolher heróis';
+  pickBtn.textContent = rights.length ? `Escolher heróis (${rights.length} escolhido${rights.length > 1 ? 's' : ''})` : 'Escolher heróis';
   pickBtn.disabled = !left;
 
   const valid = !!left && rights.length > 0 && rights.every((r) => game.canFuse(left, r));
@@ -1423,7 +1423,7 @@ function renderEvolution() {
   const main = findOwnedHero(evolutionMainId);
   // Super Místico é o topo: não evolui.
   const top = fusionCandidates().filter((h) => !nextRarity(h.rarity)).map((h) => h.id);
-  $('evolution-main-pick').textContent = main ? '🃏 Trocar herói' : '🃏 Escolher um Herói';
+  $('evolution-main-pick').textContent = main ? 'Trocar herói' : 'Escolher um Herói';
   setHTML('evolution-main-info', main
     ? selectedHeroSlot(main) + `<div class="muted">Evolui para <b>${nextRarity(main.rarity)}</b> gastando ${EVOLUTION_COST} heróis ${main.rarity} e <span class="coin"></span> ${fmtCost(EVOLUTION_COIN_COST[main.rarity])}.</div>`
     : '<div class="muted">Escolha o herói que vai evoluir.</div>');

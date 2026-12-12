@@ -1552,6 +1552,14 @@
     .asc-badge { display: inline-block; color: #fff; background: #6a1a8a; font-family: 'Jersey 15', sans-serif;
       font-size: 15px; line-height: 1; padding: 2px 5px 1px; letter-spacing: 0.6px; vertical-align: middle;
       box-shadow: 0 0 0 2px #ff7ae0, 0 0 0 4px #2a0838; text-shadow: 1px 0 #2a0838, -1px 0 #2a0838, 0 1px #2a0838, 0 -1px #2a0838; margin: 0 4px; }
+
+    /* Renascer (0.9.26): botão cinza sem a meta, verde com a meta */
+    #rebirth-btn { width: 100%; }
+    button#rebirth-btn:disabled { --b1: #b8b8b8; --b2: #8c8c8c; --bh: #e2e2e2; --bs: #6a6a6a; --bo: #2e2e2e; opacity: 1; cursor: not-allowed; }
+    button#rebirth-btn.on, button#rebirth-confirm-yes { --b1: #8ef08e; --b2: #3cc04f; --bh: #d4ffd4; --bs: #24903a; --bo: #0d3d18; }
+    .rebirth-confirm { text-align: center; }
+    .rebirth-confirm .modal-actions { justify-content: center; gap: 12px; }
+    .rebirth-confirm .modal-actions button { min-width: 120px; }
 </style>
   <script>
     // Aplica o tema salvo antes de desenhar a página (evita piscar).
@@ -1824,7 +1832,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.25</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.26</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1939,13 +1947,13 @@
         <div class="fusion">
           <div class="fusion-slot left">
             <h4>Esquerda · recebe</h4>
-            <button class="secondary pick-btn" id="fusion-left-pick">🃏 Escolher um Herói</button>
+            <button class="secondary pick-btn" id="fusion-left-pick">Escolher um Herói</button>
             <div id="fusion-left-info"></div>
           </div>
           <div class="fusion-arrow">⟵</div>
           <div class="fusion-slot right">
             <h4>Direita · será(ão) destruído(s)</h4>
-            <button class="secondary pick-btn" id="fusion-right-pick">🃏 Escolher heróis</button>
+            <button class="secondary pick-btn" id="fusion-right-pick">Escolher heróis</button>
             <div id="fusion-right-info"></div>
           </div>
         </div>
@@ -1957,13 +1965,13 @@
         <p class="muted">Mega, Super Mega, Místico e Super Místico não saem na Loja: só pela Evolução (o Mega também sai, com sorte, na Roleta).</p>
         <div class="fusion-slot left">
           <h4>Herói principal · evolui</h4>
-          <button class="secondary pick-btn" id="evolution-main-pick">🃏 Escolher um Herói</button>
+          <button class="secondary pick-btn" id="evolution-main-pick">Escolher um Herói</button>
           <div id="evolution-main-info"></div>
         </div>
         <div class="evolution-head">
           <b id="evolution-count"></b>
           <span class="evolution-tools" id="evolution-tools">
-            <button class="secondary pick-btn" id="evolution-pick">🃏 Escolher heróis</button>
+            <button class="secondary pick-btn" id="evolution-pick">Escolher heróis</button>
             <button class="secondary" id="evolution-auto">Marcar 10 mais fracos</button>
             <button class="secondary" id="evolution-clear">Limpar</button>
           </span>
@@ -1978,7 +1986,7 @@
         <p class="muted">O 1º Re-Roll custa 15 moedas e o custo dobra a cada Re-Roll do mesmo herói (15, 30, 60, 120...).</p>
         <div class="fusion-slot left">
           <h4>Herói</h4>
-          <button class="secondary pick-btn" id="reroll-pick">🃏 Escolher um Herói</button>
+          <button class="secondary pick-btn" id="reroll-pick">Escolher um Herói</button>
           <div id="reroll-info"></div>
         </div>
         <div class="fusion-preview" id="reroll-preview"></div>
@@ -1989,7 +1997,7 @@
         <p class="muted">Custo: 50 Essências da 1ª à 9ª Ascensão, 500 da 10ª à 19ª e 5.000 da 20ª em diante. Limite por raridade: Comum 1 · Raro 3 · Super Raro 5 · Épico 7 · Lendário 10 · Super Lendário 13 · Mega 17 · Super Mega 20 · Místico 25 · Super Místico 30.</p>
         <div class="fusion-slot left">
           <h4>Herói</h4>
-          <button class="secondary pick-btn" id="ascension-pick">🃏 Escolher um Herói</button>
+          <button class="secondary pick-btn" id="ascension-pick">Escolher um Herói</button>
           <div id="ascension-info"></div>
         </div>
         <div class="fusion-preview" id="ascension-preview"></div>
@@ -2053,6 +2061,16 @@
 
 
   <!-- Pop-up do herói libertado (fica fora das abas) -->
+  <div class="modal-backdrop" id="rebirth-confirm-modal">
+    <div class="modal rebirth-confirm">
+      <h3>Tem certeza?</h3>
+      <p>Ao Renascer, todo o progresso da conta é apagado. Você fica só com os bônus do Renascer.</p>
+      <div class="modal-actions">
+        <button class="primary" id="rebirth-confirm-yes">Sim</button>
+        <button class="secondary" id="rebirth-confirm-no">Ainda Não</button>
+      </div>
+    </div>
+  </div>
   <div class="modal-backdrop" id="released-modal">
     <div class="modal">
       <h3 id="released-title">Herói libertado!</h3>
@@ -2065,32 +2083,32 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.25"></script>
-  <script src="src/map.js?v=0.9.25"></script>
-  <script src="src/generator.js?v=0.9.25"></script>
-  <script src="src/heroes.js?v=0.9.25"></script>
-  <script src="src/wallet.js?v=0.9.25"></script>
-  <script src="src/rebirth.js?v=0.9.25"></script>
-  <script src="src/house.js?v=0.9.25"></script>
-  <script src="src/shop.js?v=0.9.25"></script>
-  <script src="src/wheel.js?v=0.9.25"></script>
-  <script src="src/missions.js?v=0.9.25"></script>
-  <script src="src/ai.js?v=0.9.25"></script>
-  <script src="src/game.js?v=0.9.25"></script>
-  <script src="src/sprites.js?v=0.9.25"></script>
-  <script src="src/menu-icons.js?v=0.9.25"></script>
-  <script src="src/ability-icons.js?v=0.9.25"></script>
-  <script src="src/render.js?v=0.9.25"></script>
-  <script src="src/save.js?v=0.9.25"></script>
-  <script src="src/main.js?v=0.9.25"></script>
-  <script src="src/mode-screen.js?v=0.9.25"></script>
-  <script src="src/wheel-ui.js?v=0.9.25"></script>
-  <script src="src/house-ui.js?v=0.9.25"></script>
-  <script src="src/shop-ui.js?v=0.9.25"></script>
-  <script src="src/income-ui.js?v=0.9.25"></script>
-  <script src="src/info-ui.js?v=0.9.25"></script>
-  <script src="src/rebirth-ui.js?v=0.9.25"></script>
-  <script src="src/lab-extra-ui.js?v=0.9.25"></script>
-  <script src="src/card-picker.js?v=0.9.25"></script>
+  <script src="src/objects.js?v=0.9.26"></script>
+  <script src="src/map.js?v=0.9.26"></script>
+  <script src="src/generator.js?v=0.9.26"></script>
+  <script src="src/heroes.js?v=0.9.26"></script>
+  <script src="src/wallet.js?v=0.9.26"></script>
+  <script src="src/rebirth.js?v=0.9.26"></script>
+  <script src="src/house.js?v=0.9.26"></script>
+  <script src="src/shop.js?v=0.9.26"></script>
+  <script src="src/wheel.js?v=0.9.26"></script>
+  <script src="src/missions.js?v=0.9.26"></script>
+  <script src="src/ai.js?v=0.9.26"></script>
+  <script src="src/game.js?v=0.9.26"></script>
+  <script src="src/sprites.js?v=0.9.26"></script>
+  <script src="src/menu-icons.js?v=0.9.26"></script>
+  <script src="src/ability-icons.js?v=0.9.26"></script>
+  <script src="src/render.js?v=0.9.26"></script>
+  <script src="src/save.js?v=0.9.26"></script>
+  <script src="src/main.js?v=0.9.26"></script>
+  <script src="src/mode-screen.js?v=0.9.26"></script>
+  <script src="src/wheel-ui.js?v=0.9.26"></script>
+  <script src="src/house-ui.js?v=0.9.26"></script>
+  <script src="src/shop-ui.js?v=0.9.26"></script>
+  <script src="src/income-ui.js?v=0.9.26"></script>
+  <script src="src/info-ui.js?v=0.9.26"></script>
+  <script src="src/rebirth-ui.js?v=0.9.26"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.26"></script>
+  <script src="src/card-picker.js?v=0.9.26"></script>
 </body>
 </html>
