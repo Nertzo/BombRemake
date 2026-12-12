@@ -207,7 +207,7 @@ const ABILITY_VALUES = Object.freeze({
   regenExplosivaPorBomba: 0.2,    // +0,2 de Energia a cada bomba colocada
   // Habilidades de mapa: valem para o próximo mapa gerado e somam por herói
   // trabalhando no mapa que tem a habilidade (2 heróis = o dobro).
-  raridadeBauBonus: 1,            // 0.9.40: dobra a chance de cada BauTier02..05 (sai do BauTier01)
+  raridadeBauBonus: 0.5,          // 0.9.42: +50% na chance de cada BauTier02..05 por herói (sai do BauTier01)
   chanceBauBonus: 0.05,           // +5% de baús
   chanceJaulaBonus: 0.05,         // +5% de jaulas
   maisGanhoBonus: 0.10,           // +10% de moedas por baú destruído

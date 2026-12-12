@@ -21,7 +21,7 @@ const ABILITY_GLOSSARY = {
   [Ability.REGEN_APRIMORADA]: '+1,5 de Energia por minuto, em qualquer lugar.',
   [Ability.REGEN_MASTER]: '+5 de Energia por minuto, em qualquer lugar.',
   [Ability.REGEN_EXPLOSIVA]: 'Devolve 0,2 de Energia a cada bomba colocada.',
-  [Ability.RARIDADE_BAU]: 'Dobra a chance de cada baú do Tier 2 ao 5 no próximo mapa; o que eles ganham sai do Tier 1. Vale uma vez só, se algum herói trabalhando no mapa tiver a habilidade quando o mapa é gerado (não soma entre heróis).',
+  [Ability.RARIDADE_BAU]: '+50% de chance para cada baú do Tier 2 ao 5 no próximo mapa; o que eles ganham sai do Tier 1. Soma por herói trabalhando com a habilidade quando o mapa é gerado (2 heróis: +100%).',
   [Ability.CHANCE_BAU]: '+5% de baús no próximo mapa. Vale uma vez só, se algum herói trabalhando no mapa tiver a habilidade quando o mapa é gerado (não soma entre heróis).',
   [Ability.CHANCE_JAULA]: '+5% de jaulas no próximo mapa. Vale uma vez só, se algum herói trabalhando no mapa tiver a habilidade quando o mapa é gerado (não soma entre heróis).',
   [Ability.MAIS_GANHO]: '+10% de moedas nos baús que as bombas do herói destroem.',

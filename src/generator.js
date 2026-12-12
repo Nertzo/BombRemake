@@ -34,7 +34,7 @@ const RARE_CHEST_TYPES = [ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectTy
 
 // Tabela de spawn com as habilidades de mapa dos heróis (0.8.3v):
 // - raridadeBau: fração a mais na chance de cada BauTier02..05 (0.9.40:
-//   1 = dobra; o BauTier05 vai de 0,02% para 0,04%). Antes eram pontos
+//   1 = dobra; 0.9.42: 0,5 por herói com a habilidade). Antes eram pontos
 //   percentuais fixos (+1,5), que deixavam o Tier 5 76x mais comum.
 //   O total somado sai do BauTier01 (até zerar), então o total de baús não
 //   muda enquanto o BauTier01 tiver chance para ceder;
