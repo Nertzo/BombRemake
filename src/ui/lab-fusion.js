@@ -77,10 +77,17 @@ function renderFusion() {
 
   const valid = !!left && rights.length > 0 && rights.every((r) => game.canFuse(left, r));
   const cost = game.fusionCost(rights);
-  const enough = game.wallet.coins + 1e-9 >= cost;
+  const essCost = game.fusionEssenceCost(rights); // Mega em diante (0.9.38)
+  const enoughCoins = game.wallet.coins + 1e-9 >= cost;
+  const enoughEss = game.essence.coins + 1e-9 >= essCost;
+  const enough = enoughCoins && enoughEss;
   const ok = valid && enough;
+  const missing = [
+    enoughCoins ? '' : `faltam ${fmtCost(cost - game.wallet.coins)} moedas`,
+    enoughEss ? '' : `faltam ${fmtEssence(essCost - game.essence.coins)} Essências`,
+  ].filter(Boolean).join(' · ');
   const costLine = valid
-    ? `<div class="${enough ? '' : 'error-text'}">Custo: <span class="coin"></span> <b>${fmtCost(cost)}</b>${enough ? '' : ` · faltam ${fmtCost(cost - game.wallet.coins)} moedas`}</div>` : '';
+    ? `<div class="${enough ? '' : 'error-text'}">Custo: <span class="coin"></span> <b>${fmtCost(cost)}</b>${essCost ? ` + ${essenceIcon()} <b>${fmtEssence(essCost)}</b>` : ''}${missing ? ` · ${missing}` : ''}</div>` : '';
   let preview = '';
   if (fusionCandidates().length < 2) preview = '<span class="muted">Você precisa de pelo menos 2 heróis.</span>';
   else if (!left) preview = '<span class="muted">Escolha primeiro o herói da esquerda.</span>';
@@ -108,7 +115,7 @@ function renderFusion() {
   const btn = $('fusion-confirm');
   btn.disabled = !ok;
   btn.className = fusionConfirming && ok ? 'danger' : 'primary';
-  const costTxt = valid ? ` · ${fmtCost(cost)} moedas` : '';
+  const costTxt = valid ? ` · ${fmtCost(cost)} moedas${essCost ? ` + ${fmtEssence(essCost)} Essências` : ''}` : '';
   btn.textContent = fusionConfirming && ok ? `Confirmar fusão${costTxt}`
     : (rights.length > 1 ? `Fundir ${rights.length} heróis` : 'Fundir') + costTxt;
 }
@@ -203,7 +210,7 @@ $('fusion-right-pick').addEventListener('click', () => {
     candidates: () => fusionCandidates().filter((h) => h.id !== fusionLeftId),
     multi: true,
     selected: fusionRightIds,
-    extra: (h) => `<span class="fusion-cost" title="Custo para fundir este herói"><span class="coin"></span> ${fmtCost(heroFusionCost(h))} · dá +${FUSION_STAT_GAIN[h.rarity]} em cada</span>`,
+    extra: (h) => `<span class="fusion-cost" title="Custo para fundir este herói"><span class="coin"></span> ${fmtCost(heroFusionCost(h))}${heroFusionEssenceCost(h) ? ` + ${essenceIcon()} ${fmtEssence(heroFusionEssenceCost(h))}` : ''} · dá +${FUSION_STAT_GAIN[h.rarity]} em cada</span>`,
     tools: rarityMarkTools(),
     summary: (picked) => {
       if (!picked.length) return 'Nenhum herói marcado';

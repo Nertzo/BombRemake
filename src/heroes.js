@@ -249,17 +249,33 @@ const ASCENSION_STATS = Object.freeze(['poder', 'velocidade', 'estamina']);
 function heroAscensionLimit(hero) {
   return ASCENSION_LIMITS[hero.rarity] || 0;
 }
-// Custo em Essência da próxima Ascensão: 50 da 1ª à 9ª, 500 da 10ª à 19ª,
-// 5.000 da 20ª em diante. null no limite da raridade.
+// Faixas da Ascensão (0.9.38): o ganho cresce junto com o custo.
+//   1ª à 9ª: +5 por 50 Essências · 10ª à 19ª: +15 por 250 · 20ª em diante: +50 por 500.
+const ASCENSION_TIERS = Object.freeze([
+  { from: 20, gain: 50, cost: 500 },
+  { from: 10, gain: 15, cost: 250 },
+  { from: 1, gain: 5, cost: 50 },
+]);
+const ascensionTier = (n) => ASCENSION_TIERS.find((t) => n >= t.from);
+
+// Custo em Essência da próxima Ascensão; null no limite da raridade.
 function heroAscensionCost(hero) {
   const next = (hero.ascensions || 0) + 1;
   if (next > heroAscensionLimit(hero)) return null;
-  return next >= 20 ? 5000 : next >= 10 ? 500 : 50;
+  return ascensionTier(next).cost;
 }
-// Valor base com as Ascensões: +5 por Ascensão (0.9.25; antes dobrava).
-const ASCENSION_STAT_GAIN = 5;
+// Quanto a próxima Ascensão dá em cada atributo base.
+function heroNextAscensionGain(hero) {
+  return ascensionTier((hero.ascensions || 0) + 1).gain;
+}
+// Total somado ao valor base por `n` Ascensões.
+function ascensionStatTotal(n) {
+  let total = 0;
+  for (let i = 1; i <= n; i++) total += ascensionTier(i).gain;
+  return total;
+}
 function heroBaseStat(hero, key) {
-  const add = ASCENSION_STATS.includes(key) ? ASCENSION_STAT_GAIN * (hero.ascensions || 0) : 0;
+  const add = ASCENSION_STATS.includes(key) ? ascensionStatTotal(hero.ascensions || 0) : 0;
   return hero.stats[key] + add;
 }
 
@@ -290,10 +306,21 @@ const FUSION_COIN_COST = Object.freeze({
 // 5 + 3 × 50.000 = 150.005.
 // 0.9.19: na Fusão, o herói da esquerda ganha um valor fixo pela raridade de
 // cada herói da direita, em Poder, Velocidade e Estamina (até o limite).
+// 0.9.38: Épico ×2 e Lendário em diante ×3 (+200%), para o custo por ponto
+// subir de forma contínua (≈5 moedas por ponto no Épico até ≈111 no Super
+// Místico, a faixa de custo do Upgrade entre o Nv. 100 e o 300).
 const FUSION_STAT_GAIN = Object.freeze({
-  'Comum': 1, 'Raro': 2, 'Super Raro': 3, 'Épico': 5, 'Lendário': 7,
-  'Super Lendário': 10, 'Mega': 15, 'Super Mega': 20, 'Místico': 30, 'Super Místico': 50,
+  'Comum': 1, 'Raro': 2, 'Super Raro': 3, 'Épico': 10, 'Lendário': 21,
+  'Super Lendário': 30, 'Mega': 45, 'Super Mega': 60, 'Místico': 90, 'Super Místico': 150,
 });
+// 0.9.38: Mega em diante também custam Essência na Fusão (pela raridade do
+// herói fundido; não acumula como o custo em moedas).
+const FUSION_ESSENCE_COST = Object.freeze({
+  'Mega': 100, 'Super Mega': 200, 'Místico': 400, 'Super Místico': 800,
+});
+function heroFusionEssenceCost(hero) {
+  return FUSION_ESSENCE_COST[hero.rarity] || 0;
+}
 
 function heroFusionCost(hero) {
   return (FUSION_COIN_COST[hero.rarity] || 0) + (hero.fusionCostExtra || 0);

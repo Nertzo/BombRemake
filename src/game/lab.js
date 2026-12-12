@@ -13,10 +13,17 @@ class GameLabPart {
     return rights.reduce((sum, r) => sum + heroFusionCost(r), 0);
   }
 
+  fusionEssenceCost(rights) {
+    return rights.reduce((sum, r) => sum + heroFusionEssenceCost(r), 0);
+  }
+
   fuseMany(left, rights) {
     if (!rights.length || new Set(rights).size !== rights.length) return null;
     if (!rights.every((r) => this.canFuse(left, r))) return null;
+    const essence = this.fusionEssenceCost(rights);
+    if (this.essence.coins + 1e-9 < essence) return null;
     if (!this.wallet.spend(this.fusionCost(rights))) return null;
+    if (essence) this.essence.spend(essence);
     const total = { poder: 0, velocidade: 0, estamina: 0 };
     for (const r of rights) {
       const gained = this.fuseHeroes(left, r);

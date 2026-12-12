@@ -7,7 +7,8 @@ const KICK_TILES_PER_SECOND = 8;    // velocidade da bomba arremessada (provisó
 // Descanso; na Casa, a taxa do tier). Trabalhando no mapa não há recarga
 // passiva (0.9.2v), só a das habilidades.
 // A Bateria e o custo da bomba ficam em heroes.js (staminaToEnergy, ENERGY_PER_BOMB).
-const REST_ENERGY_PER_MINUTE = 0.5;
+// Descanso (0.9.38): 0,5% da Bateria máxima por minuto (~3h20 do zero ao cheio).
+const REST_RECHARGE_PCT = 0.005;
 
 function hasEnergyForBomb(hero) {
   return hero.energy + 1e-9 >= heroBombCost(hero);
@@ -106,6 +107,7 @@ class Game {
     this.heroes = [];       // todos os heróis adquiridos
     this.wallet = new Wallet();
     this.rebirths = 0; // Renasceres feitos (0.9.11): os bônus nunca resetam
+    this.coinsSinceRebirth = 0; // moedas ganhas desde o último Renascer (debuff, 0.9.38)
     // Treinador (0.9.14): owned = comprado; active = ligado.
     // 0.9.16: arrivals = heróis que chegaram ao Depósito desde a última
     // validação; batch = quantos disparam a validação; filters = o que ele olha.
@@ -130,7 +132,7 @@ class Game {
     this.upgradePerks = 0;
     // Estatísticas (0.9.34): moedas e Essência ganhas/gastas vêm da carteira.
     this.stats = createStats();
-    this.wallet.onAdd = (v) => { this.stats.coinsEarned += v; };
+    this.wallet.onAdd = (v) => { this.stats.coinsEarned += v; this.coinsSinceRebirth += v; };
     this.wallet.onSpend = (v) => { this.stats.coinsSpent += v; };
     this.essence.onAdd = (v) => { this.stats.essenceEarned += v; };
     this.essence.onSpend = (v) => { this.stats.essenceSpent += v; };  // Perks de Upgrade de Herói grátis (a cada 25 mapas)
