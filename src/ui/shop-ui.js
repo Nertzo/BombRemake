@@ -43,7 +43,7 @@ function buildHousePreview() {
     <div class="house-slide">
       <canvas data-tier="${def.tier}"></canvas>
       <div class="house-slide-info"><b>Tier ${def.tier} · ${def.name}</b><br>
-        ${def.capacity} heróis · ${def.energyPerMinute} energia/min · ${def.price.toLocaleString('pt-BR')} moedas</div>
+        ${def.capacity} heróis · ${fmtHousePct(def)} da Bateria/min · ${def.price.toLocaleString('pt-BR')} moedas</div>
     </div>`).join('');
   for (const canvas of track.querySelectorAll('canvas')) {
     const def = HOUSE_TIERS[Number(canvas.dataset.tier) - 1];

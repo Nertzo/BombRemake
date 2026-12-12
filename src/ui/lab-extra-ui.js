@@ -1,7 +1,7 @@
 // Laboratório (0.9.12): abas Re-Roll de Habilidade e Ascensão.
 // Usa `game`, `$`, `setHTML`, `fusionSlotInfo`,
 // `findOwnedHero`, `abilityIcons`, `essenceIcon`, `fmtEssence`, `fmtCost`,
-// `showToast`, `showMessage`, `saveGame` e `renderPanels` do main.js.
+// `showToast`, `showMessage`, `saveGame` e `renderPanels` da interface (src/ui).
 
 let rerollHeroId = null;
 let lastRerollText = '';

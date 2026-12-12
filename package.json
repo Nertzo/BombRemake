@@ -1,0 +1,12 @@
+{
+  "name": "bomber-idle",
+  "private": true,
+  "description": "Bomber Idle: jogo idle de navegador (HTML + JavaScript puro, sem build).",
+  "scripts": {
+    "start": "node serve.js",
+    "check": "node tools/check.js",
+    "smoke": "node tools/smoke.js",
+    "test": "node tools/check.js && node tools/smoke.js",
+    "version": "node tools/version.js"
+  }
+}

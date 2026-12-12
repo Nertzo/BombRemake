@@ -1,0 +1,285 @@
+// Parte da classe Game (src/game.js): Combate no mapa: dano, bombas, explosões, chute e heróis travados.
+// Os métodos entram em Game.prototype via mixIntoGame (mesma ordem de carregamento do index.html).
+
+class GameCombatPart {
+  // Dano em uma célula. Se destruir o objeto, as moedas dele vão para a carteira.
+  // bomb: a bomba que causou o dano (Mais Ganho do dono: +10% de moedas no baú).
+  damageAt(x, y, amount, bomb = null) {
+    const result = this.map.damage(x, y, amount);
+    if (result.destroyed) {
+      const def = getObjectDef(result.object.type);
+      const bonus = def.category === Category.BAU && bomb ? bomb.coinBonus || 0 : 0;
+      // Renascer (0.9.11): debuff corta a base; Mais Ganho e o bônus do
+      // Renascer somam por fora.
+      const coins = Math.round((def.coins || 0) * this.gainMultiplier(bonus + this.rebirthBonus.coins) * 100) / 100;
+      if (coins > 0) {
+        this.wallet.add(coins);
+        const text = `+${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+        this.popups.push({ x, y, text, color: '#ffd84a', timer: COIN_POPUP_SECONDS });
+        if (this.coinDrops.length < 40) this.coinDrops.push({ x, y });
+        // Missão "Money! Money! Money!": moedas ganhas no mapa nesta semana.
+        if (def.category === Category.BAU) this.trackMission(MissionCounter.MOEDAS, coins);
+      }
+      // Essência (0.9.10): todo baú dá entre 0,01 e 1,00.
+      if (def.category === Category.BAU) {
+        const essence = this.earnEssence((1 + Math.floor(this.rng() * 100)) / 100);
+        this.popups.push({ x, y: y - 0.35, text: `+${essence.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, color: ESSENCE_COLOR, timer: COIN_POPUP_SECONDS });
+      }
+      // Só o baú de ouro (BauTier03) tem chance de dar um giro extra da Roleta.
+      if (result.object.type === WHEEL_SPIN_DROP_TYPE && this.rng() < WHEEL_SPIN_DROP_CHANCE + this.rebirthBonus.spinTicket) {
+        this.wheel.extraSpins++;
+        this.popups.push({ x, y, text: '🎡 +1 Giro!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
+        this.pushEvent('🎡 Um baú de ouro deu +1 giro na Roleta da Sorte!');
+      }
+      if (def.category === Category.DESTRUTIVO) {
+        this.trackMission(MissionCounter.BLOCOS);
+        // 0,1% de chance de cair um cupom de desconto para a Loja de heróis.
+        if (this.rng() < COUPON_DROP_CHANCE + this.rebirthBonus.coupon) {
+          const discount = rollCoupon(this.rng);
+          this.shop.addCoupon(discount);
+          this.popups.push({ x, y, text: `🎟️ ${discount}%`, color: '#ff9cf0', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
+          this.pushEvent(`Cupom de desconto encontrado: ${discount}% na compra de heróis (Loja)`);
+        }
+      }
+      if (def.category === Category.BAU) this.trackMission(MissionCounter.BAUS);
+      // Jaula: um herói preso fica esperando ser libertado na aba Heróis.
+      // A raridade segue a mesma tabela da Loja.
+      if (def.category === Category.JAULA) {
+        this.trackMission(MissionCounter.JAULAS);
+        this.cagedHeroes.push(randomHeroData(this.rng));
+        this.popups.push({ x, y, text: '+1 Herói!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 1.5, duration: COIN_POPUP_SECONDS * 1.5 });
+      }
+    }
+    return result;
+  }
+
+  // Nasce numa célula vazia: nunca em parede, Objeto_Destrutivo, baú, jaula
+  // ou bomba; e, se houver espaço, longe de outro herói.
+  placeHeroRandomly(hero) {
+    const taken = new Set(this.mapHeroes.filter((h) => h !== hero).map((h) => this.map.index(h.x, h.y)));
+    const free = [];
+    const alone = [];
+    for (let y = 0; y < this.map.rows; y++) {
+      for (let x = 0; x < this.map.cols; x++) {
+        if (!this.map.isEmpty(x, y) || this.bombAt(x, y)) continue;
+        free.push({ x, y });
+        if (!taken.has(this.map.index(x, y))) alone.push({ x, y });
+      }
+    }
+    const pool = alone.length ? alone : free;
+    const cell = pool[Math.floor(this.rng() * pool.length)];
+    Object.assign(hero, { x: cell.x, y: cell.y, moveTo: null, progress: 0, path: [], plan: null });
+    hero.lastActivity = this.time;
+  }
+
+  // ---------- Vigia de herói travado (0.9.7v) ----------
+  // Um herói no mapa, com Energia, que fica HERO_STUCK_SECONDS sem colocar
+  // bomba enquanto ainda há baús ou jaulas é destravado: a IA dele
+  // recomeça do zero (alvo, rota, reservas) e a contagem de bombas é
+  // conferida com as bombas que estão de fato no mapa. Se travar de novo
+  // logo em seguida e estiver parado, ele também muda de lugar no mapa.
+  // Também é usado quando a IA de um herói dá erro.
+  recoverHero(hero, reason) {
+    const standing = !hero.moveTo && !hero.path.length; // parado de fato (não só indo e voltando)
+    releaseFocus(hero);
+    hero.activeBombs = this.bombs.filter((b) => b.owner === hero).length;
+    this.resyncPendingDamage();
+    Object.assign(hero, { moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false, thinkCooldown: 0 });
+    if (hero.state === 'descansando' && hasEnergyForBomb(hero)) hero.state = 'trabalhando';
+    const again = hero.lastRecovery !== undefined && this.time - hero.lastRecovery < HERO_STUCK_SECONDS * 3;
+    if ((again && standing) || reason === 'erro') this.placeHeroRandomly(hero);
+    hero.lastRecovery = this.time;
+    hero.lastActivity = this.time;
+    this.recoveries = (this.recoveries || 0) + 1;
+  }
+
+  checkStuckHero(hero) {
+    if (hero.lastActivity === undefined) hero.lastActivity = this.time;
+    // A contagem de bombas do herói tem que bater com as bombas dele no mapa
+    // (se "achar" que tem bombas no chão que não existem, ele para de bombar).
+    if (hero.activeBombs > 0) {
+      let owned = 0;
+      for (const b of this.bombs) if (b.owner === hero) owned++;
+      if (owned !== hero.activeBombs) hero.activeBombs = owned;
+    }
+    if (this.resetTimer !== null || !hasEnergyForBomb(hero) || !this.hasPriorityLeft()) {
+      hero.lastActivity = this.time;
+      return;
+    }
+    if (this.time - hero.lastActivity > HERO_STUCK_SECONDS) this.recoverHero(hero, 'parado');
+  }
+
+  // ---------- Regras de passagem ----------
+
+  bombAt(x, y) {
+    return this.bombs.find((b) => b.x === x && b.y === y) || null;
+  }
+
+  // Herói pode entrar na célula? Paredes nunca; objetos e bombas são
+  // "Não Atravessáveis", a não ser com a habilidade Atravessar Bloco.
+  canHeroEnter(hero, x, y) {
+    const passBlocks = hero.abilities.has(Ability.ATRAVESSAR_BLOCO);
+    if (!this.map.canPass(x, y, { canPassObstacles: passBlocks })) return false;
+    if (this.bombAt(x, y) && !passBlocks) return false;
+    return true;
+  }
+
+  // Célula livre para uma bomba deslizar ou ser colocada.
+  isFreeForBomb(x, y) {
+    return this.map.isEmpty(x, y) && !this.bombAt(x, y);
+  }
+
+  // ---------- Bombas ----------
+
+  canPlaceBomb(hero) {
+    return hero.moveTo === null
+      && hasEnergyForBomb(hero)
+      && hero.activeBombs < hero.stats.bombas
+      && this.isFreeForBomb(hero.x, hero.y);
+  }
+
+  placeBomb(hero) {
+    if (!this.canPlaceBomb(hero)) return null;
+
+    // Gasta Energia da Bateria (Guardar Energia: 20% a menos). Arredonda para
+    // não acumular erro de ponto flutuante (ex.: 5 x 0,8 = 4).
+    hero.energy = Math.max(0, Math.round((hero.energy - heroBombCost(hero)) * 1e6) / 1e6);
+    // Regeneração Explosiva: devolve 0,2 de Energia por bomba (x1,5 com Regeneração Acelerada).
+    if (hero.abilities.has(Ability.REGEN_EXPLOSIVA)) {
+      const back = ABILITY_VALUES.regenExplosivaPorBomba * heroRegenMultiplier(hero);
+      hero.energy = Math.min(heroMaxEnergy(hero), Math.round((hero.energy + back) * 1e6) / 1e6);
+    }
+
+    const bomb = {
+      owner: hero,
+      x: hero.x,
+      y: hero.y,
+      timer: BOMB_FUSE_SECONDS,
+      // Atributos do dono no momento em que a bomba foi colocada
+      power: heroStat(hero, 'poder'),
+      range: hero.stats.distancia,
+      pierce: hero.abilities.has(Ability.EXPLOSAO_ATRAVESSAVEL),
+      bauBonus: hero.abilities.has(Ability.DANO_BAU) ? ABILITY_VALUES.danoBauBonus : 0,
+      jaulaBonus: hero.abilities.has(Ability.DANO_JAULA) ? ABILITY_VALUES.danoJaulaBonus : 0,
+      coinBonus: hero.abilities.has(Ability.MAIS_GANHO) ? ABILITY_VALUES.maisGanhoBonus : 0,
+      slide: null,
+      reserved: [],
+    };
+    hero.activeBombs++;
+    hero.lastActivity = this.time;
+    this.bombs.push(bomb);
+    this.reserveDamage(bomb);
+
+    if (!hasEnergyForBomb(hero)) {
+      hero.state = 'descansando';
+      hero.path = [];
+      hero.plan = null;
+    }
+    return bomb;
+  }
+
+  bombDamageTo(bomb, obj) {
+    const { category } = getObjectDef(obj.type);
+    if (category === Category.BAU) return bomb.power * (1 + bomb.bauBonus);
+    if (category === Category.JAULA) return bomb.power * (1 + bomb.jaulaBonus);
+    return bomb.power;
+  }
+
+  // Células atingidas por uma explosão em (x, y).
+  // Para na Objeto_Parede (sem dano). Para no primeiro objeto ou bomba, a não
+  // ser com Explosão Atravessável, que segue até o fim da distância.
+  computeBlast(x, y, range, pierce) {
+    const cells = [{ x, y }];
+    const hits = [];
+    const bombs = [];
+    for (const [dx, dy] of DIRS) {
+      for (let i = 1; i <= range; i++) {
+        const cx = x + dx * i;
+        const cy = y + dy * i;
+        if (!this.map.inBounds(cx, cy)) break;
+        const obj = this.map.getObject(cx, cy);
+        if (obj && obj.type === ObjectType.PAREDE) break;
+        cells.push({ x: cx, y: cy });
+        const b = this.bombAt(cx, cy);
+        if (obj) hits.push({ x: cx, y: cy, obj });
+        if (b) bombs.push(b);
+        if ((obj || b) && !pierce) break;
+      }
+    }
+    return { cells, hits, bombs };
+  }
+
+  // Marca o dano que a bomba vai causar, para a IA não mandar bomba
+  // em objeto que já vai ser destruído.
+  reserveDamage(bomb) {
+    this.releaseDamage(bomb);
+    const { hits } = this.computeBlast(bomb.x, bomb.y, bomb.range, bomb.pierce);
+    for (const { obj } of hits) {
+      if (!getObjectDef(obj.type).destructible) continue;
+      const dmg = this.bombDamageTo(bomb, obj);
+      obj.pending = (obj.pending || 0) + dmg;
+      bomb.reserved.push({ obj, dmg });
+    }
+  }
+
+  releaseDamage(bomb) {
+    for (const { obj, dmg } of bomb.reserved) obj.pending -= dmg;
+    bomb.reserved = [];
+  }
+
+  // Refaz o dano reservado de todos os objetos a partir das bombas que estão
+  // de fato no mapa (proteção: corrige qualquer reserva que tenha sobrado).
+  resyncPendingDamage() {
+    for (const o of this.map.cells) if (o) o.pending = 0;
+    for (const b of this.bombs) for (const { obj, dmg } of b.reserved) obj.pending = (obj.pending || 0) + dmg;
+  }
+
+  explode(first) {
+    const queue = [first];
+    while (queue.length) {
+      const bomb = queue.shift();
+      const idx = this.bombs.indexOf(bomb);
+      if (idx === -1) continue; // já explodiu (reação em cadeia)
+      this.bombs.splice(idx, 1);
+      this.releaseDamage(bomb);
+      bomb.owner.activeBombs--;
+
+      // A explosão nunca causa dano a personagens.
+      const blast = this.computeBlast(bomb.x, bomb.y, bomb.range, bomb.pierce);
+      for (const { x, y, obj } of blast.hits) this.damageAt(x, y, this.bombDamageTo(bomb, obj), bomb);
+      for (const b of blast.bombs) queue.push(b); // explosão detona outras bombas
+      this.explosions.push({ cells: blast.cells, timer: EXPLOSION_VISUAL_SECONDS });
+    }
+  }
+
+  // Arremessar Bomba: o herói anda em direção à bomba e ela desliza até
+  // encontrar um objeto, outra bomba ou a borda do mapa.
+  canKick(bomb, dx, dy) {
+    return !bomb.slide && this.isFreeForBomb(bomb.x + dx, bomb.y + dy);
+  }
+
+  kick(bomb, dx, dy) {
+    if (!this.canKick(bomb, dx, dy)) return false;
+    this.releaseDamage(bomb);
+    bomb.slide = { dx, dy, progress: 0 };
+    return true;
+  }
+
+  updateBomb(bomb, dt) {
+    if (bomb.slide) {
+      bomb.slide.progress += KICK_TILES_PER_SECOND * dt;
+      while (bomb.slide && bomb.slide.progress >= 1) {
+        bomb.x += bomb.slide.dx;
+        bomb.y += bomb.slide.dy;
+        bomb.slide.progress -= 1;
+        if (!this.isFreeForBomb(bomb.x + bomb.slide.dx, bomb.y + bomb.slide.dy)) {
+          bomb.slide = null;
+          this.reserveDamage(bomb);
+        }
+      }
+    }
+    bomb.timer -= dt;
+  }
+}
+
+mixIntoGame(GameCombatPart);
