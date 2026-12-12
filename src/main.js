@@ -126,7 +126,7 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
       <div class="hero-head">
         ${heroPortrait(h)}
         <b>${h.name}</b> <span class="rarity" style="color:${rarityColor(h.rarity)}">${h.rarity}</span>
-        <span class="badge">Nv. ${h.level}</span>
+        <span class="badge" title="Nível máximo: ${HERO_MAX_LEVEL}">Nv. ${h.level}${h.level >= HERO_MAX_LEVEL ? ' (máx.)' : `/${HERO_MAX_LEVEL}`}</span>
         <span class="status">${heroStatus(h)}</span>
       </div>
       ${full ? `<div class="stats">${statsLine(h)}</div>` : ''}
@@ -148,7 +148,7 @@ function upgradePlan(h) {
   const room = game.upgradeRoom(h);
   const count = q === 'max' ? game.maxUpgrades(h) : Math.min(q, room);
   const free = Math.min(count, game.upgradePerks);
-  const coins = (count - free) * HERO_UPGRADE_COST;
+  const coins = game.upgradeCoins(h, count);
   const affordable = q === 'max' ? count > 0 : count > 0 && game.wallet.coins + 1e-9 >= coins;
   return { count, free, coins, affordable, atLimit: room <= 0 };
 }
@@ -156,12 +156,12 @@ function upgradePlan(h) {
 function upgradeAction(h) {
   const p = upgradePlan(h);
   let label;
-  if (p.atLimit) label = 'Limite de Status';
+  if (p.atLimit) label = `Nível máximo (${HERO_MAX_LEVEL})`;
   else if (p.count > 0 && p.free === p.count) label = p.count > 1 ? `Melhora Gratuita (${p.count}x)` : 'Melhora Gratuita';
   else if (p.free > 0) label = `Melhorar ${p.count}x · ${p.free} grátis + ${p.coins.toLocaleString('pt-BR')} moedas`;
   else if (game.upgradeQuantity === 'max') label = p.count > 0 ? `Melhorar ${p.count.toLocaleString('pt-BR')}x · ${p.coins.toLocaleString('pt-BR')} moedas` : 'Melhorar · sem moedas';
   else label = `Melhorar ${p.count > 1 ? `${p.count}x ` : ''}· ${p.coins.toLocaleString('pt-BR')} moedas`;
-  // No limite o botão fica clicável para mostrar a mensagem de erro.
+  // No nível máximo o botão fica clicável para mostrar o aviso.
   return { label, act: 'upgrade', cls: 'primary', disabled: !p.atLimit && !p.affordable };
 }
 
@@ -170,14 +170,14 @@ function upgradeQtyAction() {
 }
 
 function doUpgrade(hero) {
-  if (isHeroAtStatLimit(hero)) { showStatLimit(); return; }
+  if (heroLevelRoom(hero) <= 0) { showMaxLevel(); return; }
   const p = upgradePlan(hero);
   if (!p.affordable) return;
   const r = game.upgradeHeroMany(hero, p.count);
   if (!r.done) return;
   const gains = HERO_UPGRADE_STATS.filter((k) => r.gains[k]).map((k) => `${ATTRIBUTES[k].label} +${r.gains[k]}`).join(', ');
   const paid = [r.perksUsed ? `${r.perksUsed} Perk(s)` : '', r.coinsSpent ? `${r.coinsSpent.toLocaleString('pt-BR')} moedas` : ''].filter(Boolean).join(' + ');
-  showToast(`⬆ ${hero.name}: ${r.done > 1 ? `${r.done} upgrades, ` : ''}Nv. ${hero.level - r.done} → ${hero.level} · ${gains} · ${paid}${isHeroAtStatLimit(hero) ? ' · chegou ao limite de Status' : ''}`);
+  showToast(`⬆ ${hero.name}: ${r.done > 1 ? `${r.done} upgrades, ` : ''}Nv. ${hero.level - r.done} → ${hero.level} · ${gains} · ${paid}${heroLevelRoom(hero) <= 0 ? ' · chegou ao nível máximo' : ''}`);
   saveGame(game);
 }
 
@@ -643,55 +643,13 @@ $('pause').addEventListener('click', (e) => {
 
 // ---------- Upgrade de herói (aba Heróis) ----------
 
-let pendingUpgradeId = null;
-
 function showStatLimit() {
   showMessage('Limite de Status', STAT_LIMIT_MESSAGE);
 }
 
-function openUpgradeConfirm(hero) {
-  if (isHeroAtStatLimit(hero)) { showStatLimit(); return; }
-  pendingUpgradeId = hero.id;
-  $('upgrade-body').innerHTML = `
-    <p>Quer mesmo melhorar <b>${hero.name}</b> (${hero.rarity})?</p>
-    <div class="upgrade-diff">
-      <div>Nível <b>${hero.level}</b> → <b>${hero.level + 1}</b></div>
-      <div>+1 num atributo sorteado: ${statIcon('poder')}<b>${heroStat(hero, 'poder')}</b>, ${statIcon('velocidade')}<b>${heroStat(hero, 'velocidade')}</b> ou ${statIcon('estamina')}<b>${heroStat(hero, 'estamina')}</b></div>
-      <div class="muted">Limite do ${hero.rarity}: ${heroStatLimit(hero).toLocaleString('pt-BR')} por atributo. Só sobem os atributos abaixo do limite.</div>
-    </div>
-    <div class="price"><span class="coin"></span> ${HERO_UPGRADE_COST}</div>
-    ${game.upgradePerks > 0 ? `<div class="muted">Você tem <b>${game.upgradePerks}</b> Perk(s) de Upgrade grátis: use um no lugar das moedas.</div>` : ''}`;
-  const perkBtn = $('upgrade-perk');
-  perkBtn.hidden = game.upgradePerks <= 0;
-  perkBtn.textContent = `Usar Perk grátis (${game.upgradePerks})`;
-  $('upgrade-confirm').disabled = game.wallet.coins < HERO_UPGRADE_COST;
-  $('upgrade-modal').classList.add('open');
+function showMaxLevel() {
+  showMessage('Nível máximo', `Esse herói já está no nível máximo (Nv. ${HERO_MAX_LEVEL}).`);
 }
-
-function closeUpgradeConfirm() {
-  pendingUpgradeId = null;
-  $('upgrade-modal').classList.remove('open');
-}
-
-$('upgrade-cancel').addEventListener('click', closeUpgradeConfirm);
-function confirmUpgrade(usePerk) {
-  const hero = game.heroes.find((h) => h.id === pendingUpgradeId);
-  if (hero && isHeroAtStatLimit(hero)) {
-    closeUpgradeConfirm();
-    showStatLimit();
-    return;
-  }
-  const key = hero && game.upgradeHero(hero, usePerk);
-  if (key) {
-    const v = heroStat(hero, key);
-    showToast(`⬆ ${hero.name} subiu para o Nv. ${hero.level}: ${ATTRIBUTES[key].label} +1 (${v - 1} → ${v})${usePerk ? ' · Perk usado' : ''}.`);
-    saveGame(game);
-  }
-  closeUpgradeConfirm();
-  renderPanels();
-}
-$('upgrade-confirm').addEventListener('click', () => confirmUpgrade(false));
-$('upgrade-perk').addEventListener('click', () => confirmUpgrade(true));
 
 // ---------- Loja: compra de heróis e casa ----------
 

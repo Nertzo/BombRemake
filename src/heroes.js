@@ -56,10 +56,28 @@ function rollRarity(rng = Math.random) {
   return RARITY_CHANCES[0].rarity;
 }
 
-// Upgrade de herói (0.9.4v): sem nível máximo. Cada upgrade custa 3 moedas,
-// sobe 1 nível e dá +1 num atributo sorteado: Poder, Velocidade ou Estamina.
-// O ganho fica em hero.upgradeBonus, separado do valor base (como a fusão).
+// Upgrade de herói (0.9.9d): até o nível 100. Cada upgrade sobe 1 nível e
+// dá +1 num atributo sorteado: Poder, Velocidade ou Estamina. O ganho fica
+// em hero.upgradeBonus, separado do valor base, e PODE passar do limite de
+// Status da raridade. Custo: 3 moedas no Nv. 1 e +1 moeda por nível
+// (Nv. 1 → 2 custa 3, Nv. 2 → 3 custa 4 ... Nv. 99 → 100 custa 101).
 const HERO_UPGRADE_COST = 3;
+const HERO_MAX_LEVEL = 100;
+
+function heroUpgradeCost(level) {
+  return HERO_UPGRADE_COST + Math.max(0, level - 1);
+}
+
+// Custo de n upgrades seguidos a partir do nível `level`.
+function heroUpgradeCostMany(level, n) {
+  if (n <= 0) return 0;
+  return n * heroUpgradeCost(level) + (n * (n - 1)) / 2;
+}
+
+// Quantos upgrades ainda cabem até o nível máximo.
+function heroLevelRoom(hero) {
+  return Math.max(0, HERO_MAX_LEVEL - hero.level);
+}
 const HERO_UPGRADE_STATS = Object.freeze(['poder', 'velocidade', 'estamina']);
 
 // Limites gerais do valor BASE de cada atributo (o maior em qualquer raridade).
@@ -197,9 +215,15 @@ function heroStatLimit(hero) {
   return RARITY_STAT_LIMITS[hero.rarity] || Infinity;
 }
 
-// Quanto ainda cabe em um atributo até o limite da raridade.
+// Parte do atributo que conta para o limite de Status: base + fusão.
+// O bônus de upgrade (0.9.9d) fica fora e pode passar do limite.
+function heroCappedStat(hero, key) {
+  return hero.stats[key] + ((hero.fusionBonus && hero.fusionBonus[key]) || 0);
+}
+
+// Quanto ainda cabe em um atributo até o limite da raridade (Fusão/Evolução).
 function heroStatRoom(hero, key) {
-  return Math.max(0, heroStatLimit(hero) - heroStat(hero, key));
+  return Math.max(0, heroStatLimit(hero) - heroCappedStat(hero, key));
 }
 
 // Todos os atributos que podem subir (Poder, Velocidade, Estamina) no limite?
@@ -207,16 +231,13 @@ function isHeroAtStatLimit(hero) {
   return FUSION_STATS.every((k) => heroStatRoom(hero, k) === 0);
 }
 
-// Corta o que passar do limite (saves antigos): tira primeiro do bônus de
-// fusão, depois do de upgrade. A Energia acompanha a Bateria.
+// Corta o que passar do limite (saves antigos e Evolução): só a parte
+// base + fusão; o bônus de upgrade não é cortado. A Energia acompanha.
 function clampHeroStats(hero) {
   for (const key of FUSION_STATS) {
-    let excess = heroStat(hero, key) - heroStatLimit(hero);
-    for (const bonus of [hero.fusionBonus, hero.upgradeBonus]) {
-      if (excess <= 0 || !bonus) break;
-      const cut = Math.min(excess, bonus[key] || 0);
-      bonus[key] -= cut;
-      excess -= cut;
+    const excess = heroCappedStat(hero, key) - heroStatLimit(hero);
+    if (excess > 0 && hero.fusionBonus) {
+      hero.fusionBonus[key] -= Math.min(excess, hero.fusionBonus[key] || 0);
     }
   }
   hero.energy = Math.min(hero.energy, heroMaxEnergy(hero));
