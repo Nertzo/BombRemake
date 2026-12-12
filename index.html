@@ -46,26 +46,42 @@
       font-size: 18px;
       letter-spacing: 0.5px;
     }
-    nav { display: flex; gap: 4px; }
+    /* ---------- Menu flutuante embaixo (0.9.20) ----------
+       Painel de madeira com uma plaquinha "Menu" em cima e botões roxos. */
+    .dock {
+      position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+      z-index: 15; display: flex; flex-direction: column; align-items: center; max-width: calc(100vw - 16px);
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.45));
+    }
+    .dock-title {
+      padding: 3px 18px 2px; margin-bottom: -3px; position: relative; z-index: 1;
+      background: linear-gradient(#c8753f, #9a4f24); border: 3px solid #4a2412; border-bottom: none; border-radius: 8px 8px 0 0;
+      color: #ffe08a; font-weight: 900; font-size: 13px; letter-spacing: 0.5px;
+      text-shadow: 1px 1px 0 #4a2412, -1px -1px 0 #4a2412, 1px -1px 0 #4a2412, -1px 1px 0 #4a2412;
+      box-shadow: inset 0 2px 0 #e0955c;
+    }
+    .dock-panel {
+      display: flex; gap: 6px; padding: 7px; border-radius: 10px;
+      background: linear-gradient(#b8693a, #8f4a22); border: 3px solid #4a2412;
+      box-shadow: inset 0 2px 0 #e0955c, inset 0 -2px 0 #6a3415;
+    }
     .tab {
-      padding: 8px 16px;
-      border: none;
-      border-radius: 6px;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      opacity: 0.7;
-      cursor: pointer;
+      position: relative; display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer;
+      font: inherit; font-weight: 800; font-size: 13px; color: #fff;
+      background: linear-gradient(#c56be0, #8e3fb3); border: 2px solid #3b1650;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -2px 0 rgba(0,0,0,0.25), 0 0 0 2px #e6c48f;
+      text-shadow: 1px 1px 0 #3b1650;
     }
-    .tab:hover { opacity: 1; background: var(--card2); }
-    /* Janelas médias (0.9.11): com 7 abas e 2 carteiras, as abas descem para
-       uma 2ª linha no topo. */
+    .tab:hover { filter: brightness(1.1); }
+    .tab.active { background: linear-gradient(#ffd45c, #f0a020); color: #4a2412; text-shadow: none; box-shadow: inset 0 2px 0 rgba(255,255,255,0.5), 0 0 0 2px #fff3c4; }
+    .tab-icon { font-size: 16px; line-height: 1; }
+    .tab .tab-badge { position: absolute; top: -7px; right: -6px; margin: 0; }
+    main { padding-bottom: 110px !important; }
+    footer { padding-bottom: 100px; }
     @media (max-width: 1100px) {
-      body.desktop header { flex-wrap: wrap; row-gap: 6px; }
-      body.desktop header nav { order: 3; width: 100%; overflow-x: auto; }
-      body.desktop .tab { padding: 6px 12px; }
+      body.desktop .tab { padding: 6px 8px; font-size: 12px; }
     }
-    .tab.active { opacity: 1; background: var(--btn); font-weight: 600; }
     .wallet {
       margin-left: auto;
       display: flex;
@@ -943,8 +959,95 @@
     .map-slot { border: 2px dashed #4cd964; border-radius: 10px; padding: 14px; color: #4cd964; font-weight: bold;
       display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 90px; opacity: 0.85; }
     .map-slot span { font-weight: normal; font-size: 12px; color: #9fb; }
+    /* ---------- Banco de Heróis como pop-up sobre o mapa (0.9.20) ---------- */
+    .page.heroes-popup.active { display: block; position: fixed; inset: 0; z-index: 12; }
+    .inv-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.45); }
+    .inv-window {
+      position: absolute; left: 50%; top: calc(50% - 40px); transform: translate(-50%, -50%);
+      width: min(980px, calc(100vw - 140px)); height: min(640px, calc(100vh - 190px));
+      display: flex; flex-direction: column; padding: 30px 14px 14px; box-sizing: border-box;
+      background: linear-gradient(#3aa0e8, #1f78c8); border: 4px solid #0d3d6e; border-radius: 14px;
+      box-shadow: inset 0 3px 0 #7cc6ff, 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .inv-ribbon {
+      position: absolute; top: -18px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+      padding: 6px 34px; background: linear-gradient(#ff6b7a, #d93a4c); border: 3px solid #6e0f1c; border-radius: 6px;
+      color: #fff; font-family: 'Press Start 2P', monospace; font-size: 14px; letter-spacing: 1px;
+      text-shadow: 2px 2px 0 #6e0f1c; box-shadow: inset 0 2px 0 #ffb0b8, 0 3px 0 #6e0f1c;
+    }
+    .inv-close {
+      position: absolute; top: -14px; right: -14px; width: 38px; height: 38px; border-radius: 50%; padding: 0;
+      background: linear-gradient(#5fb8ff, #2a7fd0); border: 3px solid #0d3d6e; color: #fff; font-weight: 900; font-size: 18px;
+      box-shadow: inset 0 2px 0 #b7e0ff; cursor: pointer;
+    }
+    .inv-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 340px; gap: 12px; }
+    .inv-left, .inv-right {
+      min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px;
+      background: #2b5f96; border: 3px solid #0d3d6e; box-shadow: inset 0 2px 6px rgba(0,0,0,0.35); color: #fff;
+    }
+    .inv-right { overflow-y: auto; background: #eaf4ff; color: #12304f; }
+    .inv-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .inv-tools select { font-weight: 700; padding: 4px 8px; border-radius: 6px; background: linear-gradient(#ffcf6b, #f0a020); color: #4a2412; border: 2px solid #7a4210; }
+    .inv-tools .muted, .inv-foot { color: #dbeeff; opacity: 0.9; font-size: 12px; }
+    .inv-grid {
+      flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 8px; align-content: start; justify-items: center; padding: 4px;
+    }
+    .inv-card { position: relative; cursor: pointer; border-radius: 8px; padding: 3px; border: 3px solid transparent; }
+    .inv-card:hover { transform: translateY(-2px); }
+    .inv-card.selected { border-color: #4cff6a; box-shadow: 0 0 10px #4cff6a; background: rgba(76,255,106,0.15); }
+    .inv-card .hcard.small { width: 92px; height: 156px; }
+    .inv-where { position: absolute; top: -4px; left: -4px; z-index: 2; font-size: 13px; background: #102a44; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid #fff; }
+    .inv-energy { height: 5px; margin: 3px 2px 0; border-radius: 3px; background: #0d3d6e; overflow: hidden; }
+    .inv-energy div { height: 100%; background: #4cd964; }
+    .inv-energy.low div { background: #ff4d4d; }
+    .inv-free { width: 92px; height: 156px; border: 3px dashed rgba(255,255,255,0.45); border-radius: 8px; display: grid; place-items: center; color: rgba(255,255,255,0.6); font-size: 12px; text-align: center; padding: 6px; box-sizing: border-box; }
+    /* Lado direito: detalhes do herói escolhido */
+    .bd-head { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 8px; background: #fff; border: 2px solid #b9d6f2; }
+    .bd-head .hero-portrait { width: 56px; height: 56px; }
+    .bd-name { font-weight: 900; font-size: 15px; }
+    .bd-rarity { font-weight: 800; }
+    .bd-box { padding: 8px 10px; border-radius: 8px; background: #fff; border: 2px solid #b9d6f2; font-size: 13px; }
+    .bd-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+    .bd-stats .stat-pair { font-size: 15px; font-weight: 800; }
+    .bd-stats .stat-icon { width: 20px; height: 20px; }
+    .bd-box .bank-abilities { gap: 6px 12px; }
+    .bd-box .hero-actions button { margin-top: 0; }
+    .bd-energy .bar { height: 10px; background: #cfe0f2; }
+    .bd-energy { display: flex; flex-direction: column; gap: 4px; }
+    .bd-title { font-weight: 800; font-size: 12px; text-transform: uppercase; opacity: 0.7; margin-bottom: 4px; }
+    /* Botões flutuantes (Depósito, Laboratório, Treinador, Libertar) */
+    .inv-fabs { position: absolute; left: -84px; top: 30px; display: flex; flex-direction: column; gap: 12px; }
+    .fab {
+      position: relative; width: 70px; height: 70px; border-radius: 50%; padding: 0; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      background: linear-gradient(#c56be0, #8e3fb3); border: 3px solid #3b1650; color: #fff;
+      box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), 0 0 0 3px #e6c48f, 0 4px 8px rgba(0,0,0,0.4);
+      animation: fab-float 2.6s ease-in-out infinite;
+    }
+    .fab:nth-child(2) { animation-delay: 0.3s; } .fab:nth-child(3) { animation-delay: 0.6s; } .fab:nth-child(4) { animation-delay: 0.9s; }
+    .fab.release { background: linear-gradient(#ffd45c, #f0a020); color: #4a2412; }
+    .fab:disabled { filter: grayscale(0.8); opacity: 0.6; animation: none; }
+    .fab-icon { font-size: 24px; line-height: 1; }
+    .fab-label { font-size: 9px; font-weight: 800; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fab .tab-badge { position: absolute; top: -4px; right: -4px; margin: 0; }
+    .fab .trainer-dot { position: absolute; top: 4px; right: 6px; }
+    @keyframes fab-float { 50% { transform: translateY(-4px); } }
+    body.mobile .inv-window { width: calc(100vw - 12px); height: calc(100% - 270px - env(safe-area-inset-bottom)); top: 168px; transform: translateX(-50%); padding: 26px 8px 8px; }
+    body.mobile .inv-ribbon { font-size: 11px; padding: 5px 18px; }
+    body.mobile .inv-close { right: -4px; top: -12px; }
+    body.mobile .inv-body { display: flex; flex-direction: column; overflow-y: auto; gap: 8px; }
+    body.mobile .inv-left { flex: none; height: 330px; }
+    body.mobile .inv-right { flex: none; overflow: visible; }
+    body.mobile .inv-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+    body.mobile .inv-card .hcard.small { width: 80px; height: 138px; }
+    body.mobile .inv-free { width: 80px; height: 138px; }
+    body.mobile .inv-fabs { left: 50%; top: -82px; transform: translateX(-50%); flex-direction: row; gap: 10px; }
+    body.mobile .fab { width: 58px; height: 58px; }
+    body.mobile .fab-icon { font-size: 20px; }
+    body.mobile .inv-foot { display: none; }
+
     /* Banco de Heróis em lista (0.9.17) */
-    #all-heroes { grid-template-columns: 1fr; width: min(980px, 95vw); }
     .bank-row {
       display: flex; gap: 12px; align-items: stretch; padding: 8px 10px; border-radius: 8px;
       background: var(--card); border: 2px solid transparent; border-left: 4px solid var(--rc); font-size: 12px;
@@ -970,7 +1073,9 @@
     body.mobile .bank-card .hcard.small .hcard-img { width: 40px; height: 40px; }
     body.mobile .bank-title { font-size: 13px; }
     body.mobile .where { margin-left: 0; }
-    body.mobile .ab-item span { display: none; }
+    body.mobile .bank-row .ab-item > span:last-child { display: none; }
+    .inv-right .hero-actions button.secondary { color: #fff; }
+    .inv-right .hero-actions button.secondary.elevate { color: #f5c542; }
     body.mobile .bank-row .hero-actions { grid-template-columns: repeat(6, 1fr); }
     .slot-badge { background: #4cd964; color: #102010; border-radius: 10px; padding: 1px 8px; font-size: 12px; margin-left: 6px; }
 
@@ -978,7 +1083,6 @@
        Versão Desktop x Mobile. main.js coloca body.desktop ou body.mobile
        sozinho conforme a tela (e troca se ela girar/redimensionar).
        ===================================================================== */
-    .tab-icon { display: none; }
     .mobile-only { display: none; }
     .map-wrap { max-width: 95vw; }
     .map-wrap canvas { display: block; max-width: 100%; }
@@ -1008,21 +1112,16 @@
     body.mobile header .gear { flex-shrink: 0; }
     body.mobile .admin-badge { font-size: 10px; }
 
-    /* Barra de abas fixa embaixo, estilo aplicativo */
-    body.mobile nav {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
-      display: grid; grid-template-columns: repeat(7, 1fr); gap: 0;
-      padding: 4px 4px max(4px, env(safe-area-inset-bottom));
-      background: var(--surface); border-top: 2px solid var(--card2);
-    }
-    body.mobile .tab {
-      position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px;
-      padding: 6px 2px; border-radius: 8px; font-size: 11px; min-height: 52px; justify-content: center;
-    }
-    body.mobile .tab-icon { display: block; font-size: 20px; line-height: 1; }
-    body.mobile .tab .tab-badge { position: absolute; top: 2px; right: 14%; margin: 0; }
-    body.mobile main { padding: 10px 0 calc(84px + env(safe-area-inset-bottom)); }
-    body.mobile footer { padding-bottom: calc(80px + env(safe-area-inset-bottom)); margin-top: -70px; }
+    /* Menu flutuante no celular: só ícone e nome pequeno */
+    body.mobile .dock { bottom: max(6px, env(safe-area-inset-bottom)); width: calc(100vw - 12px); }
+    body.mobile .dock-title { font-size: 11px; padding: 2px 12px 1px; }
+    body.mobile .dock-panel { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 5px; width: 100%; box-sizing: border-box; }
+    body.mobile .tab { flex-direction: column; gap: 1px; padding: 4px 0; font-size: 9px; min-height: 46px; justify-content: center; min-width: 0; }
+    body.mobile .tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    body.mobile .tab-icon { font-size: 18px; }
+    body.mobile .tab .tab-badge { top: -6px; right: -3px; }
+    body.mobile main { padding: 10px 0 calc(100px + env(safe-area-inset-bottom)) !important; }
+    body.mobile footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); margin-top: -70px; }
 
     /* Conteúdo ocupando a largura toda */
     body.mobile .page { gap: 8px; padding: 0 10px; }
@@ -1085,9 +1184,11 @@
     /* Celular deitado: barra de abas baixa, mapa inteiro na altura da tela,
        janelas quase em tela cheia */
     @media (orientation: landscape) and (max-height: 500px) {
-      body.mobile .tab { min-height: 40px; flex-direction: row; gap: 6px; padding: 4px; font-size: 12px; }
-      body.mobile .tab-icon { font-size: 16px; }
-      body.mobile main { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+      body.mobile .tab { min-height: 34px; flex-direction: row; gap: 4px; padding: 2px; font-size: 11px; }
+      body.mobile .tab-icon { font-size: 14px; }
+      body.mobile .dock { width: auto; }
+      body.mobile .dock-title { display: none; }
+      body.mobile main { padding-bottom: calc(70px + env(safe-area-inset-bottom)) !important; }
       body.mobile footer { padding-bottom: calc(56px + env(safe-area-inset-bottom)); margin-top: -50px; }
       body.mobile:not(.map-zoomed) .map-wrap { width: auto; overflow: visible; }
       body.mobile:not(.map-zoomed) .map-wrap canvas { width: auto; height: calc(100vh - 180px); max-width: calc(100vw - 40px); }
@@ -1112,15 +1213,6 @@
   <header>
     <h1>Bomber Idle</h1>
     <span class="admin-badge admin-only">ADMIN</span>
-    <nav>
-      <button class="tab active" data-tab="mapa"><span class="tab-icon">🗺️</span><span class="tab-label">Mapa</span></button>
-      <button class="tab" data-tab="herois"><span class="tab-icon">🦸</span><span class="tab-label">Heróis</span><span class="tab-badge" id="caged-badge"></span></button>
-      <button class="tab" data-tab="casa"><span class="tab-icon">🏠</span><span class="tab-label">Casa</span></button>
-      <button class="tab" data-tab="loja"><span class="tab-icon">🛒</span><span class="tab-label">Loja</span></button>
-      <button class="tab" data-tab="roleta"><span class="tab-icon">🎡</span><span class="tab-label">Roleta</span><span class="tab-badge" id="wheel-badge"></span></button>
-      <button class="tab" data-tab="rendimento"><span class="tab-icon">📈</span><span class="tab-label">Rendimento</span></button>
-      <button class="tab" data-tab="renascer"><span class="tab-icon">🌅</span><span class="tab-label">Renascer</span><span class="tab-badge" id="rebirth-badge"></span></button>
-    </nav>
     <div class="wallet" title="Carteira">
       <span class="coin"></span>
       <span id="wallet">0,00</span>
@@ -1229,22 +1321,30 @@
     </section>
 
     <!-- Aba Heróis -->
-    <section class="page" id="page-herois">
-      <h2>Banco de Heróis</h2>
-      <div class="muted" id="heroes-count"></div>
-      <div class="shop-bar">
-        <div>
-          <div><b id="caged-count"></b></div>
-          <div class="muted">Quebre jaulas no mapa para resgatar heróis gratuitos.</div>
+    <!-- Banco de Heróis (0.9.20): pop-up na frente do mapa -->
+    <section class="page heroes-popup" id="page-herois">
+      <div class="inv-backdrop" data-go="mapa"></div>
+      <div class="inv-window">
+        <div class="inv-fabs">
+          <button class="fab" id="open-depot" title="Depósito de Heróis"><span class="fab-icon">📦</span><span class="fab-label">Depósito</span><span class="tab-badge" id="depot-badge"></span></button>
+          <button class="fab" id="open-lab" title="Laboratório"><span class="fab-icon">🧪</span><span class="fab-label">Laboratório</span></button>
+          <button class="fab" id="open-trainer" title="Treinador"><span class="fab-icon">🧑‍🏫</span><span class="fab-label">Treinador</span><span class="trainer-dot" id="trainer-dot"></span></button>
+          <button class="fab release" id="release-hero" title="Libertar heróis das jaulas"><span class="fab-icon">🔓</span><span class="fab-label" id="release-label">Libertar</span></button>
         </div>
-        <div class="shop-actions">
-          <button class="secondary" id="open-depot">Depósito de Heróis <span class="tab-badge" id="depot-badge"></span></button>
-          <button class="secondary" id="open-lab">Laboratório</button>
-          <button class="secondary" id="open-trainer">🧑‍🏫 Treinador <span class="trainer-dot" id="trainer-dot"></span></button>
-          <button class="primary" id="release-hero">Libertar</button>
+        <div class="inv-ribbon">BANCO DE HERÓIS</div>
+        <button class="inv-close" data-go="mapa" aria-label="Fechar">✕</button>
+        <div class="inv-body">
+          <div class="inv-left">
+            <div class="inv-tools">
+              <select id="bank-sort"></select>
+              <span class="muted" id="heroes-count"></span>
+            </div>
+            <div class="inv-grid" id="all-heroes"></div>
+            <div class="inv-foot muted"><b id="caged-count"></b> · Quebre jaulas no mapa para resgatar heróis gratuitos.</div>
+          </div>
+          <div class="inv-right" id="bank-detail"></div>
         </div>
       </div>
-      <div class="hero-grid" id="all-heroes"></div>
     </section>
 
     <!-- Aba Casa -->
@@ -1356,7 +1456,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.19</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.20</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1569,6 +1669,21 @@
 
   <div id="toasts"></div>
 
+  <!-- Menu flutuante (0.9.20) -->
+  <nav class="dock">
+    <div class="dock-title">Menu</div>
+    <div class="dock-panel">
+      <button class="tab active" data-tab="mapa"><span class="tab-icon">🗺️</span><span class="tab-label">Mapa</span></button>
+      <button class="tab" data-tab="herois"><span class="tab-icon">🦸</span><span class="tab-label">Heróis</span><span class="tab-badge" id="caged-badge"></span></button>
+      <button class="tab" data-tab="casa"><span class="tab-icon">🏠</span><span class="tab-label">Casa</span></button>
+      <button class="tab" data-tab="loja"><span class="tab-icon">🛒</span><span class="tab-label">Loja</span></button>
+      <button class="tab" data-tab="roleta"><span class="tab-icon">🎡</span><span class="tab-label">Roleta</span><span class="tab-badge" id="wheel-badge"></span></button>
+      <button class="tab" data-tab="rendimento"><span class="tab-icon">📈</span><span class="tab-label">Rendimento</span></button>
+      <button class="tab" data-tab="renascer"><span class="tab-icon">🌅</span><span class="tab-label">Renascer</span><span class="tab-badge" id="rebirth-badge"></span></button>
+    </div>
+  </nav>
+
+
 
   <!-- Pop-up do herói libertado (fica fora das abas) -->
   <div class="modal-backdrop" id="released-modal">
@@ -1583,30 +1698,30 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.19"></script>
-  <script src="src/map.js?v=0.9.19"></script>
-  <script src="src/generator.js?v=0.9.19"></script>
-  <script src="src/heroes.js?v=0.9.19"></script>
-  <script src="src/wallet.js?v=0.9.19"></script>
-  <script src="src/rebirth.js?v=0.9.19"></script>
-  <script src="src/house.js?v=0.9.19"></script>
-  <script src="src/shop.js?v=0.9.19"></script>
-  <script src="src/wheel.js?v=0.9.19"></script>
-  <script src="src/missions.js?v=0.9.19"></script>
-  <script src="src/ai.js?v=0.9.19"></script>
-  <script src="src/game.js?v=0.9.19"></script>
-  <script src="src/sprites.js?v=0.9.19"></script>
-  <script src="src/ability-icons.js?v=0.9.19"></script>
-  <script src="src/render.js?v=0.9.19"></script>
-  <script src="src/save.js?v=0.9.19"></script>
-  <script src="src/main.js?v=0.9.19"></script>
-  <script src="src/wheel-ui.js?v=0.9.19"></script>
-  <script src="src/house-ui.js?v=0.9.19"></script>
-  <script src="src/shop-ui.js?v=0.9.19"></script>
-  <script src="src/income-ui.js?v=0.9.19"></script>
-  <script src="src/info-ui.js?v=0.9.19"></script>
-  <script src="src/rebirth-ui.js?v=0.9.19"></script>
-  <script src="src/lab-extra-ui.js?v=0.9.19"></script>
-  <script src="src/card-picker.js?v=0.9.19"></script>
+  <script src="src/objects.js?v=0.9.20"></script>
+  <script src="src/map.js?v=0.9.20"></script>
+  <script src="src/generator.js?v=0.9.20"></script>
+  <script src="src/heroes.js?v=0.9.20"></script>
+  <script src="src/wallet.js?v=0.9.20"></script>
+  <script src="src/rebirth.js?v=0.9.20"></script>
+  <script src="src/house.js?v=0.9.20"></script>
+  <script src="src/shop.js?v=0.9.20"></script>
+  <script src="src/wheel.js?v=0.9.20"></script>
+  <script src="src/missions.js?v=0.9.20"></script>
+  <script src="src/ai.js?v=0.9.20"></script>
+  <script src="src/game.js?v=0.9.20"></script>
+  <script src="src/sprites.js?v=0.9.20"></script>
+  <script src="src/ability-icons.js?v=0.9.20"></script>
+  <script src="src/render.js?v=0.9.20"></script>
+  <script src="src/save.js?v=0.9.20"></script>
+  <script src="src/main.js?v=0.9.20"></script>
+  <script src="src/wheel-ui.js?v=0.9.20"></script>
+  <script src="src/house-ui.js?v=0.9.20"></script>
+  <script src="src/shop-ui.js?v=0.9.20"></script>
+  <script src="src/income-ui.js?v=0.9.20"></script>
+  <script src="src/info-ui.js?v=0.9.20"></script>
+  <script src="src/rebirth-ui.js?v=0.9.20"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.20"></script>
+  <script src="src/card-picker.js?v=0.9.20"></script>
 </body>
 </html>
