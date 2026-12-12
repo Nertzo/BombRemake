@@ -40,30 +40,56 @@ function finishMenuIcon(m) {
 
 // ---------- Heróis: Cavaleiro com espada e escudo ----------
 function drawMenuHero() {
+  // 0.9.23: cavaleiro de elmo fechado (viseira com cruz dourada), armadura
+  // de aço com detalhes dourados, capa vermelha, escudo vermelho com cruz e
+  // espada erguida, no estilo das referências pixel art.
   const m = menuCanvas();
-  // Espada atrás, na diagonal.
-  for (let i = 0; i < 9; i++) { m.px(15 + i * 0.9 | 0, 12 - i, '#e8f0ff'); m.px(16 + i * 0.9 | 0, 12 - i, '#9aa8c0'); }
-  m.rect(14, 12, 4, 1, '#c88a1a'); m.px(15, 13, '#7a4a10');
-  // Cavaleiro (sprite de frente, 16x16) no centro.
-  const hero = HERO_SPRITES.Cavaleiro && HERO_SPRITES.Cavaleiro.front[0];
-  if (hero) {
-    const data = hero.getContext('2d').getImageData(0, 0, 16, 16).data;
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) {
-        const k = (y * 16 + x) * 4;
-        if (data[k + 3] < 128) continue;
-        const hex = `#${[data[k], data[k + 1], data[k + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-        m.px(x + 3, y + 6, hex);
-      }
-    }
-  }
-  // Escudo azul com cruz dourada, à frente.
-  for (let y = 0; y < 8; y++) {
-    const w = y < 5 ? 6 : 6 - (y - 4) * 2;
-    const x0 = 2 + (6 - w) / 2;
-    for (let i = 0; i < w; i++) m.px(x0 + i, 13 + y, i < w / 2 ? '#4a8ef0' : '#2a5cc0');
-  }
-  m.rect(4, 14, 2, 5, '#ffd24a'); m.rect(3, 15, 4, 1, '#ffd24a');
+  const C = { s: '#dfe8f6', m: '#9aabcc', d: '#5a6890', v: '#141020', g: '#ffd04a',
+    o: '#c8861a', r: '#d8303c', R: '#8a1a2a', b: '#f2f6ff', B: '#9aa8c0', h: '#6a3c12' };
+  const put = (rows, ox, oy) => rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (C[ch]) m.px(ox + x, oy + y, C[ch]);
+  }));
+  // Capa e corpo
+  put([
+    '.........ssss...........',
+    '........smmmmd..........',
+    '........smvgvd..........',
+    '........svgggd..........',
+    '........smvgvd..........',
+    '........smmmmd..........',
+    '.........dmmd...........',
+    '......ogsmmmsgo.........',
+    '.....Rgsssmmmmgo........',
+    '....RRgsmgggmmgmR.......',
+    '....RRsmmmgmmmdmR.......',
+    '....RR.smmgmmd.mR.......',
+    '....RR.gggggggg.R.......',
+    '...RRR.smmmdmmd.RR......',
+    '...RRR.smmd.mmd.RR......',
+    '...RR..smd..smd..R......',
+    '...R...smd..smd.........',
+    '.......sgd..sgd.........',
+    '......smmd..smmd........',
+    '......dddd..dddd........',
+  ], 0, 1);
+  // Espada erguida na mão direita (diagonal para cima e à direita)
+  for (let i = 0; i < 6; i++) { m.px(19 + i, 9 - i, C.b); m.px(20 + i, 9 - i, C.b); m.px(20 + i, 10 - i, C.B); }
+  m.px(17, 9, C.g); m.px(18, 10, C.g); m.px(20, 12, C.o); m.px(21, 13, C.o); // guarda
+  m.px(19, 11, C.o); m.px(18, 12, C.h); m.px(17, 13, C.h); // cabo
+  m.px(16, 13, C.s); m.px(16, 14, C.m); m.px(17, 14, C.d); // manopla
+  // Escudo vermelho com cruz dourada, à frente
+  put([
+    'gggggggo',
+    'grrggrRo',
+    'grrggRRo',
+    'gggggggo',
+    'grrggRRo',
+    'grrggRRo',
+    '.grggRo.',
+    '.grggRo.',
+    '..ogoo..',
+    '...oo...',
+  ], 1, 10);
   return finishMenuIcon(m);
 }
 
