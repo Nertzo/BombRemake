@@ -124,3 +124,60 @@ $('ascension-confirm').addEventListener('click', () => {
   renderAscension();
   renderPanels();
 });
+
+// ---------- Treinador (0.9.14) ----------
+// Botão na aba Heróis: compra (10.000 moedas) e liga/desliga.
+
+function renderTrainer() {
+  const t = game.trainer;
+  const rules = `
+    <ul>
+      <li><b>Vaga no mapa:</b> todo herói descansando (no Descanso ou na Casa) com a <b>Bateria 100%</b> vai trabalhar sozinho, até o mapa ter ${MAP_ACTIVE_LIMIT}.</li>
+      <li><b>Depósito → Banco:</b> o herói do Depósito com os <b>melhores status</b> (Poder + Velocidade + Estamina) troca de lugar com o herói de <b>piores status</b> do Banco, se for mais forte.</li>
+      <li>Ele olha <b>só os status</b>: não troca um herói sem Energia por outro com Energia.</li>
+    </ul>`;
+  const btn = $('trainer-action');
+  if (!t.owned) {
+    const short = game.wallet.coins + 1e-9 < TRAINER_PRICE;
+    $('trainer-body').innerHTML = `
+      <p>Contrate o Treinador para automatizar a troca de heróis.</p>${rules}
+      <div class="trainer-status">Preço: <span class="coin"></span> <b>${TRAINER_PRICE.toLocaleString('pt-BR')}</b> moedas (pagamento único)
+      ${short ? `<br><span class="muted">Faltam ${(TRAINER_PRICE - game.wallet.coins).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} moedas.</span>` : ''}</div>`;
+    btn.textContent = `Contratar · ${TRAINER_PRICE.toLocaleString('pt-BR')} moedas`;
+    btn.disabled = short;
+    btn.className = 'primary';
+  } else {
+    $('trainer-body').innerHTML = `
+      <div class="trainer-status">Status: <b style="color:${t.active ? '#4cd964' : '#aaa'}">${t.active ? 'Trabalhando' : 'Pausado'}</b> · trocas feitas: ${t.swaps}</div>
+      ${rules}
+      <p class="muted">Ao Renascer, o Treinador também é resetado.</p>`;
+    btn.textContent = t.active ? 'Pausar Treinador' : 'Ligar Treinador';
+    btn.disabled = false;
+    btn.className = t.active ? 'secondary' : 'primary';
+  }
+}
+
+function updateTrainerDot() {
+  const dot = $('trainer-dot');
+  dot.className = `trainer-dot ${game.trainer.owned ? (game.trainer.active ? 'on' : 'off') : ''}`;
+}
+
+$('open-trainer').addEventListener('click', () => { renderTrainer(); $('trainer-modal').classList.add('open'); });
+$('trainer-close').addEventListener('click', () => $('trainer-modal').classList.remove('open'));
+$('trainer-action').addEventListener('click', () => {
+  const t = game.trainer;
+  if (!t.owned) {
+    if (!game.buyTrainer()) return;
+    showToast('🧑‍🏫 Treinador contratado! Ele já está organizando os seus heróis.');
+  } else {
+    t.active = !t.active;
+    showToast(t.active ? '🧑‍🏫 Treinador ligado.' : '🧑‍🏫 Treinador pausado.');
+  }
+  saveGame(game);
+  renderTrainer();
+  updateTrainerDot();
+  renderPanels();
+});
+updateTrainerDot();
+// Com a janela aberta, o status e as trocas atualizam sozinhos.
+setInterval(() => { if ($('trainer-modal').classList.contains('open')) renderTrainer(); }, 1000);

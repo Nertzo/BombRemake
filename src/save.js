@@ -93,6 +93,7 @@ function serializeGame(game) {
     },
     upgradePerks: game.upgradePerks,
     upgradeQuantity: game.upgradeQuantity,
+    trainer: { owned: game.trainer.owned, active: game.trainer.active, swaps: game.trainer.swaps },
     cagedHeroes: game.cagedHeroes,
     heroes: game.heroes.map(serializeHero),
     depot: game.depot.map(serializeHero),
@@ -113,6 +114,7 @@ function restoreGame(data) {
   game.wallet.cents = data.wallet;
   game.essence.cents = Number.isFinite(data.essence) ? data.essence : 0;
   game.rebirths = Math.max(0, Math.floor(Number(data.rebirths) || 0)); // Renascer (0.9.11)
+  if (data.trainer) Object.assign(game.trainer, { owned: !!data.trainer.owned, active: data.trainer.active !== false, swaps: Math.max(0, Number(data.trainer.swaps) || 0) });
   game.applyRebirthGlobals();
   game.house.tier = Math.max(0, Math.min(HOUSE_TIERS.length, data.houseTier || 0));
   game.house.upgradeLevel = Math.max(0, Math.min(HOUSE_UPGRADE_MAX, Math.floor(data.houseUpgrade || 0)));

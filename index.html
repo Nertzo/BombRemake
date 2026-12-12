@@ -732,6 +732,13 @@
     .fusion-result img.ability-icon, .lab-abilities img.ability-icon { width: 24px; height: 24px; vertical-align: middle; }
     .asc-badge { color: #ff7ae0; font-weight: 700; font-size: 12px; text-shadow: 0 0 4px rgba(255, 122, 224, 0.6); white-space: nowrap; }
     .lab-options { flex-wrap: wrap; }
+    /* Treinador (0.9.14) */
+    .trainer-modal { max-width: 520px; text-align: left; }
+    .trainer-modal ul { padding-left: 20px; margin: 6px 0; }
+    .trainer-status { padding: 8px 10px; border-radius: 8px; background: var(--card2); margin: 8px 0; }
+    .trainer-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; vertical-align: middle; }
+    .trainer-dot.on { background: #4cd964; box-shadow: 0 0 5px #4cd964; }
+    .trainer-dot.off { background: #888; }
 
     /* ---------- Missões diárias ---------- */
     .missions-modal { width: min(520px, 92vw); }
@@ -1144,6 +1151,7 @@
         <div class="shop-actions">
           <button class="secondary" id="open-depot">Depósito de Heróis <span class="tab-badge" id="depot-badge"></span></button>
           <button class="secondary" id="open-lab">Laboratório</button>
+          <button class="secondary" id="open-trainer">🧑‍🏫 Treinador <span class="trainer-dot" id="trainer-dot"></span></button>
           <button class="primary" id="release-hero">Libertar</button>
         </div>
       </div>
@@ -1259,7 +1267,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.13</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.14</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1310,6 +1318,18 @@
   </div>
 
   <!-- Depósito (aba Heróis): heróis que não couberam na aba Heróis -->
+  <!-- Treinador (0.9.14) -->
+  <div class="modal-backdrop" id="trainer-modal">
+    <div class="modal trainer-modal">
+      <h3>🧑‍🏫 Treinador</h3>
+      <div id="trainer-body"></div>
+      <div class="modal-actions">
+        <button class="secondary" id="trainer-close">Fechar</button>
+        <button class="primary" id="trainer-action">Comprar</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="depot-modal">
     <div class="modal depot-modal">
       <h3>Depósito de Heróis</h3>
@@ -1470,29 +1490,29 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.13"></script>
-  <script src="src/map.js?v=0.9.13"></script>
-  <script src="src/generator.js?v=0.9.13"></script>
-  <script src="src/heroes.js?v=0.9.13"></script>
-  <script src="src/wallet.js?v=0.9.13"></script>
-  <script src="src/rebirth.js?v=0.9.13"></script>
-  <script src="src/house.js?v=0.9.13"></script>
-  <script src="src/shop.js?v=0.9.13"></script>
-  <script src="src/wheel.js?v=0.9.13"></script>
-  <script src="src/missions.js?v=0.9.13"></script>
-  <script src="src/ai.js?v=0.9.13"></script>
-  <script src="src/game.js?v=0.9.13"></script>
-  <script src="src/sprites.js?v=0.9.13"></script>
-  <script src="src/ability-icons.js?v=0.9.13"></script>
-  <script src="src/render.js?v=0.9.13"></script>
-  <script src="src/save.js?v=0.9.13"></script>
-  <script src="src/main.js?v=0.9.13"></script>
-  <script src="src/wheel-ui.js?v=0.9.13"></script>
-  <script src="src/house-ui.js?v=0.9.13"></script>
-  <script src="src/shop-ui.js?v=0.9.13"></script>
-  <script src="src/income-ui.js?v=0.9.13"></script>
-  <script src="src/info-ui.js?v=0.9.13"></script>
-  <script src="src/rebirth-ui.js?v=0.9.13"></script>
-  <script src="src/lab-extra-ui.js?v=0.9.13"></script>
+  <script src="src/objects.js?v=0.9.14"></script>
+  <script src="src/map.js?v=0.9.14"></script>
+  <script src="src/generator.js?v=0.9.14"></script>
+  <script src="src/heroes.js?v=0.9.14"></script>
+  <script src="src/wallet.js?v=0.9.14"></script>
+  <script src="src/rebirth.js?v=0.9.14"></script>
+  <script src="src/house.js?v=0.9.14"></script>
+  <script src="src/shop.js?v=0.9.14"></script>
+  <script src="src/wheel.js?v=0.9.14"></script>
+  <script src="src/missions.js?v=0.9.14"></script>
+  <script src="src/ai.js?v=0.9.14"></script>
+  <script src="src/game.js?v=0.9.14"></script>
+  <script src="src/sprites.js?v=0.9.14"></script>
+  <script src="src/ability-icons.js?v=0.9.14"></script>
+  <script src="src/render.js?v=0.9.14"></script>
+  <script src="src/save.js?v=0.9.14"></script>
+  <script src="src/main.js?v=0.9.14"></script>
+  <script src="src/wheel-ui.js?v=0.9.14"></script>
+  <script src="src/house-ui.js?v=0.9.14"></script>
+  <script src="src/shop-ui.js?v=0.9.14"></script>
+  <script src="src/income-ui.js?v=0.9.14"></script>
+  <script src="src/info-ui.js?v=0.9.14"></script>
+  <script src="src/rebirth-ui.js?v=0.9.14"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.14"></script>
 </body>
 </html>
