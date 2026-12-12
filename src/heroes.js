@@ -281,13 +281,14 @@ function heroStatLimit(hero) {
 
 // Custo em moedas para descartar um herói na Fusão (lado direito, 0.9.9f).
 const FUSION_COIN_COST = Object.freeze({
-  'Comum': 1, 'Raro': 3, 'Super Raro': 5, 'Épico': 10, 'Lendário': 15,
-  'Super Lendário': 20, 'Mega': 30, 'Super Mega': 50, 'Místico': 100, 'Super Místico': 150,
+  // 0.9.13
+  'Comum': 5, 'Raro': 25, 'Super Raro': 50, 'Épico': 150, 'Lendário': 500,
+  'Super Lendário': 1000, 'Mega': 5000, 'Super Mega': 10000, 'Místico': 25000, 'Super Místico': 50000,
 });
 
 // Custo de fusão de um herói: o da raridade + o de todos que já foram
 // fundidos nele (acumulativo). Ex.: Comum que recebeu 3 Super Místicos custa
-// 1 + 3 × 150 = 451; Super Místico que recebeu 100 Comuns custa 150 + 100 = 250.
+// 5 + 3 × 50.000 = 150.005.
 function heroFusionCost(hero) {
   return (FUSION_COIN_COST[hero.rarity] || 0) + (hero.fusionCostExtra || 0);
 }

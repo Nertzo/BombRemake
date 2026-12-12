@@ -4,7 +4,7 @@
 // sorteada com a tabela RARITY_CHANCES (heroes.js). Ao lado, um seletor de
 // quantidade (x1, x10, x15) compra vários de uma vez, pelo preço proporcional.
 
-const SHOP_HERO_PRICE = 10;
+const SHOP_HERO_PRICE = 100; // 0.9.13 (antes 10)
 const SHOP_QUANTITIES = Object.freeze([1, 10, 15]);
 
 // Cupons de desconto: caem dos Objeto_Destrutivo (0,1% por bloco destruído)

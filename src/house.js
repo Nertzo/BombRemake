@@ -6,12 +6,12 @@
 // aba Casa (6 linhas de altura).
 
 const HOUSE_TIERS = Object.freeze([
-  { id: 'CasaTier01', tier: 1, name: 'Quarto Comunitário', price: 500, energyPerMinute: 2, capacity: 4, cols: 6 },
-  { id: 'CasaTier02', tier: 2, name: 'Estúdio', price: 2500, energyPerMinute: 5, capacity: 6, cols: 10 },
-  { id: 'CasaTier03', tier: 3, name: 'Apartamento', price: 5500, energyPerMinute: 8, capacity: 8, cols: 15 },
-  { id: 'CasaTier04', tier: 4, name: 'Cobertura', price: 9500, energyPerMinute: 11, capacity: 10, cols: 20 },
-  { id: 'CasaTier05', tier: 5, name: 'Mansão', price: 15000, energyPerMinute: 14, capacity: 12, cols: 25 },
-  { id: 'CasaTier06', tier: 6, name: 'Ilha', price: 22000, energyPerMinute: 17, capacity: 15, cols: 30 },
+  { id: 'CasaTier01', tier: 1, name: 'Quarto Comunitário', price: 50000, energyPerMinute: 2, capacity: 4, cols: 6 },
+  { id: 'CasaTier02', tier: 2, name: 'Estúdio', price: 100000, energyPerMinute: 5, capacity: 6, cols: 10 },
+  { id: 'CasaTier03', tier: 3, name: 'Apartamento', price: 250000, energyPerMinute: 8, capacity: 8, cols: 15 },
+  { id: 'CasaTier04', tier: 4, name: 'Cobertura', price: 500000, energyPerMinute: 11, capacity: 10, cols: 20 },
+  { id: 'CasaTier05', tier: 5, name: 'Mansão', price: 750000, energyPerMinute: 14, capacity: 12, cols: 25 },
+  { id: 'CasaTier06', tier: 6, name: 'Ilha', price: 1000000, energyPerMinute: 17, capacity: 15, cols: 30 },
 ]);
 const HOUSE_ROWS = 6;
 
