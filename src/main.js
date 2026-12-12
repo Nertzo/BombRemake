@@ -126,7 +126,8 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
       <div class="hero-head">
         ${heroPortrait(h)}
         <b>${h.name}</b> <span class="rarity" style="color:${rarityColor(h.rarity)}">${h.rarity}</span>
-        <span class="badge" title="Nível máximo: ${HERO_MAX_LEVEL}">Nv. ${h.level}${h.level >= HERO_MAX_LEVEL ? ' (máx.)' : `/${HERO_MAX_LEVEL}`}</span>
+        <span class="badge" title="Nível máximo: ${heroMaxLevel(h)}">Nv. ${h.level}${h.level >= heroMaxLevel(h) ? ' (máx.)' : `/${heroMaxLevel(h)}`}</span>
+        ${starsBadge(h)}
         <span class="status">${heroStatus(h)}</span>
       </div>
       ${full ? `<div class="stats">${statsLine(h)}</div>` : ''}
@@ -156,7 +157,7 @@ function upgradePlan(h) {
 function upgradeAction(h) {
   const p = upgradePlan(h);
   let label;
-  if (p.atLimit) label = `Nível máximo (${HERO_MAX_LEVEL})`;
+  if (p.atLimit) label = `Nível máximo (${heroMaxLevel(h)})`;
   else if (p.count > 0 && p.free === p.count) label = p.count > 1 ? `Melhora Gratuita (${p.count}x)` : 'Melhora Gratuita';
   else if (p.free > 0) label = `Melhorar ${p.count}x · ${p.free} grátis + ${p.coins.toLocaleString('pt-BR')} moedas`;
   else if (game.upgradeQuantity === 'max') label = p.count > 0 ? `Melhorar ${p.count.toLocaleString('pt-BR')}x · ${p.coins.toLocaleString('pt-BR')} moedas` : 'Melhorar · sem moedas';
@@ -165,12 +166,34 @@ function upgradeAction(h) {
   return { label, act: 'upgrade', cls: 'primary', disabled: !p.atLimit && !p.affordable };
 }
 
+// Elevação (0.9.9g): Estrelas do herói (0 a 5), cada uma +50 de nível máximo.
+function starsBadge(h) {
+  const n = h.stars || 0;
+  return `<span class="stars" title="Elevação: ${n}/${HERO_MAX_STARS} Estrelas">${'★'.repeat(n)}${'☆'.repeat(HERO_MAX_STARS - n)}</span>`;
+}
+
+function elevationAction(h) {
+  const cost = heroElevationCost(h);
+  if (cost === null) return { label: `Elevação ★${HERO_MAX_STARS}/${HERO_MAX_STARS} · máxima`, act: 'elevate', cls: 'secondary elevate', disabled: true };
+  return {
+    label: `Elevação ★${(h.stars || 0) + 1} · ${cost.toLocaleString('pt-BR')} moedas`,
+    act: 'elevate', cls: 'secondary elevate', disabled: game.wallet.coins + 1e-9 < cost,
+  };
+}
+
+function doElevate(hero) {
+  const cost = heroElevationCost(hero);
+  if (cost === null || !game.elevateHero(hero)) return;
+  showToast(`★ ${hero.name} recebeu a ${hero.stars}ª Estrela! Nível máximo: ${heroMaxLevel(hero)} · -${cost.toLocaleString('pt-BR')} moedas`);
+  saveGame(game);
+}
+
 function upgradeQtyAction() {
   return { label: qtyLabel(game.upgradeQuantity), act: 'upgrade-qty', cls: 'secondary qty' };
 }
 
 function doUpgrade(hero) {
-  if (heroLevelRoom(hero) <= 0) { showMaxLevel(); return; }
+  if (heroLevelRoom(hero) <= 0) { showMaxLevel(hero); return; }
   const p = upgradePlan(hero);
   if (!p.affordable) return;
   const r = game.upgradeHeroMany(hero, p.count);
@@ -194,6 +217,7 @@ function heroTabActions(h) {
   return [
     upgradeAction(h),
     upgradeQtyAction(),
+    elevationAction(h),
     { label: workLabel, act: 'to-map', cls: working ? 'toggle on' : 'toggle', disabled: !working && !game.canSendToMap(h) },
     { label: h.location === HeroLocation.CASA ? 'Na casa' : 'Descanso', act: 'to-reserve',
       cls: working ? 'toggle' : 'toggle on', disabled: h.location === HeroLocation.CASA },
@@ -474,6 +498,7 @@ function handlePanelPress(target) {
     if (hero && btn.dataset.act === 'to-map' && !btn.disabled) game.sendToMap(hero);
     if (hero && btn.dataset.act === 'to-reserve' && !btn.disabled) game.sendToReserve(hero);
     if (hero && btn.dataset.act === 'upgrade' && !btn.disabled) doUpgrade(hero);
+    if (hero && btn.dataset.act === 'elevate' && !btn.disabled) doElevate(hero);
     if (btn.dataset.act === 'upgrade-qty') {
       const i = UPGRADE_QUANTITIES.indexOf(game.upgradeQuantity);
       game.upgradeQuantity = UPGRADE_QUANTITIES[(i + 1) % UPGRADE_QUANTITIES.length];
@@ -647,8 +672,9 @@ function showStatLimit() {
   showMessage('Limite de Status', STAT_LIMIT_MESSAGE);
 }
 
-function showMaxLevel() {
-  showMessage('Nível máximo', `Esse herói já está no nível máximo (Nv. ${HERO_MAX_LEVEL}).`);
+function showMaxLevel(hero) {
+  showMessage('Nível máximo', `Esse herói já está no nível máximo (Nv. ${heroMaxLevel(hero)}).`
+    + (heroElevationCost(hero) !== null ? ' Use a Elevação para ganhar +1 Estrela e +50 níveis.' : ''));
 }
 
 // ---------- Loja: compra de heróis e casa ----------
@@ -1218,7 +1244,8 @@ $('fusion-picker-ok').addEventListener('click', () => {
 
 // ---------- Laboratório: Evolução (0.9.8v) ----------
 // O herói principal sobe 1 raridade gastando EVOLUTION_COST heróis da mesma
-// raridade. Mega, Super Mega, Místico e Super Místico só saem daqui.
+// raridade. Mega, Super Mega, Místico e Super Místico não saem na Loja
+// (só aqui ou, desde a 0.9.9g, na Roleta).
 
 let labTab = 'fusion';
 let evolutionMainId = null;

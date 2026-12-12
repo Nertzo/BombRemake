@@ -64,6 +64,21 @@ function rollRarity(rng = Math.random) {
 const HERO_UPGRADE_COST = 3;
 const HERO_MAX_LEVEL = 100;
 
+// Elevação (0.9.9g): até 5 Estrelas; cada uma dá +50 de nível máximo.
+const HERO_MAX_STARS = 5;
+const LEVELS_PER_STAR = 50;
+const ELEVATION_COSTS = Object.freeze([1000, 5000, 20000, 50000, 100000]);
+
+function heroMaxLevel(hero) {
+  return HERO_MAX_LEVEL + LEVELS_PER_STAR * Math.min(HERO_MAX_STARS, hero.stars || 0);
+}
+
+// Custo da próxima Estrela, ou null se já tem as 5.
+function heroElevationCost(hero) {
+  const stars = hero.stars || 0;
+  return stars >= HERO_MAX_STARS ? null : ELEVATION_COSTS[stars];
+}
+
 function heroUpgradeCost(level) {
   return HERO_UPGRADE_COST + Math.max(0, level - 1);
 }
@@ -76,7 +91,7 @@ function heroUpgradeCostMany(level, n) {
 
 // Quantos upgrades ainda cabem até o nível máximo.
 function heroLevelRoom(hero) {
-  return Math.max(0, HERO_MAX_LEVEL - hero.level);
+  return Math.max(0, heroMaxLevel(hero) - hero.level);
 }
 const HERO_UPGRADE_STATS = Object.freeze(['poder', 'velocidade', 'estamina']);
 
@@ -327,6 +342,7 @@ function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], l
     // Custo de fusão acumulado (0.9.9f): soma do custo de todos os heróis já
     // fundidos neste. Fica junto do custo da raridade (heroFusionCost).
     fusionCostExtra: 0,
+    stars: 0, // Elevação (0.9.9g)
     // Heróis antigos (de antes da 0.8.2v), de jaulas e de compras pendentes
     // recebem habilidades sorteadas até completar o número da raridade.
     abilities: new Set(fillAbilities(abilities, RARITY_DEFS[rarity].abilityCount)),

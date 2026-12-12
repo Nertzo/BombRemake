@@ -429,11 +429,20 @@ class Game {
   spinWheel(now = new Date()) {
     const index = this.wheel.spin(this.rng, now);
     if (index === null) return null;
-    const slice = WHEEL_SLICES[index]; // 32 fatias com a mesma chance
-    const result = { index, slice, coins: 0, hero: null, place: null };
+    const slice = WHEEL_SLICES[index]; // todas as fatias com a mesma chance
+    const result = { index, slice, coins: 0, hero: null, place: null, coupon: 0, perks: 0, spins: 0 };
     if (slice.type === WheelPrize.MOEDAS) {
       this.wallet.add(slice.amount);
       result.coins = slice.amount;
+    } else if (slice.type === WheelPrize.CUPOM) {
+      this.shop.addCoupon(slice.discount);
+      result.coupon = slice.discount;
+    } else if (slice.type === WheelPrize.PERK) {
+      this.upgradePerks += slice.amount;
+      result.perks = slice.amount;
+    } else if (slice.type === WheelPrize.GIROS) {
+      this.wheel.extraSpins += slice.amount;
+      result.spins = slice.amount;
     } else if (slice.type === WheelPrize.HEROI) {
       const rarity = rollRarityAmong(slice.rarities, this.rng);
       const data = randomHeroData(this.rng, rarity);
@@ -448,7 +457,18 @@ class Game {
     return this.upgradePerks > 0 || this.wallet.coins + 1e-9 >= heroUpgradeCost(hero.level);
   }
 
-  // Quantos upgrades ainda cabem no herói até o nível máximo (100).
+  // Elevação (0.9.9g): +1 Estrela (até 5). Cada Estrela dá +50 de nível
+  // máximo. Custa 1.000 / 5.000 / 20.000 / 50.000 / 100.000 moedas.
+  // As Estrelas são do herói: não passam para outro na Fusão ou Evolução.
+  elevateHero(hero) {
+    if (!this.ownsHero(hero)) return false;
+    const cost = heroElevationCost(hero);
+    if (cost === null || !this.wallet.spend(cost)) return false;
+    hero.stars = (hero.stars || 0) + 1;
+    return true;
+  }
+
+  // Quantos upgrades ainda cabem no herói até o nível máximo (100 + 50 por Estrela).
   upgradeRoom(hero) {
     return heroLevelRoom(hero);
   }

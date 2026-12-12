@@ -295,6 +295,8 @@
     .hero button { margin-top: 6px; padding: 4px 10px; font-size: 12px; }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .hero-actions button.qty { min-width: 64px; font-weight: 700; }
+    .hero-actions button.elevate { border-color: #f5c542; color: #f5c542; }
+    .stars { color: #f5c542; letter-spacing: 1px; font-size: 13px; white-space: nowrap; }
     .badge {
       padding: 1px 6px;
       border-radius: 8px;
@@ -814,6 +816,7 @@
     body.mobile .hero-actions button { grid-column: span 3; }
     body.mobile .hero-actions button[data-act="upgrade"] { grid-column: span 4; }
     body.mobile .hero-actions button[data-act="upgrade-qty"] { grid-column: span 2; }
+    body.mobile .hero-actions button[data-act="elevate"] { grid-column: span 6; }
     body.mobile .hero button, body.mobile .depot-row button { min-height: 40px; font-size: 13px; }
     body.mobile button, body.mobile select { min-height: 38px; }
     body.mobile .bar { height: 7px; }
@@ -1027,19 +1030,12 @@
 
     <section class="page" id="page-roleta">
       <h2>Roleta da Sorte</h2>
-      <div class="muted">1 giro gratuito por dia (reseta à meia-noite). Giros extras: baú de ouro (BauTier03, 10% de chance) e missão semanal SpeedRun de Mapa.</div>
+      <div class="muted">1 giro gratuito por dia (reseta à meia-noite). Giros extras: baú de ouro (BauTier03, 10% de chance), missão semanal SpeedRun de Mapa e a própria Roleta. 240 fatias com a mesma chance: 60% vazias.</div>
       <canvas id="wheel" width="420" height="420"></canvas>
       <div id="wheel-status"></div>
       <button class="primary wheel-btn" id="wheel-spin">Girar</button>
       <button class="secondary wheel-btn" id="wheel-spin-all" hidden>Girar tudo</button>
-      <div class="wheel-legend">
-        <span><i style="background:#ef1a74"></i>Herói Super Lendário · 1/32</span>
-        <span><i style="background:#3fd0c9"></i>150 moedas · 1/32</span>
-        <span><i style="background:#ff9f43"></i>50 moedas · 4/32</span>
-        <span><i style="background:#e8b923"></i>10 moedas · 6/32</span>
-        <span><i style="background:#c99a1e"></i>5 moedas · 12/32</span>
-        <span><i style="background:#383b52"></i>Vazio · 8/32</span>
-      </div>
+      <div class="wheel-legend" id="wheel-legend"></div>
     </section>
 
     <!-- Aba Loja -->
@@ -1083,7 +1079,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.9f</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.9g</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1199,7 +1195,7 @@
       </div>
       <div id="lab-evolution" hidden>
         <p>Escolha o herói <b>principal</b> e marque <b>10 heróis da mesma raridade</b>. Os 10 são destruídos e o principal sobe 1 raridade. Custa moedas, pela raridade atual do principal.</p>
-        <p class="muted">Mega, Super Mega, Místico e Super Místico só são alcançados pela Evolução.</p>
+        <p class="muted">Mega, Super Mega, Místico e Super Místico não saem na Loja: só pela Evolução ou, com sorte, na Roleta.</p>
         <div class="fusion-slot left">
           <h4>Herói principal · evolui</h4>
           <select id="evolution-main"></select>
@@ -1268,24 +1264,24 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.9f"></script>
-  <script src="src/map.js?v=0.9.9f"></script>
-  <script src="src/generator.js?v=0.9.9f"></script>
-  <script src="src/heroes.js?v=0.9.9f"></script>
-  <script src="src/wallet.js?v=0.9.9f"></script>
-  <script src="src/house.js?v=0.9.9f"></script>
-  <script src="src/shop.js?v=0.9.9f"></script>
-  <script src="src/wheel.js?v=0.9.9f"></script>
-  <script src="src/missions.js?v=0.9.9f"></script>
-  <script src="src/ai.js?v=0.9.9f"></script>
-  <script src="src/game.js?v=0.9.9f"></script>
-  <script src="src/sprites.js?v=0.9.9f"></script>
-  <script src="src/render.js?v=0.9.9f"></script>
-  <script src="src/save.js?v=0.9.9f"></script>
-  <script src="src/main.js?v=0.9.9f"></script>
-  <script src="src/wheel-ui.js?v=0.9.9f"></script>
-  <script src="src/house-ui.js?v=0.9.9f"></script>
-  <script src="src/shop-ui.js?v=0.9.9f"></script>
-  <script src="src/income-ui.js?v=0.9.9f"></script>
+  <script src="src/objects.js?v=0.9.9g"></script>
+  <script src="src/map.js?v=0.9.9g"></script>
+  <script src="src/generator.js?v=0.9.9g"></script>
+  <script src="src/heroes.js?v=0.9.9g"></script>
+  <script src="src/wallet.js?v=0.9.9g"></script>
+  <script src="src/house.js?v=0.9.9g"></script>
+  <script src="src/shop.js?v=0.9.9g"></script>
+  <script src="src/wheel.js?v=0.9.9g"></script>
+  <script src="src/missions.js?v=0.9.9g"></script>
+  <script src="src/ai.js?v=0.9.9g"></script>
+  <script src="src/game.js?v=0.9.9g"></script>
+  <script src="src/sprites.js?v=0.9.9g"></script>
+  <script src="src/render.js?v=0.9.9g"></script>
+  <script src="src/save.js?v=0.9.9g"></script>
+  <script src="src/main.js?v=0.9.9g"></script>
+  <script src="src/wheel-ui.js?v=0.9.9g"></script>
+  <script src="src/house-ui.js?v=0.9.9g"></script>
+  <script src="src/shop-ui.js?v=0.9.9g"></script>
+  <script src="src/income-ui.js?v=0.9.9g"></script>
 </body>
 </html>
