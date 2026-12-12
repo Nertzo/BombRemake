@@ -150,10 +150,11 @@ class Game {
     return this.heroes.filter((h) => h.location === HeroLocation.MAPA);
   }
 
-  // Raridade de Baú, Chance de Baú e Chance de Jaula: somam por herói
-  // trabalhando no mapa que tem a habilidade e valem para o próximo mapa.
+  // Raridade de Baú, Chance de Baú e Chance de Jaula valem para o próximo
+  // mapa se algum herói trabalhando no mapa tiver a habilidade. 0.9.39: contam
+  // uma vez só (antes somavam por herói, sem teto, e decidiam a economia).
   spawnBonuses() {
-    const count = (ability) => this.mapHeroes.filter((h) => h.abilities.has(ability)).length;
+    const count = (ability) => (this.mapHeroes.some((h) => h.abilities.has(ability)) ? 1 : 0);
     return {
       raridadeBau: count(Ability.RARIDADE_BAU) * ABILITY_VALUES.raridadeBauBonus,
       chanceBau: count(Ability.CHANCE_BAU) * ABILITY_VALUES.chanceBauBonus,

@@ -33,8 +33,9 @@ function pickWeighted(entries, rng) {
 const RARE_CHEST_TYPES = [ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
 
 // Tabela de spawn com as habilidades de mapa dos heróis (0.8.3v):
-// - raridadeBau: cada BauTier02..05 ganha esse valor a mais de chance, em
-//   pontos percentuais (0,015 = +1,5%: o BauTier05 vai de 0,02% para 1,52%).
+// - raridadeBau: fração a mais na chance de cada BauTier02..05 (0.9.40:
+//   1 = dobra; o BauTier05 vai de 0,02% para 0,04%). Antes eram pontos
+//   percentuais fixos (+1,5), que deixavam o Tier 5 76x mais comum.
 //   O total somado sai do BauTier01 (até zerar), então o total de baús não
 //   muda enquanto o BauTier01 tiver chance para ceder;
 // - chanceBau / chanceJaula: baús / jaulas saem essa fração a mais
@@ -45,7 +46,7 @@ function spawnTable({ raridadeBau = 0, chanceBau = 0, chanceJaula = 0 } = {}) {
   let moved = 0;
   for (const type of RARE_CHEST_TYPES) {
     const e = entry(type);
-    const add = raridadeBau;
+    const add = e.chance * raridadeBau;
     e.chance += add;
     moved += add;
   }

@@ -6,7 +6,7 @@
 // aba Casa (6 linhas de altura).
 
 const HOUSE_TIERS = Object.freeze([
-  { id: 'CasaTier01', tier: 1, name: 'Quarto Comunitário', price: 50000, rechargePct: 0.01, capacity: 4, cols: 6 },
+  { id: 'CasaTier01', tier: 1, name: 'Quarto Comunitário', price: 5000, rechargePct: 0.01, capacity: 4, cols: 6 },
   { id: 'CasaTier02', tier: 2, name: 'Estúdio', price: 100000, rechargePct: 0.03, capacity: 6, cols: 10 },
   { id: 'CasaTier03', tier: 3, name: 'Apartamento', price: 250000, rechargePct: 0.05, capacity: 8, cols: 15 },
   { id: 'CasaTier04', tier: 4, name: 'Cobertura', price: 500000, rechargePct: 0.08, capacity: 10, cols: 20 },
