@@ -38,6 +38,7 @@ O antigo `main.js` (2.000+ linhas) foi dividido na 0.9.29:
 | `notices.js` | Avisos, moedas voando, animação de compra |
 | `settings.js` | Configurações |
 | `session.js` | Salvamento automático, sair/voltar da aba, progresso offline |
+| `backup.js` | Exportar/importar o save em arquivo `.bidle` (JSON compactado com gzip) |
 | `mode-screen.js`, `wheel-ui.js`, `house-ui.js`, `shop-ui.js`, `income-ui.js`, `info-ui.js`, `rebirth-ui.js` | Uma tela cada |
 | `boot.js` | **Sempre o último**: pop-ups iniciais e o primeiro quadro do jogo |
 

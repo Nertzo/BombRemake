@@ -1567,6 +1567,10 @@
     .res-options [data-res="auto"] { grid-column: 1 / -1; }
     .res-options .theme-option { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; }
     .res-options small { font-size: 13px; opacity: 1; }
+
+    /* Backup (0.9.30) */
+    .backup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .backup-status { margin-top: 6px; font-size: 15px; }
 </style>
   <script>
     // Aplica o tema salvo antes de desenhar a página (evita piscar).
@@ -1633,6 +1637,15 @@
           <button class="theme-option" data-res="fhd">FHD<small>1920x1080</small></button>
           <button class="theme-option" data-res="qhd">QHD<small>2560x1440</small></button>
         </div>
+      </div>
+      <div class="settings-group">
+        <b>Backup do progresso</b>
+        <div class="backup-actions">
+          <button class="secondary" id="backup-export">Exportar</button>
+          <button class="secondary" id="backup-import">Importar</button>
+        </div>
+        <input type="file" id="backup-file" accept=".bidle,.json,application/gzip,application/json" hidden>
+        <div class="muted backup-status" id="backup-status"></div>
       </div>
       <div class="settings-group">
         <button class="secondary info-btn" id="open-info">📖 Informações</button>
@@ -1849,7 +1862,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.29</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.30</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -2100,47 +2113,48 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.29"></script>
-  <script src="src/map.js?v=0.9.29"></script>
-  <script src="src/generator.js?v=0.9.29"></script>
-  <script src="src/heroes.js?v=0.9.29"></script>
-  <script src="src/wallet.js?v=0.9.29"></script>
-  <script src="src/rebirth.js?v=0.9.29"></script>
-  <script src="src/house.js?v=0.9.29"></script>
-  <script src="src/shop.js?v=0.9.29"></script>
-  <script src="src/wheel.js?v=0.9.29"></script>
-  <script src="src/missions.js?v=0.9.29"></script>
-  <script src="src/ai.js?v=0.9.29"></script>
-  <script src="src/game.js?v=0.9.29"></script>
-  <script src="src/sprites.js?v=0.9.29"></script>
-  <script src="src/menu-icons.js?v=0.9.29"></script>
-  <script src="src/ability-icons.js?v=0.9.29"></script>
-  <script src="src/render.js?v=0.9.29"></script>
-  <script src="src/save.js?v=0.9.29"></script>
+  <script src="src/objects.js?v=0.9.30"></script>
+  <script src="src/map.js?v=0.9.30"></script>
+  <script src="src/generator.js?v=0.9.30"></script>
+  <script src="src/heroes.js?v=0.9.30"></script>
+  <script src="src/wallet.js?v=0.9.30"></script>
+  <script src="src/rebirth.js?v=0.9.30"></script>
+  <script src="src/house.js?v=0.9.30"></script>
+  <script src="src/shop.js?v=0.9.30"></script>
+  <script src="src/wheel.js?v=0.9.30"></script>
+  <script src="src/missions.js?v=0.9.30"></script>
+  <script src="src/ai.js?v=0.9.30"></script>
+  <script src="src/game.js?v=0.9.30"></script>
+  <script src="src/sprites.js?v=0.9.30"></script>
+  <script src="src/menu-icons.js?v=0.9.30"></script>
+  <script src="src/ability-icons.js?v=0.9.30"></script>
+  <script src="src/render.js?v=0.9.30"></script>
+  <script src="src/save.js?v=0.9.30"></script>
   <!-- Interface (src/ui). Ordem importa: veja docs/ARQUITETURA.md. boot.js sempre por último. -->
-  <script src="src/ui/app.js?v=0.9.29"></script>
-  <script src="src/ui/format.js?v=0.9.29"></script>
-  <script src="src/ui/hero-bank.js?v=0.9.29"></script>
-  <script src="src/ui/panels.js?v=0.9.29"></script>
-  <script src="src/ui/loop.js?v=0.9.29"></script>
-  <script src="src/ui/map-input.js?v=0.9.29"></script>
-  <script src="src/ui/shop-buy.js?v=0.9.29"></script>
-  <script src="src/ui/depot.js?v=0.9.29"></script>
-  <script src="src/ui/lab-fusion.js?v=0.9.29"></script>
-  <script src="src/ui/lab-evolution.js?v=0.9.29"></script>
-  <script src="src/ui/missions-ui.js?v=0.9.29"></script>
-  <script src="src/ui/notices.js?v=0.9.29"></script>
-  <script src="src/ui/settings.js?v=0.9.29"></script>
-  <script src="src/ui/session.js?v=0.9.29"></script>
-  <script src="src/ui/mode-screen.js?v=0.9.29"></script>
-  <script src="src/ui/wheel-ui.js?v=0.9.29"></script>
-  <script src="src/ui/house-ui.js?v=0.9.29"></script>
-  <script src="src/ui/shop-ui.js?v=0.9.29"></script>
-  <script src="src/ui/income-ui.js?v=0.9.29"></script>
-  <script src="src/ui/info-ui.js?v=0.9.29"></script>
-  <script src="src/ui/rebirth-ui.js?v=0.9.29"></script>
-  <script src="src/ui/lab-extra-ui.js?v=0.9.29"></script>
-  <script src="src/ui/card-picker.js?v=0.9.29"></script>
-  <script src="src/ui/boot.js?v=0.9.29"></script>
+  <script src="src/ui/app.js?v=0.9.30"></script>
+  <script src="src/ui/format.js?v=0.9.30"></script>
+  <script src="src/ui/hero-bank.js?v=0.9.30"></script>
+  <script src="src/ui/panels.js?v=0.9.30"></script>
+  <script src="src/ui/loop.js?v=0.9.30"></script>
+  <script src="src/ui/map-input.js?v=0.9.30"></script>
+  <script src="src/ui/shop-buy.js?v=0.9.30"></script>
+  <script src="src/ui/depot.js?v=0.9.30"></script>
+  <script src="src/ui/lab-fusion.js?v=0.9.30"></script>
+  <script src="src/ui/lab-evolution.js?v=0.9.30"></script>
+  <script src="src/ui/missions-ui.js?v=0.9.30"></script>
+  <script src="src/ui/notices.js?v=0.9.30"></script>
+  <script src="src/ui/settings.js?v=0.9.30"></script>
+  <script src="src/ui/session.js?v=0.9.30"></script>
+  <script src="src/ui/mode-screen.js?v=0.9.30"></script>
+  <script src="src/ui/wheel-ui.js?v=0.9.30"></script>
+  <script src="src/ui/house-ui.js?v=0.9.30"></script>
+  <script src="src/ui/shop-ui.js?v=0.9.30"></script>
+  <script src="src/ui/income-ui.js?v=0.9.30"></script>
+  <script src="src/ui/info-ui.js?v=0.9.30"></script>
+  <script src="src/ui/rebirth-ui.js?v=0.9.30"></script>
+  <script src="src/ui/lab-extra-ui.js?v=0.9.30"></script>
+  <script src="src/ui/card-picker.js?v=0.9.30"></script>
+  <script src="src/ui/backup.js?v=0.9.30"></script>
+  <script src="src/ui/boot.js?v=0.9.30"></script>
 </body>
 </html>
