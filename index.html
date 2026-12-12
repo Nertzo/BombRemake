@@ -6,12 +6,26 @@
   <meta name="theme-color" content="#232533">
   <title>Bomber Idle</title>
   <style>
+    /* Temas (0.9.9j): Escuro (padrão), Claro ou do Sistema. */
+    :root {
+      --bg: #1b1c26; --surface: #232533; --card: #262838; --card2: #2c2e40; --btn: #3a3d52; --btn2: #4a4e6e;
+      --panel: #1f2130; --deep: #15161f; --deep2: #111320; --line: #3a3d55;
+      --text: #e8e8f0; --text2: #c9cbe0; --muted-c: #9aa0b8;
+      color-scheme: dark;
+    }
+    :root.theme-light {
+      --bg: #eef0f6; --surface: #ffffff; --card: #ffffff; --card2: #e8ebf3; --btn: #dde2ee; --btn2: #c9d0e2;
+      --panel: #f5f6fa; --deep: #e2e6ef; --deep2: #d9dee9; --line: #c3c9d8;
+      --text: #1c1e28; --text2: #353a4e; --muted-c: #596075;
+      color-scheme: light;
+    }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      background: #1b1c26;
-      color: #e8e8f0;
+      background: var(--bg);
+      color: var(--text);
       font-family: system-ui, sans-serif;
     }
 
@@ -24,8 +38,8 @@
       align-items: center;
       gap: 16px;
       padding: 10px 20px;
-      background: #232533;
-      border-bottom: 2px solid #2c2e40;
+      background: var(--surface);
+      border-bottom: 2px solid var(--card2);
     }
     header h1 {
       margin: 0;
@@ -43,15 +57,15 @@
       opacity: 0.7;
       cursor: pointer;
     }
-    .tab:hover { opacity: 1; background: #2c2e40; }
-    .tab.active { opacity: 1; background: #3a3d52; font-weight: 600; }
+    .tab:hover { opacity: 1; background: var(--card2); }
+    .tab.active { opacity: 1; background: var(--btn); font-weight: 600; }
     .wallet {
       margin-left: auto;
       display: flex;
       align-items: center;
       gap: 8px;
       padding: 6px 14px;
-      background: #1b1c26;
+      background: var(--bg);
       border-radius: 20px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
@@ -80,7 +94,7 @@
     .modal.summon-modal { width: min(760px, 96vw); max-width: 96vw; }
     .summon-window {
       position: relative; overflow: hidden; height: 236px; margin: 10px 0;
-      border-radius: 10px; background: #15161f; box-shadow: inset 0 0 18px rgba(0,0,0,0.8);
+      border-radius: 10px; background: var(--deep); box-shadow: inset 0 0 18px rgba(0,0,0,0.8);
     }
     /* Marcadores (triângulos) em cima e embaixo do centro da faixa */
     .summon-window::before, .summon-window::after {
@@ -173,7 +187,7 @@
       max-width: 95vw;
       height: auto;
       image-rendering: pixelated;
-      border: 4px solid #2c2e40;
+      border: 4px solid var(--card2);
     }
     /* Mapa: moldura de metal com rebites e luzes amarelas (estilo 16 bits).
        A moldura fica no contêiner; o canvas não tem borda, para o clique
@@ -182,7 +196,7 @@
     .map-wrap {
       padding: 14px;
       border-radius: 6px;
-      border: 2px solid #1b1d24;
+      border: 2px solid var(--deep);
       background:
         radial-gradient(circle, #ffe066 0 2px, #b8860b 2.5px, transparent 3.5px) 24px 0 / 64px 14px repeat-x,
         radial-gradient(circle, #ffe066 0 2px, #b8860b 2.5px, transparent 3.5px) 24px 100% / 64px 14px repeat-x,
@@ -199,7 +213,7 @@
     .hero-portrait.big { width: 48px; height: 48px; }
     .hero-portrait.huge { width: 96px; height: 96px; display: block; margin: 0 auto 6px; }
     .error-log { margin-top: 12px; text-align: left; }
-    .error-log textarea { width: 100%; box-sizing: border-box; font: 11px monospace; margin: 6px 0; background: #15161f; color: #e8e8e8; border: 1px solid #3a3d55; border-radius: 6px; }
+    .error-log textarea { width: 100%; box-sizing: border-box; font: 11px monospace; margin: 6px 0; background: var(--deep); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
     .error-log-actions { display: flex; gap: 8px; }
     .stat-icon {
       width: 16px; height: 16px; vertical-align: -3px; margin-right: 2px;
@@ -211,8 +225,8 @@
     .stat-pair { white-space: nowrap; margin-right: 6px; }
     #stat-tooltip {
       position: fixed; z-index: 1000; transform: translate(-50%, -100%);
-      padding: 3px 8px; border-radius: 4px; background: #111320; color: #fff;
-      border: 1px solid #4a4e6e; font-size: 12px; font-weight: bold; white-space: nowrap;
+      padding: 3px 8px; border-radius: 4px; background: var(--deep2); color: #fff;
+      border: 1px solid var(--btn2); font-size: 12px; font-weight: bold; white-space: nowrap;
       pointer-events: none;
     }
     .result-row .hero-portrait { flex: none; }
@@ -229,11 +243,11 @@
       padding: 0;
       border: none;
       border-radius: 50%;
-      background: #1b1c26;
-      color: #e8e8f0;
+      background: var(--bg);
+      color: var(--text);
       opacity: 0.8;
     }
-    .gear:hover { opacity: 1; background: #3a3d52; }
+    .gear:hover { opacity: 1; background: var(--btn); }
     .admin-badge {
       padding: 2px 8px;
       border-radius: 10px;
@@ -268,14 +282,35 @@
       flex-direction: column;
       gap: 2px;
       padding: 10px 14px;
-      border: 2px solid #3a3d52;
+      border: 2px solid var(--btn);
       border-radius: 8px;
-      background: #1f2130;
+      background: var(--panel);
       color: inherit;
       text-align: left;
     }
     .mode-option span { font-size: 12px; opacity: 0.7; }
     .mode-option.active { border-color: #e8b923; }
+    .settings-group { margin: 12px 0; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .theme-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .theme-option { padding: 10px 6px; border-radius: 8px; border: 2px solid var(--line); background: var(--card2); color: var(--text); cursor: pointer; font-weight: 600; }
+    .theme-option.active { border-color: #e8b923; }
+    .info-btn { width: 100%; padding: 12px; font-size: 15px; }
+    .modal.info-modal { width: min(760px, 96vw); max-width: 96vw; text-align: left; }
+    .info-body { max-height: 66vh; overflow-y: auto; padding-right: 4px; font-size: 14px; line-height: 1.45; }
+    .info-body details { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; background: var(--panel); }
+    .info-body summary { cursor: pointer; padding: 10px 12px; font-weight: 700; font-size: 15px; }
+    .info-body .info-section { padding: 0 12px 12px; }
+    .info-body table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+    .info-body th, .info-body td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: middle; }
+    .info-body th { font-size: 12px; opacity: 0.75; }
+    .info-body .table-wrap { overflow-x: auto; }
+    .info-body .info-row { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+    .info-body .info-row:last-child { border-bottom: none; }
+    .info-body .info-row img.ability-icon, .info-body .info-row .info-sprite { width: 32px; height: 32px; flex: none; image-rendering: pixelated; }
+    .info-body .info-row .stat-icon { width: 24px; height: 24px; }
+    .info-body td .info-sprite { width: 28px; height: 28px; image-rendering: pixelated; display: block; }
+    .info-body p { margin: 6px 0; }
+    .info-body ul { margin: 4px 0; padding-left: 20px; }
     #info {
       max-width: 95vw;
       font-size: 12px;
@@ -303,7 +338,7 @@
       width: min(1120px, 95vw);
     }
     .hero {
-      background: #262838;
+      background: var(--card);
       border: 2px solid transparent;
       border-radius: 6px;
       padding: 8px 10px;
@@ -335,7 +370,7 @@
     .stats { opacity: 0.8; margin-top: 2px; }
     .bar {
       height: 5px;
-      background: #3a3d52;
+      background: var(--btn);
       border-radius: 3px;
       margin-top: 4px;
       overflow: hidden;
@@ -349,7 +384,7 @@
     .badge {
       padding: 1px 6px;
       border-radius: 8px;
-      background: #3a3d52;
+      background: var(--btn);
       font-size: 11px;
     }
 
@@ -365,12 +400,12 @@
       background: #e8b923;
       border: none;
       border-radius: 4px;
-      color: #1b1c26;
+      color: var(--bg);
       font-weight: 700;
     }
     .primary:disabled { background: #5a5a66; color: #aaa; cursor: not-allowed; }
     .secondary {
-      background: #3a3d52;
+      background: var(--btn);
       border: none;
       border-radius: 4px;
       color: inherit;
@@ -438,8 +473,8 @@
       width: min(380px, 90vw);
       padding: 20px 24px;
       border-radius: 10px;
-      background: #262838;
-      border: 2px solid #3a3d52;
+      background: var(--card);
+      border: 2px solid var(--btn);
       text-align: center;
     }
     .modal h3 { margin: 0 0 8px; font-size: 20px; }
@@ -469,7 +504,7 @@
       width: min(1120px, 95vw);
       padding: 10px 14px;
       border-radius: 6px;
-      background: #262838;
+      background: var(--card);
       font-size: 13px;
     }
     .shop-bar b { font-variant-numeric: tabular-nums; }
@@ -525,8 +560,8 @@
       gap: 8px;
       padding: 14px 16px;
       border-radius: 8px;
-      background: #262838;
-      border: 2px solid #2c2e40;
+      background: var(--card);
+      border: 2px solid var(--card2);
       font-size: 13px;
     }
     .shop-card h3 { margin: 0; font-size: 16px; }
@@ -538,7 +573,7 @@
       font-weight: 700;
       border: none;
       border-radius: 4px;
-      background: #3a3d52;
+      background: var(--btn);
       color: inherit;
     }
     .chance-list {
@@ -572,14 +607,14 @@
       gap: 8px;
       padding: 5px 8px;
       border-radius: 6px;
-      background: #1f2130;
+      background: var(--panel);
     }
 
     /* ---------- Casa ---------- */
     .house-info {
       padding: 10px 16px;
       border-radius: 6px;
-      background: #262838;
+      background: var(--card);
       border: 2px solid #4cd964;
       font-size: 14px;
       text-align: center;
@@ -610,7 +645,7 @@
     .hero-carousel:hover .hero-carousel-track { animation-play-state: paused; }
     @keyframes hero-carousel { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 5px)); } }
     .carousel-card { width: 84px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px;
-      border-radius: 8px; background: #262838; border: 2px solid var(--rc); font-size: 10px; font-weight: 800; letter-spacing: 0.4px; text-align: center; }
+      border-radius: 8px; background: var(--card); border: 2px solid var(--rc); font-size: 10px; font-weight: 800; letter-spacing: 0.4px; text-align: center; }
     .hero-portrait.carousel-img { width: 56px; height: 56px; animation: carousel-bob 0.9s ease-in-out infinite alternate; }
     @keyframes carousel-bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
     /* Loja: prévia das casas (0.9.8e) */
@@ -622,7 +657,7 @@
     .house-slide canvas { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; width: 100%; height: 190px; object-fit: contain; image-rendering: pixelated; display: block; pointer-events: none; }
     .house-slide-info { font-size: 12px; margin-top: 4px; }
     .house-preview-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 6px; }
-    #house-preview-dots button { flex: none; width: 9px; height: 9px; padding: 0; min-height: 0; min-width: 0; border-radius: 50%; border: none; background: #4a4d63; }
+    #house-preview-dots button { flex: none; width: 9px; height: 9px; padding: 0; min-height: 0; min-width: 0; border-radius: 50%; border: none; background: var(--btn2); }
     #house-preview-dots button.active { background: #e8b923; }
     .fusion {
       display: grid;
@@ -637,7 +672,7 @@
       gap: 6px;
       padding: 10px;
       border-radius: 8px;
-      background: #1f2130;
+      background: var(--panel);
       font-size: 12px;
     }
     .fusion-slot h4 { margin: 0; font-size: 13px; }
@@ -660,7 +695,7 @@
     .up-bonus { color: #5ecbff; font-weight: 700; }
     .hero-detail {
       margin: 10px 0; padding: 12px 14px; border-radius: 10px;
-      background: #262838; border: 1px solid #3a3d55; max-width: 640px;
+      background: var(--card); border: 1px solid var(--line); max-width: 640px;
     }
     .hero-detail[hidden] { display: none; }
     .hero-detail-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -680,7 +715,7 @@
       padding: 8px 10px;
       margin-bottom: 6px;
       border-radius: 6px;
-      background: #1f2130;
+      background: var(--panel);
       text-align: left;
       font-size: 13px;
     }
@@ -689,15 +724,15 @@
     #page-rendimento { max-width: 760px; margin: 0 auto; }
     .income-note { font-size: 13px; text-align: center; }
     .income-tabs { display: flex; gap: 8px; justify-content: center; margin: 10px 0; }
-    .income-tabs button.active { background: #e8b923; color: #1b1c26; }
-    .income-box { padding: 12px 14px; border-radius: 10px; background: #262838; border: 1px solid #3a3d55; display: flex; flex-direction: column; gap: 10px; }
+    .income-tabs button.active { background: #e8b923; color: var(--bg); }
+    .income-box { padding: 12px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
     .income-box[hidden] { display: none; }
     .income-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .income-team-list { display: flex; flex-wrap: wrap; gap: 4px; }
     .income-chip .hero-portrait { width: 40px; height: 40px; }
     .income-total { text-align: center; display: flex; flex-direction: column; gap: 4px; }
     .income-big { font-size: 30px; font-weight: 800; color: #ffd84a; }
-    .income-big small { font-size: 14px; color: #c9cbe0; font-weight: 600; }
+    .income-big small { font-size: 14px; color: var(--text2); font-weight: 600; }
     .income-rows { max-height: none; }
     .income-row-value { margin-left: auto; white-space: nowrap; font-size: 12px; }
     .income-hero-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -706,7 +741,7 @@
     .income-progress .bar { height: 10px; }
     .income-progress .bar div { background: #e8b923; height: 100%; }
     .mission-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
-    .mission-step { padding: 1px 6px; border-radius: 4px; background: #2c2f44; color: #9aa0b8; font-size: 11px; }
+    .mission-step { padding: 1px 6px; border-radius: 4px; background: var(--card2); color: var(--muted-c); font-size: 11px; }
     .mission-step.ok { background: #1f4a2a; color: #7fe39a; }
     .mission-step.now { background: #5a4a12; color: #ffd84a; font-weight: 700; }
     .mission-head { display: flex; justify-content: space-between; gap: 8px; }
@@ -729,7 +764,7 @@
     .toast {
       padding: 10px 14px;
       border-radius: 8px;
-      background: #262838;
+      background: var(--card);
       border: 2px solid #e8b923;
       font-size: 13px;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
@@ -751,7 +786,7 @@
       gap: 10px;
       padding: 8px 10px;
       border-radius: 6px;
-      background: #1f2130;
+      background: var(--panel);
       font-size: 13px;
     }
     .depot-row .depot-info { flex: 1; min-width: 0; }
@@ -782,7 +817,7 @@
 
     .empty {
       padding: 20px;
-      border: 2px dashed #3a3d52;
+      border: 2px dashed var(--btn);
       border-radius: 6px;
       text-align: center;
       opacity: 0.6;
@@ -832,7 +867,7 @@
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
       display: grid; grid-template-columns: repeat(6, 1fr); gap: 0;
       padding: 4px 4px max(4px, env(safe-area-inset-bottom));
-      background: #232533; border-top: 2px solid #2c2e40;
+      background: var(--surface); border-top: 2px solid var(--card2);
     }
     body.mobile .tab {
       position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px;
@@ -885,7 +920,7 @@
       width: 100vw; max-width: 100vw; max-height: 92vh; border-radius: 14px 14px 0 0;
       padding: 16px 14px max(16px, env(safe-area-inset-bottom)); border-width: 2px 0 0;
     }
-    body.mobile .modal-actions { position: sticky; bottom: -16px; padding: 10px 0 4px; background: #262838; }
+    body.mobile .modal-actions { position: sticky; bottom: -16px; padding: 10px 0 4px; background: var(--card); }
     body.mobile .modal-actions button { flex: 1; min-height: 44px; }
     body.mobile .depot-list, body.mobile .result-list { max-height: none; }
     body.mobile .depot-row { flex-wrap: wrap; }
@@ -917,6 +952,15 @@
       body.mobile #toasts { top: 50px; left: auto; right: 8px; width: min(420px, 60vw); }
     }
 </style>
+  <script>
+    // Aplica o tema salvo antes de desenhar a página (evita piscar).
+    try {
+      var t = localStorage.getItem('bomber-idle-theme') || 'dark';
+      if (t === 'light' || (t === 'system' && window.matchMedia && !window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('theme-light');
+      }
+    } catch (e) { /* padrão: escuro */ }
+  </script>
 </head>
 <body>
   <header>
@@ -941,11 +985,24 @@
     </button>
   </header>
 
-  <!-- Configurações: modo Usuário (jogo real) ou Administrador (ferramentas de teste) -->
+  <!-- Configurações (0.9.9j): Tema e Informações. O modo Administrador fica
+       oculto: aparece só depois de 5 cliques rápidos na engrenagem. -->
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal settings">
       <h3>Configurações</h3>
-      <p>Escolha o modo de jogo.</p>
+      <div class="settings-group">
+        <b>Tema</b>
+        <div class="theme-options">
+          <button class="theme-option" data-theme="dark">🌙 Escuro</button>
+          <button class="theme-option" data-theme="light">☀️ Claro</button>
+          <button class="theme-option" data-theme="system">🖥️ Sistema</button>
+        </div>
+      </div>
+      <div class="settings-group">
+        <button class="secondary info-btn" id="open-info">📖 Informações</button>
+      </div>
+      <div class="settings-group" id="admin-mode-section" hidden>
+      <b>Modo de jogo</b>
       <div class="mode-options">
         <button class="mode-option" data-mode="usuario">
           <b>Usuário</b>
@@ -955,6 +1012,7 @@
           <b>Administrador</b>
           <span>Gerar novo mapa, pausar, velocidade, adicionar heróis e moedas, e informações do mapa.</span>
         </button>
+      </div>
       </div>
       <!-- Erros capturados: aparece só se houver algum -->
       <div class="error-log" id="error-log" hidden>
@@ -968,6 +1026,17 @@
       </div>
       <div class="modal-actions">
         <button class="secondary" id="settings-close">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Informações (0.9.9j): glossário das mecânicas, gerado dos dados do jogo -->
+  <div class="modal-backdrop" id="info-modal">
+    <div class="modal info-modal">
+      <h3>📖 Informações</h3>
+      <div class="info-body" id="info-body"></div>
+      <div class="modal-actions">
+        <button class="primary" id="info-close">Fechar</button>
       </div>
     </div>
   </div>
@@ -1128,7 +1197,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.9h</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.9j</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1313,25 +1382,26 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.9h"></script>
-  <script src="src/map.js?v=0.9.9h"></script>
-  <script src="src/generator.js?v=0.9.9h"></script>
-  <script src="src/heroes.js?v=0.9.9h"></script>
-  <script src="src/wallet.js?v=0.9.9h"></script>
-  <script src="src/house.js?v=0.9.9h"></script>
-  <script src="src/shop.js?v=0.9.9h"></script>
-  <script src="src/wheel.js?v=0.9.9h"></script>
-  <script src="src/missions.js?v=0.9.9h"></script>
-  <script src="src/ai.js?v=0.9.9h"></script>
-  <script src="src/game.js?v=0.9.9h"></script>
-  <script src="src/sprites.js?v=0.9.9h"></script>
-  <script src="src/ability-icons.js?v=0.9.9h"></script>
-  <script src="src/render.js?v=0.9.9h"></script>
-  <script src="src/save.js?v=0.9.9h"></script>
-  <script src="src/main.js?v=0.9.9h"></script>
-  <script src="src/wheel-ui.js?v=0.9.9h"></script>
-  <script src="src/house-ui.js?v=0.9.9h"></script>
-  <script src="src/shop-ui.js?v=0.9.9h"></script>
-  <script src="src/income-ui.js?v=0.9.9h"></script>
+  <script src="src/objects.js?v=0.9.9j"></script>
+  <script src="src/map.js?v=0.9.9j"></script>
+  <script src="src/generator.js?v=0.9.9j"></script>
+  <script src="src/heroes.js?v=0.9.9j"></script>
+  <script src="src/wallet.js?v=0.9.9j"></script>
+  <script src="src/house.js?v=0.9.9j"></script>
+  <script src="src/shop.js?v=0.9.9j"></script>
+  <script src="src/wheel.js?v=0.9.9j"></script>
+  <script src="src/missions.js?v=0.9.9j"></script>
+  <script src="src/ai.js?v=0.9.9j"></script>
+  <script src="src/game.js?v=0.9.9j"></script>
+  <script src="src/sprites.js?v=0.9.9j"></script>
+  <script src="src/ability-icons.js?v=0.9.9j"></script>
+  <script src="src/render.js?v=0.9.9j"></script>
+  <script src="src/save.js?v=0.9.9j"></script>
+  <script src="src/main.js?v=0.9.9j"></script>
+  <script src="src/wheel-ui.js?v=0.9.9j"></script>
+  <script src="src/house-ui.js?v=0.9.9j"></script>
+  <script src="src/shop-ui.js?v=0.9.9j"></script>
+  <script src="src/income-ui.js?v=0.9.9j"></script>
+  <script src="src/info-ui.js?v=0.9.9j"></script>
 </body>
 </html>

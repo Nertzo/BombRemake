@@ -522,7 +522,11 @@ function frame(now) {
   // Agenda o próximo quadro antes de tudo: se algo der erro neste quadro, o
   // jogo continua rodando em vez de travar de vez.
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000);
+  // 0.9.9i: o horário do quadro pode vir um pouco ANTES do `last` (ao voltar
+  // para a aba, `last` é posto com performance.now()). Tempo negativo deixava
+  // o herói andando com progresso negativo e o desenho pedia um quadro de
+  // caminhada que não existe (erro "drawHeroes ... not of type").
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   last = now;
   // Cada parte tem a sua proteção: um erro no desenho não para o jogo, e um
   // erro no jogo não congela a tela nem os botões.
@@ -1635,6 +1639,9 @@ function setMode(mode) {
   const admin = mode === 'admin';
   document.body.classList.toggle('admin', admin);
   document.querySelectorAll('.mode-option').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
+  // 0.9.9j: a escolha de modo só aparece nas Configurações com o modo
+  // Administrador ligado (ele é ativado clicando 5x rápido na engrenagem).
+  $('admin-mode-section').hidden = !admin;
   if (!admin) {
     // Modo Usuário: jogo real, sem pausa e em velocidade normal
     paused = false;
@@ -1644,10 +1651,58 @@ function setMode(mode) {
   try { localStorage.setItem(MODE_STORAGE_KEY, mode); } catch { /* sem armazenamento: só não lembra o modo */ }
 }
 
-$('open-settings').addEventListener('click', () => {
+function openSettings() {
   renderErrorLog();
   $('settings-modal').classList.add('open');
+}
+
+// Acesso oculto ao modo Administrador: 5 cliques rápidos na engrenagem.
+// Cada clique espera um instante antes de abrir as Configurações (a janela
+// cobriria a engrenagem e impediria os próximos cliques).
+const ADMIN_TAPS = 5;
+const ADMIN_TAP_GAP_MS = 450;
+let gearTaps = 0;
+let gearTimer = null;
+$('open-settings').addEventListener('click', () => {
+  clearTimeout(gearTimer);
+  gearTaps += 1;
+  if (gearTaps >= ADMIN_TAPS) {
+    gearTaps = 0;
+    if (!isAdmin()) {
+      setMode('admin');
+      showToast('🔧 Modo Administrador ativado.');
+    }
+    openSettings();
+    return;
+  }
+  gearTimer = setTimeout(() => { gearTaps = 0; openSettings(); }, ADMIN_TAP_GAP_MS);
 });
+
+// ---------- Tema: Escuro, Claro ou do Sistema (0.9.9j) ----------
+const THEME_STORAGE_KEY = 'bomber-idle-theme';
+const systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+let themeChoice = 'dark';
+function applyTheme(choice) {
+  themeChoice = ['dark', 'light', 'system'].includes(choice) ? choice : 'dark';
+  const light = themeChoice === 'light' || (themeChoice === 'system' && systemDark && !systemDark.matches);
+  document.documentElement.classList.toggle('theme-light', light);
+  document.querySelectorAll('.theme-option').forEach((b) => b.classList.toggle('active', b.dataset.theme === themeChoice));
+  try { localStorage.setItem(THEME_STORAGE_KEY, themeChoice); } catch { /* só não lembra */ }
+}
+document.querySelector('.theme-options').addEventListener('click', (e) => {
+  const opt = e.target.closest('.theme-option');
+  if (opt) applyTheme(opt.dataset.theme);
+});
+if (systemDark) {
+  const onSystemChange = () => { if (themeChoice === 'system') applyTheme('system'); };
+  if (systemDark.addEventListener) systemDark.addEventListener('change', onSystemChange);
+  else if (systemDark.addListener) systemDark.addListener(onSystemChange);
+}
+{
+  let savedTheme = 'dark';
+  try { savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'dark'; } catch { /* padrão */ }
+  applyTheme(savedTheme);
+}
 $('error-log-copy').addEventListener('click', () => {
   const text = $('error-log-text');
   text.select();

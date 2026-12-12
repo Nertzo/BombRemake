@@ -936,6 +936,8 @@ class Game {
     this.regenEnergy(hero, dt); // no mapa: só a recarga das habilidades
 
     if (hero.moveTo) {
+      // Proteção (0.9.9i): progresso inválido volta a 0 em vez de travar o herói.
+      if (!Number.isFinite(hero.progress) || hero.progress < 0) hero.progress = 0;
       hero.progress += tilesPerSecond(heroStat(hero, 'velocidade')) * dt;
       if (hero.progress >= 1) {
         hero.x = hero.moveTo.x;
@@ -950,6 +952,7 @@ class Game {
   }
 
   update(dt) {
+    if (!Number.isFinite(dt) || dt <= 0) return; // 0.9.9i: tempo inválido não anda o jogo
     this.time += dt;
     for (const bomb of [...this.bombs]) {
       // Uma bomba que explodiu em cadeia neste mesmo quadro já saiu da lista:
