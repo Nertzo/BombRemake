@@ -182,28 +182,42 @@ function drawMenuWheel() {
 
 // ---------- Rendimento: gráfico "stonks" subindo ----------
 function drawMenuStonks() {
+  // 0.9.23: só a seta verde do gráfico subindo, sem o quadro atrás.
   const m = menuCanvas();
-  // Quadro azul com grade
-  m.rect(1, 3, 22, 19, '#1a3a6a');
-  for (let x = 1; x < 23; x += 4) m.rect(x, 3, 1, 19, '#24508a');
-  for (let y = 3; y < 22; y += 4) m.rect(1, y, 22, 1, '#24508a');
-  // Barras do gráfico
-  [[3, 17], [7, 15], [11, 16], [15, 12]].forEach(([x, top]) => m.rect(x, top, 3, 21 - top, '#4a7ac8'));
-  // Seta verde em ziguezague subindo
-  const pts = [[2, 19], [7, 14], [11, 16], [19, 7]];
+  const LIGHT = '#8af07a', MID = '#3ccf4e', DARK = '#1e8a34';
+  const pts = [[1, 20], [6, 14], [10, 17], [17, 6]];
   for (let i = 0; i < pts.length - 1; i++) {
     const [x0, y0] = pts[i];
     const [x1, y1] = pts[i + 1];
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (let s = 0; s <= n; s++) {
-      const x = Math.round(x0 + ((x1 - x0) * s) / n);
-      const y = Math.round(y0 + ((y1 - y0) * s) / n);
-      m.rect(x, y, 2, 2, '#3ae05a');
-      m.px(x, y, '#a8ff9c');
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n);
+      const y = Math.round(y0 + ((y1 - y0) * k) / n);
+      m.rect(x, y, 3, 3, MID);
     }
   }
-  // Ponta da seta
-  m.rect(16, 4, 6, 2, '#3ae05a'); m.rect(20, 4, 2, 6, '#3ae05a'); m.rect(16, 4, 6, 1, '#a8ff9c');
+  // Sombra embaixo e brilho em cima da haste
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n);
+      const y = Math.round(y0 + ((y1 - y0) * k) / n);
+      if (m.get(x + 1, y + 3) == null) m.px(x + 1, y + 2, DARK);
+      if (m.get(x + 2, y + 3) == null) m.px(x + 2, y + 2, DARK);
+    }
+  }
+  // Ponta da seta: triângulo apontando para cima e à direita
+  for (let y = 0; y < 24; y++) {
+    for (let x = 0; x < 24; x++) {
+      // ponta no canto (22,1); catetos de 10 px; hipotenusa voltada para a haste
+      const dx = 22 - x, dy = y - 1;
+      if (dx >= 0 && dy >= 0 && dx + dy <= 10) {
+        m.px(x, y, dy <= 1 && dx > 1 ? LIGHT : dx <= 1 && dy > 1 ? DARK : MID);
+      }
+    }
+  }
   return finishMenuIcon(m);
 }
 
