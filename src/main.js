@@ -239,6 +239,46 @@ function heroTabActions(h) {
 
 const emptyBox = (text) => `<div class="empty">${text}</div>`;
 
+// Banco de Heróis em lista (0.9.17): uma linha por herói, sempre na mesma
+// ordem (raridade, depois ordem de chegada), trabalhando ou descansando.
+// Carta à esquerda; à direita nome, atributos, habilidades, botões e, por
+// último, a barra de energia.
+function bankOrder(list) {
+  return [...list].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity) || a.id - b.id);
+}
+
+function bankRow(h) {
+  const maxEnergy = heroMaxEnergy(h);
+  const energyPct = (100 * h.energy) / maxEnergy;
+  const lowEnergy = energyPct < LOW_ENERGY_PERCENT;
+  const where = h.location === HeroLocation.MAPA ? 'work' : h.location === HeroLocation.CASA ? 'house' : 'rest';
+  const whereLabel = { work: '⛏️ No mapa', house: '🏠 Na casa', rest: '💤 Descanso' }[where];
+  const abilities = [...h.abilities];
+  return `
+    <div class="bank-row${h.id === selectedId ? ' selected' : ''}" data-id="${h.id}" style="--rc:${rarityColor(h.rarity)}">
+      <div class="bank-card">${heroCardTile(h, { cls: 'small' })}</div>
+      <div class="bank-info">
+        <div class="bank-title">
+          <b>${h.name}</b>
+          <span class="rarity-tag">${h.rarity}</span>
+          <span class="badge" title="Nível máximo: ${heroMaxLevel(h)}">Nv. ${h.level}${h.level >= heroMaxLevel(h) ? ' (máx.)' : `/${heroMaxLevel(h)}`}</span>
+          ${starsBadge(h)}
+          <span class="where ${where}">${whereLabel}</span>
+        </div>
+        <div class="stats">${statsLine(h)}</div>
+        <div class="bank-abilities">${abilities.length
+          ? abilities.map((a) => `<span class="ab-item">${abilityIcon(a)}<span>${a}</span></span>`).join('')
+          : '<span class="muted">Sem habilidades</span>'}</div>
+        <div class="hero-actions">${heroTabActions(h).map((a) =>
+          `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>
+        <div class="bank-energy">
+          <div class="stats">🔋 Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas ${h.stats.bombas - h.activeBombs}/${h.stats.bombas} · <span class="muted">${heroStatus(h)}</span></div>
+          <div class="bar energy ${lowEnergy ? 'low' : ''}" title="Energia ${fmt(h.energy)}/${maxEnergy}"><div style="width:${energyPct}%"></div></div>
+        </div>
+      </div>
+    </div>`;
+}
+
 // Só troca o HTML quando o conteúdo mudou (evita recriar botões à toa).
 function setHTML(id, html) {
   const el = $(id);
@@ -310,21 +350,14 @@ function renderPanels() {
     const noRoom = game.freeHeroSlots === 0;
     $('release-hero').disabled = caged === 0 || noRoom;
     $('release-hero').textContent = caged > 0 && noRoom ? 'Depósito de Heróis cheio' : caged > 1 ? `Libertar todos (${caged})` : 'Libertar';
+    // Lista única (0.9.17): ninguém muda de lugar ao trabalhar ou descansar.
     const active = game.mapHeroes;
-    const resting = game.heroes.filter((h) => h.location !== HeroLocation.MAPA);
-    const cards = (list) => list.map((h) => heroCard(h, { actions: heroTabActions(h) })).join('');
-    // Cada vaga livre no mapa aparece como um espaço vazio entre os que trabalham.
     const freeSlots = MAP_ACTIVE_LIMIT - active.length;
-    const canFill = resting.some((h) => hasEnergyForBomb(h));
-    const slot = `<div class="map-slot">＋ Vaga livre no mapa
-      <span>${canFill ? 'Clique em "Trabalho" num herói em descanso para colocá-lo aqui.' : 'Nenhum herói em descanso com energia para trabalhar agora.'}</span></div>`;
     setHTML('all-heroes', `
-      <div class="bank-group">Trabalhando no mapa (${active.length}/${MAP_ACTIVE_LIMIT})
-        ${freeSlots > 0 ? `<span class="slot-badge">${freeSlots} vaga(s) livre(s) no mapa</span>` : ''}</div>
-      ${cards(active)}${slot.repeat(freeSlots)}
-      <div class="bank-group">Descansando (${resting.length})
-        <span class="muted">· recarregam a Bateria fora do mapa. Quem esgota a Energia vem para cá sozinho e libera 1 vaga no mapa. Heróis novos e quem esgotou voltam sozinhos com a Bateria 100% quando houver vaga; quem você manda descansar espera você clicar em Trabalho.</span></div>
-      ${cards(resting) || emptyBox('Nenhum herói descansando.')}`);
+      <div class="bank-group">Banco de Heróis (${game.heroes.length}/${HERO_LIMIT}) · ⛏️ No mapa ${active.length}/${MAP_ACTIVE_LIMIT}
+        ${freeSlots > 0 ? `<span class="slot-badge">${freeSlots} vaga(s) livre(s) no mapa</span>` : ''}
+        <span class="muted">· quem esgota a Energia vai descansar sozinho e volta com a Bateria 100% quando houver vaga; quem você manda descansar espera você clicar em Trabalho.</span></div>
+      ${bankOrder(game.heroes).map(bankRow).join('') || emptyBox('Nenhum herói no Banco.')}`);
   }
 
   if (activeTab === 'loja') {
