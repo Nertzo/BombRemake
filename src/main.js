@@ -57,16 +57,46 @@ $('map-zoom').addEventListener('click', () => {
 
 // ---------- Abas ----------
 
+// 0.9.20: o mapa é a tela central o tempo todo. As outras abas (Heróis,
+// Casa, Loja, Roleta, Rendimento, Renascer) abrem como janelas na frente
+// dele. Cada janela ganha a faixa com o título e o botão de fechar.
+const POPUP_PAGES = { casa: 'CASA', loja: 'LOJA', roleta: 'ROLETA', rendimento: 'RENDIMENTO', renascer: 'RENASCER' };
+for (const [tab, title] of Object.entries(POPUP_PAGES)) {
+  const page = $(`page-${tab}`);
+  const scroll = document.createElement('div');
+  scroll.className = 'pop-scroll';
+  while (page.firstChild) scroll.appendChild(page.firstChild);
+  const win = document.createElement('div');
+  win.className = 'inv-window pop-window';
+  win.innerHTML = `<div class="inv-ribbon">${title}</div><button class="inv-close" data-go="mapa" aria-label="Fechar">✕</button>`;
+  win.appendChild(scroll);
+  page.classList.add('pop-page');
+  page.innerHTML = '<div class="inv-backdrop" data-go="mapa"></div>';
+  page.appendChild(win);
+}
+
 function showTab(tab) {
   activeTab = tab;
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${tab}`));
+  document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${tab}` || p.id === 'page-mapa'));
   renderPanels();
 }
 
+// Menu no canto inferior direito: abre e fecha pela seta (lembra a escolha).
+const DOCK_KEY = 'bomber-idle-dock-open';
+function setDockOpen(open) {
+  $('dock').classList.toggle('open', open);
+  $('dock-toggle').setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+  try { localStorage.setItem(DOCK_KEY, open ? '1' : '0'); } catch (e) { /* sem localStorage */ }
+}
+setDockOpen((() => { try { return localStorage.getItem(DOCK_KEY) === '1'; } catch (e) { return false; } })());
+$('dock-toggle').addEventListener('click', () => setDockOpen(!$('dock').classList.contains('open')));
+
 document.querySelector('nav').addEventListener('click', (e) => {
   const btn = e.target.closest('.tab');
-  if (btn) showTab(btn.dataset.tab);
+  if (!btn) return;
+  // Clicar de novo na aba aberta fecha a janela e volta para o mapa.
+  showTab(btn.dataset.tab === activeTab ? 'mapa' : btn.dataset.tab);
 });
 
 // ---------- Textos ----------
@@ -243,6 +273,77 @@ const emptyBox = (text) => `<div class="empty">${text}</div>`;
 // ordem (raridade, depois ordem de chegada), trabalhando ou descansando.
 // Carta à esquerda; à direita nome, atributos, habilidades, botões e, por
 // último, a barra de energia.
+// ---------- Banco de Heróis em pop-up (0.9.20) ----------
+// Esquerda: cartas de todos os heróis do Banco (ordem pelo filtro, fixa:
+// ninguém pula de lugar ao trabalhar ou descansar). Direita: detalhes do
+// herói escolhido, com os botões de Melhorar, Elevação, Trabalho e Descanso.
+let bankSelectedId = null;
+let bankSort = 'rarity-desc';
+
+function bankCardTile(h) {
+  const pct = (100 * h.energy) / heroMaxEnergy(h);
+  const step = Math.round(pct / 5) * 5; // a barra muda de 5 em 5% (menos redesenho)
+  const where = h.location === HeroLocation.MAPA ? '⛏️' : h.location === HeroLocation.CASA ? '🏠' : '💤';
+  return `<div class="inv-tile${h.id === bankSelectedId ? ' selected' : ''}" data-bank-id="${h.id}" style="--rc:${rarityColor(h.rarity)}" title="${h.name} · ${h.rarity}">
+    <span class="inv-where">${where}</span>
+    <span class="inv-tile-lv">Nv.${h.level}</span>
+    ${heroPortrait(h)}
+    <span class="inv-tile-name">${h.name}</span>
+    <div class="inv-energy${pct < LOW_ENERGY_PERCENT ? ' low' : ''}"><div style="width:${step}%"></div></div>
+  </div>`;
+}
+
+function bankDetail(h) {
+  if (!h) return '<div class="muted">Nenhum herói no Banco.</div>';
+  const maxEnergy = heroMaxEnergy(h);
+  const energyPct = (100 * h.energy) / maxEnergy;
+  const whereLabel = h.location === HeroLocation.MAPA ? '⛏️ No mapa' : h.location === HeroLocation.CASA ? '🏠 Na casa' : '💤 Descanso';
+  const abilities = [...h.abilities];
+  const st = (k) => `<span class="stat-pair">${statIcon(k)} ${statText(h, k)}</span>`;
+  return `
+    <div class="bd-head">
+      ${heroPortrait(h)}
+      <div>
+        <div class="bd-name">${h.name}</div>
+        <div class="bd-rarity" style="color:${rarityColor(h.rarity)}">${h.rarity}</div>
+        <div><span class="badge">Nv. ${h.level}${h.level >= heroMaxLevel(h) ? ' (máx.)' : `/${heroMaxLevel(h)}`}</span> ${starsBadge(h)}</div>
+        <div class="muted">${whereLabel}</div>
+      </div>
+    </div>
+    <div class="bd-box"><div class="bd-title">Atributos</div>
+      <div class="bd-stats">${st('poder')}${st('velocidade')}${st('estamina')}
+        <span class="stat-pair">${statIcon('bombas')} ${h.stats.bombas}</span>
+        <span class="stat-pair">${statIcon('distancia')} ${h.stats.distancia}</span></div></div>
+    <div class="bd-box"><div class="bd-title">Habilidades (${abilities.length})</div>
+      <div class="bank-abilities">${abilities.length
+        ? abilities.map((a) => `<span class="ab-item">${abilityIcon(a)}<span>${a}</span></span>`).join('')
+        : '<span class="muted">Sem habilidades</span>'}</div></div>
+    <div class="bd-box"><div class="hero-actions">${heroTabActions(h).map((a) =>
+      `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div></div>
+    <div class="bd-box bd-energy">
+      <div>🔋 Bateria <b>${fmt(h.energy)}/${fmt(maxEnergy)}</b> · Bombas ${h.stats.bombas - h.activeBombs}/${h.stats.bombas}</div>
+      <div class="bar energy ${energyPct < LOW_ENERGY_PERCENT ? 'low' : ''}"><div style="width:${energyPct}%"></div></div>
+      <div class="muted">${heroStatus(h)}</div>
+    </div>`;
+}
+
+function renderBankPopup() {
+  if (typeof CARD_SORTS === 'undefined') return; // card-picker.js ainda carregando
+  const sel = $('bank-sort');
+  if (!sel.options.length) {
+    sel.innerHTML = CARD_SORTS.map((s) => `<option value="${s.id}">${s.label}</option>`).join('');
+    sel.value = bankSort;
+  }
+  const list = sortHeroes(game.heroes, bankSort);
+  if (!list.some((h) => h.id === bankSelectedId)) bankSelectedId = list[0] ? list[0].id : null;
+  const free = HERO_LIMIT - list.length;
+  setHTML('all-heroes', list.map(bankCardTile).join('')
+    + '<div class="inv-free small">Vaga livre</div>'.repeat(Math.max(0, free)));
+  setHTML('bank-detail', bankDetail(list.find((h) => h.id === bankSelectedId)));
+}
+
+$('bank-sort').addEventListener('change', (e) => { bankSort = e.target.value; renderPanels(); });
+
 function bankOrder(list) {
   return [...list].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity) || a.id - b.id);
 }
@@ -296,7 +397,7 @@ function renderPanels() {
   $('wallet').textContent = game.wallet.format();
   $('essence-wallet').textContent = game.essence.format();
 
-  if (activeTab === 'mapa') {
+  {
     const counts = game.map.countByType();
     const b = game.mapBonuses || {};
     const pct = (v) => `+${fmt(Math.round(v * 1000) / 10)}%`;
@@ -319,6 +420,8 @@ function renderPanels() {
   $('caged-badge').textContent = caged > 0 ? caged : '';
   $('wheel-badge').textContent = game.wheel.spinsAvailable() || '';
   $('rebirth-badge').textContent = game.canRebirth ? '!' : '';
+  // Com o menu fechado, uma bolinha na seta avisa que há algo novo.
+  $('dock-dot').classList.toggle('on', !!(caged || game.wheel.spinsAvailable() || game.canRebirth));
   game.missions.refresh();
   const missionsLeft = WEEKLY_MISSIONS.filter((m) => !game.missions.isCompleted(m)).length;
   $('missions-badge').textContent = missionsLeft > 0 ? missionsLeft : '';
@@ -341,23 +444,16 @@ function renderPanels() {
 
   if (activeTab === 'herois') {
     const full = game.isHeroLimitReached;
-    $('heroes-count').textContent = `Banco ${game.heroes.length}/${HERO_LIMIT} heróis · Trabalhando ${game.mapHeroes.length}/${MAP_ACTIVE_LIMIT}`
-      + ` · Depósito de Heróis ${game.depot.length}/${DEPOT_LIMIT}`
-      + (full ? ' · Banco cheio: novos heróis vão para o Depósito de Heróis' : '');
+    $('heroes-count').textContent = `Banco ${game.heroes.length}/${HERO_LIMIT} · ⛏️ No mapa ${game.mapHeroes.length}/${MAP_ACTIVE_LIMIT}`
+      + ` · Depósito ${game.depot.length}/${DEPOT_LIMIT}`
+      + (full ? ' · Banco cheio: novos heróis vão para o Depósito' : '');
     $('caged-count').textContent = caged > 0
       ? `${caged} herói(s) preso(s) em jaula esperando para ser libertado(s)`
       : 'Nenhum herói preso em jaula';
     const noRoom = game.freeHeroSlots === 0;
     $('release-hero').disabled = caged === 0 || noRoom;
-    $('release-hero').textContent = caged > 0 && noRoom ? 'Depósito de Heróis cheio' : caged > 1 ? `Libertar todos (${caged})` : 'Libertar';
-    // Lista única (0.9.17): ninguém muda de lugar ao trabalhar ou descansar.
-    const active = game.mapHeroes;
-    const freeSlots = MAP_ACTIVE_LIMIT - active.length;
-    setHTML('all-heroes', `
-      <div class="bank-group">Banco de Heróis (${game.heroes.length}/${HERO_LIMIT}) · ⛏️ No mapa ${active.length}/${MAP_ACTIVE_LIMIT}
-        ${freeSlots > 0 ? `<span class="slot-badge">${freeSlots} vaga(s) livre(s) no mapa</span>` : ''}
-        <span class="muted">· quem esgota a Energia vai descansar sozinho e volta com a Bateria 100% quando houver vaga; quem você manda descansar espera você clicar em Trabalho.</span></div>
-      ${bankOrder(game.heroes).map(bankRow).join('') || emptyBox('Nenhum herói no Banco.')}`);
+    $('release-label').textContent = caged > 0 && noRoom ? 'Depósito cheio' : caged > 1 ? `Libertar (${caged})` : 'Libertar';
+    renderBankPopup();
   }
 
   if (activeTab === 'loja') {
@@ -517,7 +613,13 @@ document.addEventListener('pointerdown', (e) => {
 window.addEventListener('scroll', hideStatTip, true);
 
 function handlePanelPress(target) {
-  const go = target.closest('button[data-go]');
+  const invCard = target.closest('.inv-tile');
+  if (invCard) {
+    bankSelectedId = Number(invCard.dataset.bankId);
+    renderPanels();
+    return;
+  }
+  const go = target.closest('[data-go]');
   if (go) {
     showTab(go.dataset.go);
     return;
@@ -600,7 +702,7 @@ function frame(now) {
   }
   try {
     // O alvo do herói selecionado (Tracking) só aparece para o Administrador.
-    if (activeTab === 'mapa') drawGame(ctx, game, hover, selectedId, isAdmin());
+    drawGame(ctx, game, hover, selectedId, isAdmin()); // o mapa fica sempre na tela (0.9.20)
     // Aba Casa: cena da casa com os heróis andando (house-ui.js).
     if (activeTab === 'casa' && typeof drawHouseScene === 'function') drawHouseScene();
   } catch (err) {

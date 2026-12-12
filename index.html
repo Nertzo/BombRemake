@@ -46,26 +46,49 @@
       font-size: 18px;
       letter-spacing: 0.5px;
     }
-    nav { display: flex; gap: 4px; }
-    .tab {
-      padding: 8px 16px;
-      border: none;
-      border-radius: 6px;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      opacity: 0.7;
-      cursor: pointer;
+    /* ---------- Menu no canto inferior direito (0.9.20) ----------
+       Botões quadrados coloridos com ícone em pixel art, escondidos atrás
+       de uma seta. */
+    .dock {
+      position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 15;
+      display: flex; align-items: flex-end; gap: 6px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.45));
     }
-    .tab:hover { opacity: 1; background: var(--card2); }
-    /* Janelas médias (0.9.11): com 7 abas e 2 carteiras, as abas descem para
-       uma 2ª linha no topo. */
-    @media (max-width: 1100px) {
-      body.desktop header { flex-wrap: wrap; row-gap: 6px; }
-      body.desktop header nav { order: 3; width: 100%; overflow-x: auto; }
-      body.desktop .tab { padding: 6px 12px; }
+    .dock-panel {
+      display: flex; gap: 6px; padding: 7px; border-radius: 12px;
+      background: linear-gradient(#2c4a7a, #1a2e52); border: 3px solid #0a1630;
+      box-shadow: inset 0 2px 0 #4a6ea8;
+      transform-origin: right center; transition: transform 0.18s ease-out, opacity 0.18s;
     }
-    .tab.active { opacity: 1; background: var(--btn); font-weight: 600; }
+    .dock:not(.open) .dock-panel { transform: scaleX(0); opacity: 0; pointer-events: none; }
+    .dock-toggle {
+      position: relative; width: 44px; height: 76px; padding: 0; border-radius: 10px; cursor: pointer;
+      background: linear-gradient(#ffd45c, #f0a020); border: 3px solid #6a3a08; box-shadow: inset 0 2px 0 #fff3b0;
+      display: grid; place-items: center;
+    }
+    .dock-arrow { width: 0; height: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-right: 14px solid #6a3a08; transition: transform 0.18s; }
+    .dock.open .dock-arrow { transform: scaleX(-1); }
+    .dock-dot { position: absolute; top: -5px; left: -5px; width: 14px; height: 14px; border-radius: 50%; background: #ff3b3b; border: 2px solid #fff; display: none; }
+    .dock:not(.open) .dock-dot.on { display: block; }
+    .menu-tile {
+      position: relative; width: 76px; height: 76px; padding: 4px 2px 3px; border-radius: 10px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      font: inherit; font-weight: 900; font-size: 11px; color: #fff; letter-spacing: 0.2px;
+      text-shadow: 1px 1px 0 #1a1020, -1px -1px 0 #1a1020, 1px -1px 0 #1a1020, -1px 1px 0 #1a1020;
+      background: linear-gradient(var(--t1), var(--t2)); border: 3px solid var(--t3);
+      box-shadow: inset 0 3px 0 rgba(255,255,255,0.4), inset 0 -3px 0 rgba(0,0,0,0.25);
+    }
+    .menu-tile:hover { filter: brightness(1.12); }
+    .menu-tile.active { box-shadow: 0 0 0 3px #fff3b0, 0 0 12px #ffd45c, inset 0 3px 0 rgba(255,255,255,0.4); }
+    .menu-icon { width: 48px; height: 48px; image-rendering: pixelated; }
+    .t-blue { --t1: #5ab4ff; --t2: #2a78d8; --t3: #0e3a7a; }
+    .t-orange { --t1: #ffa45a; --t2: #d8641e; --t3: #6a2a08; }
+    .t-green { --t1: #7ee05a; --t2: #3aa830; --t3: #145a10; }
+    .t-purple { --t1: #c88aff; --t2: #8a3ed8; --t3: #3a1068; }
+    .t-teal { --t1: #5ae0d0; --t2: #1ea898; --t3: #0a4a44; }
+    .t-pink { --t1: #ff8ad0; --t2: #e03ea0; --t3: #6a0a44; }
+    .tab .tab-badge { position: absolute; top: -7px; right: -6px; margin: 0; }
+    main { padding-bottom: 110px !important; }
+    footer { padding-bottom: 100px; }
     .wallet {
       margin-left: auto;
       display: flex;
@@ -943,8 +966,127 @@
     .map-slot { border: 2px dashed #4cd964; border-radius: 10px; padding: 14px; color: #4cd964; font-weight: bold;
       display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 90px; opacity: 0.85; }
     .map-slot span { font-weight: normal; font-size: 12px; color: #9fb; }
+    /* ---------- Banco de Heróis como pop-up sobre o mapa (0.9.20) ---------- */
+    .page.heroes-popup.active { display: block; position: fixed; inset: 0; z-index: 12; }
+    .inv-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.45); }
+    .inv-window {
+      position: absolute; left: 50%; top: calc(50% - 40px); transform: translate(-50%, -50%);
+      width: min(980px, calc(100vw - 140px)); height: min(640px, calc(100vh - 190px));
+      display: flex; flex-direction: column; padding: 30px 14px 14px; box-sizing: border-box;
+      background: linear-gradient(#3aa0e8, #1f78c8); border: 4px solid #0d3d6e; border-radius: 14px;
+      box-shadow: inset 0 3px 0 #7cc6ff, 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .inv-ribbon {
+      position: absolute; top: -18px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+      padding: 6px 34px; background: linear-gradient(#ff6b7a, #d93a4c); border: 3px solid #6e0f1c; border-radius: 6px;
+      color: #fff; font-family: 'Press Start 2P', monospace; font-size: 14px; letter-spacing: 1px;
+      text-shadow: 2px 2px 0 #6e0f1c; box-shadow: inset 0 2px 0 #ffb0b8, 0 3px 0 #6e0f1c;
+    }
+    .inv-close {
+      position: absolute; top: -14px; right: -14px; width: 38px; height: 38px; border-radius: 50%; padding: 0;
+      background: linear-gradient(#5fb8ff, #2a7fd0); border: 3px solid #0d3d6e; color: #fff; font-weight: 900; font-size: 18px;
+      box-shadow: inset 0 2px 0 #b7e0ff; cursor: pointer;
+    }
+    .inv-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 340px; gap: 12px; }
+    .inv-left, .inv-right {
+      min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px;
+      background: #2b5f96; border: 3px solid #0d3d6e; box-shadow: inset 0 2px 6px rgba(0,0,0,0.35); color: #fff;
+    }
+    .inv-right { overflow-y: auto; background: #eaf4ff; color: #12304f; }
+    .inv-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .inv-tools select { font-weight: 700; padding: 4px 8px; border-radius: 6px; background: linear-gradient(#ffcf6b, #f0a020); color: #4a2412; border: 2px solid #7a4210; }
+    .inv-tools .muted, .inv-foot { color: #dbeeff; opacity: 0.9; font-size: 12px; }
+    .inv-grid {
+      flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 8px; align-content: start; justify-items: center; padding: 4px;
+    }
+    .inv-card { position: relative; cursor: pointer; border-radius: 8px; padding: 3px; border: 3px solid transparent; }
+    .inv-card:hover { transform: translateY(-2px); }
+    .inv-card.selected { border-color: #4cff6a; box-shadow: 0 0 10px #4cff6a; background: rgba(76,255,106,0.15); }
+    .inv-card .hcard.small { width: 92px; height: 156px; }
+    .inv-where { position: absolute; top: -4px; left: -4px; z-index: 2; font-size: 13px; background: #102a44; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; border: 2px solid #fff; }
+    .inv-energy { height: 5px; margin: 3px 2px 0; border-radius: 3px; background: #0d3d6e; overflow: hidden; }
+    .inv-energy div { height: 100%; background: #4cd964; }
+    .inv-energy.low div { background: #ff4d4d; }
+    .inv-free { width: 92px; height: 156px; border: 3px dashed rgba(255,255,255,0.45); border-radius: 8px; display: grid; place-items: center; color: rgba(255,255,255,0.6); font-size: 12px; text-align: center; padding: 6px; box-sizing: border-box; }
+    /* Lado direito: detalhes do herói escolhido */
+    .bd-head { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 8px; background: #fff; border: 2px solid #b9d6f2; }
+    .bd-head .hero-portrait { width: 56px; height: 56px; }
+    .bd-name { font-weight: 900; font-size: 15px; }
+    .bd-rarity { font-weight: 800; }
+    .bd-box { padding: 8px 10px; border-radius: 8px; background: #fff; border: 2px solid #b9d6f2; font-size: 13px; }
+    .bd-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+    .bd-stats .stat-pair { font-size: 15px; font-weight: 800; }
+    .bd-stats .stat-icon { width: 20px; height: 20px; }
+    .bd-box .bank-abilities { gap: 6px 12px; }
+    .bd-box .hero-actions button { margin-top: 0; }
+    .bd-energy .bar { height: 10px; background: #cfe0f2; }
+    .bd-energy { display: flex; flex-direction: column; gap: 4px; }
+    .bd-title { font-weight: 800; font-size: 12px; text-transform: uppercase; opacity: 0.7; margin-bottom: 4px; }
+    /* Botões flutuantes (Depósito, Laboratório, Treinador, Libertar) */
+    .inv-fabs { position: absolute; left: -84px; top: 30px; display: flex; flex-direction: column; gap: 12px; }
+    .fab {
+      position: relative; width: 70px; height: 70px; border-radius: 50%; padding: 0; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      background: linear-gradient(#c56be0, #8e3fb3); border: 3px solid #3b1650; color: #fff;
+      box-shadow: inset 0 3px 0 rgba(255,255,255,0.35), 0 0 0 3px #e6c48f, 0 4px 8px rgba(0,0,0,0.4);
+      animation: fab-float 2.6s ease-in-out infinite;
+    }
+    .fab:nth-child(2) { animation-delay: 0.3s; } .fab:nth-child(3) { animation-delay: 0.6s; } .fab:nth-child(4) { animation-delay: 0.9s; }
+    .fab.release { background: linear-gradient(#ffd45c, #f0a020); color: #4a2412; }
+    .fab:disabled { filter: grayscale(0.8); opacity: 0.6; animation: none; }
+    .fab-icon { font-size: 24px; line-height: 1; }
+    .fab-label { font-size: 9px; font-weight: 800; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fab .tab-badge { position: absolute; top: -4px; right: -4px; margin: 0; }
+    .fab .trainer-dot { position: absolute; top: 4px; right: 6px; }
+    @keyframes fab-float { 50% { transform: translateY(-4px); } }
+    body.mobile .inv-window { width: calc(100vw - 12px); height: calc(100% - 270px - env(safe-area-inset-bottom)); top: 168px; transform: translateX(-50%); padding: 26px 8px 8px; }
+    body.mobile .inv-ribbon { font-size: 11px; padding: 5px 18px; }
+    body.mobile .inv-close { right: -4px; top: -12px; }
+    body.mobile .inv-body { display: flex; flex-direction: column; overflow-y: auto; gap: 8px; }
+    body.mobile .inv-left { flex: none; height: 330px; }
+    body.mobile .inv-right { flex: none; overflow: visible; }
+    body.mobile .inv-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+    body.mobile .inv-card .hcard.small { width: 80px; height: 138px; }
+    body.mobile .inv-free { width: 80px; height: 138px; }
+    body.mobile .inv-fabs { left: 50%; top: -82px; transform: translateX(-50%); flex-direction: row; gap: 10px; }
+    body.mobile .fab { width: 58px; height: 58px; }
+    body.mobile .fab-icon { font-size: 20px; }
+    body.mobile .inv-foot { display: none; }
+
+    /* Outras abas como janelas na frente do mapa (0.9.20) */
+    .page.pop-page.active { display: block; position: fixed; inset: 0; z-index: 12; }
+    .pop-window { width: min(1040px, calc(100vw - 40px)); }
+    .pop-scroll {
+      flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px;
+      padding: 12px; border-radius: 10px; background: var(--bg); border: 3px solid #0d3d6e; box-shadow: inset 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .pop-scroll > h2:first-child { display: none; }
+    .pop-scroll > * { max-width: 100%; }
+    body.mobile .pop-window { top: 70px; height: calc(100% - 150px - env(safe-area-inset-bottom)); }
+    body.mobile .pop-scroll { padding: 8px; }
+    /* Banco de Heróis em grade (0.9.20): quadradinhos com o herói, como um inventário */
+    .inv-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) !important; }
+    .inv-tile {
+      position: relative; width: 84px; height: 104px; box-sizing: border-box; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 3px;
+      border-radius: 8px; border: 3px solid color-mix(in srgb, var(--rc) 70%, #000);
+      background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rc) 55%, #fff), color-mix(in srgb, var(--rc) 75%, #000));
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.4);
+    }
+    .inv-tile:hover { transform: translateY(-2px); }
+    .inv-tile.selected { outline: 3px solid #4cff6a; box-shadow: 0 0 12px #4cff6a; }
+    .inv-tile .hero-portrait { width: 52px; height: 52px; margin-top: 4px; image-rendering: pixelated; }
+    .inv-tile-name { font-size: 10px; font-weight: 900; color: #fff; text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .inv-tile-lv { position: absolute; top: 2px; right: 3px; font-size: 9px; font-weight: 900; color: #fff; text-shadow: 1px 1px 0 #000; }
+    .inv-tile .inv-where { top: -6px; left: -6px; width: 20px; height: 20px; font-size: 11px; }
+    .inv-tile .inv-energy { width: 100%; margin-top: auto; }
+    .inv-free.small { width: 84px; height: 104px; font-size: 10px; }
+    body.mobile .inv-grid { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)) !important; }
+    body.mobile .inv-tile, body.mobile .inv-free.small { width: 70px; height: 90px; }
+    body.mobile .inv-tile .hero-portrait { width: 44px; height: 44px; }
+
     /* Banco de Heróis em lista (0.9.17) */
-    #all-heroes { grid-template-columns: 1fr; width: min(980px, 95vw); }
     .bank-row {
       display: flex; gap: 12px; align-items: stretch; padding: 8px 10px; border-radius: 8px;
       background: var(--card); border: 2px solid transparent; border-left: 4px solid var(--rc); font-size: 12px;
@@ -970,7 +1112,9 @@
     body.mobile .bank-card .hcard.small .hcard-img { width: 40px; height: 40px; }
     body.mobile .bank-title { font-size: 13px; }
     body.mobile .where { margin-left: 0; }
-    body.mobile .ab-item span { display: none; }
+    body.mobile .bank-row .ab-item > span:last-child { display: none; }
+    .inv-right .hero-actions button.secondary { color: #fff; }
+    .inv-right .hero-actions button.secondary.elevate { color: #f5c542; }
     body.mobile .bank-row .hero-actions { grid-template-columns: repeat(6, 1fr); }
     .slot-badge { background: #4cd964; color: #102010; border-radius: 10px; padding: 1px 8px; font-size: 12px; margin-left: 6px; }
 
@@ -978,7 +1122,6 @@
        Versão Desktop x Mobile. main.js coloca body.desktop ou body.mobile
        sozinho conforme a tela (e troca se ela girar/redimensionar).
        ===================================================================== */
-    .tab-icon { display: none; }
     .mobile-only { display: none; }
     .map-wrap { max-width: 95vw; }
     .map-wrap canvas { display: block; max-width: 100%; }
@@ -1008,21 +1151,15 @@
     body.mobile header .gear { flex-shrink: 0; }
     body.mobile .admin-badge { font-size: 10px; }
 
-    /* Barra de abas fixa embaixo, estilo aplicativo */
-    body.mobile nav {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
-      display: grid; grid-template-columns: repeat(7, 1fr); gap: 0;
-      padding: 4px 4px max(4px, env(safe-area-inset-bottom));
-      background: var(--surface); border-top: 2px solid var(--card2);
-    }
-    body.mobile .tab {
-      position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px;
-      padding: 6px 2px; border-radius: 8px; font-size: 11px; min-height: 52px; justify-content: center;
-    }
-    body.mobile .tab-icon { display: block; font-size: 20px; line-height: 1; }
-    body.mobile .tab .tab-badge { position: absolute; top: 2px; right: 14%; margin: 0; }
-    body.mobile main { padding: 10px 0 calc(84px + env(safe-area-inset-bottom)); }
-    body.mobile footer { padding-bottom: calc(80px + env(safe-area-inset-bottom)); margin-top: -70px; }
+    /* Menu no celular: botões menores, numa linha */
+    body.mobile .dock { right: 6px; bottom: max(6px, env(safe-area-inset-bottom)); gap: 4px; }
+    body.mobile .dock-panel { gap: 4px; padding: 4px; }
+    body.mobile .menu-tile { width: 52px; height: 58px; font-size: 8px; padding: 2px 1px; min-height: 0; border-width: 2px; }
+    body.mobile .menu-icon { width: 36px; height: 36px; }
+    body.mobile .dock-toggle { width: 34px; height: 58px; min-height: 0; }
+    body.mobile .tab .tab-badge { top: -6px; right: -3px; }
+    body.mobile main { padding: 10px 0 calc(100px + env(safe-area-inset-bottom)) !important; }
+    body.mobile footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); margin-top: -70px; }
 
     /* Conteúdo ocupando a largura toda */
     body.mobile .page { gap: 8px; padding: 0 10px; }
@@ -1085,9 +1222,7 @@
     /* Celular deitado: barra de abas baixa, mapa inteiro na altura da tela,
        janelas quase em tela cheia */
     @media (orientation: landscape) and (max-height: 500px) {
-      body.mobile .tab { min-height: 40px; flex-direction: row; gap: 6px; padding: 4px; font-size: 12px; }
-      body.mobile .tab-icon { font-size: 16px; }
-      body.mobile main { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+      body.mobile main { padding-bottom: calc(70px + env(safe-area-inset-bottom)) !important; }
       body.mobile footer { padding-bottom: calc(56px + env(safe-area-inset-bottom)); margin-top: -50px; }
       body.mobile:not(.map-zoomed) .map-wrap { width: auto; overflow: visible; }
       body.mobile:not(.map-zoomed) .map-wrap canvas { width: auto; height: calc(100vh - 180px); max-width: calc(100vw - 40px); }
@@ -1097,6 +1232,237 @@
       body.mobile #map-title { flex: 1 1 auto; }
       body.mobile #toasts { top: 50px; left: auto; right: 8px; width: min(420px, 60vw); }
     }
+
+    /* =====================================================================
+       Tema retrô 8 bits (0.9.20c)
+       - Janelas de informação: "papel" claro com borda pixelada em degraus.
+       - Botões: dois tons coloridos, contorno escuro em degraus, texto
+         branco com contorno.
+       - Barras de informação (carteira, barras, selos): campo marrom com
+         moldura alaranjada.
+       A borda em degraus é feita com 4 sombras deslocadas só em um eixo,
+       que deixam os cantos "mordidos" como num sprite.
+       ===================================================================== */
+    @font-face {
+      font-family: 'Tiny5';
+      src: url('assets/fonts/tiny5-latin.woff2') format('woff2');
+      font-weight: 400; font-display: swap;
+    }
+    :root { --px-ink: #2a1c14; }
+    body { font-family: 'Tiny5', system-ui, sans-serif; font-size: 14px; }
+    header h1 { font-family: 'Press Start 2P', monospace; font-size: 14px; color: #ffcf4a; text-shadow: 2px 2px 0 #7a3a0a; }
+
+    /* ---- Papel (janelas e quadros de informação) ---- */
+    .modal, .pop-scroll, .inv-right, .hero, .toast, .house-preview, #page-mapa .map-info-paper {
+      --bg: #efe9dc; --surface: #fbf9f4; --card: #fbf9f4; --card2: #e9e2d2; --btn: #e2dac8; --btn2: #d3c9b3;
+      --panel: #f4efe4; --deep: #e6dfcf; --deep2: #ddd5c2; --line: #c2b8a2;
+      --text: #2b2430; --text2: #4b4250; --muted-c: #7b7280;
+      color: var(--text); color-scheme: light;
+    }
+    .modal, .hero, .toast {
+      background: #f7f4ec; border: none; border-radius: 0;
+      box-shadow: 0 -4px 0 var(--px-ink), 0 4px 0 var(--px-ink), -4px 0 0 var(--px-ink), 4px 0 0 var(--px-ink),
+        inset 0 4px 0 #ffffff, inset 0 -4px 0 #d8d0bf, 0 10px 0 4px rgba(0,0,0,0.25);
+    }
+    .hero { box-shadow: 0 -3px 0 var(--px-ink), 0 3px 0 var(--px-ink), -3px 0 0 var(--px-ink), 3px 0 0 var(--px-ink), inset 0 3px 0 #fff, inset 0 -3px 0 #d8d0bf; margin: 3px; }
+    .hero.selected { box-shadow: 0 -3px 0 #2fbf4a, 0 3px 0 #2fbf4a, -3px 0 0 #2fbf4a, 3px 0 0 #2fbf4a, inset 0 3px 0 #fff, inset 0 -3px 0 #d8d0bf; }
+    .toast { color: var(--text); }
+    .modal h3 { font-family: 'Press Start 2P', monospace; font-size: 14px; line-height: 1.5; color: #c2410c; text-shadow: 1px 1px 0 #ffd9a8; }
+    .modal p { opacity: 0.85; }
+    .pop-scroll { background: #f7f4ec; border: none; border-radius: 0; color: var(--text);
+      box-shadow: 0 -3px 0 #0d2a4d, 0 3px 0 #0d2a4d, -3px 0 0 #0d2a4d, 3px 0 0 #0d2a4d, inset 0 3px 0 #fff, inset 0 -3px 0 #d8d0bf; }
+    .inv-right { background: #f7f4ec; border: none; border-radius: 0; color: var(--text);
+      box-shadow: 0 -3px 0 #0d2a4d, 0 3px 0 #0d2a4d, -3px 0 0 #0d2a4d, 3px 0 0 #0d2a4d, inset 0 3px 0 #fff; }
+    /* Quadros internos do papel */
+    .bd-head, .bd-box {
+      background: #ffffff; border: none; border-radius: 0;
+      box-shadow: 0 -2px 0 #b9ae96, 0 2px 0 #b9ae96, -2px 0 0 #b9ae96, 2px 0 0 #b9ae96, inset 0 -3px 0 #ece6d8;
+      margin: 2px;
+    }
+    .bd-name { font-size: 16px; }
+    .bd-title { font-family: 'Press Start 2P', monospace; font-size: 9px; opacity: 1; color: #8a5a3a; letter-spacing: 0; }
+
+    /* ---- Moldura das janelas sobre o mapa ---- */
+    .inv-window {
+      border: none; border-radius: 0;
+      background: linear-gradient(#5db2ff 0 50%, #3a92ea 50% 100%);
+      box-shadow: 0 -4px 0 #0b1e3a, 0 4px 0 #0b1e3a, -4px 0 0 #0b1e3a, 4px 0 0 #0b1e3a,
+        inset 0 4px 0 #a8dcff, inset 0 -4px 0 #2569b8, 0 12px 0 4px rgba(0,0,0,0.3);
+    }
+    .inv-left { border: none; border-radius: 0; background: #2d68a8;
+      box-shadow: 0 -3px 0 #0d2a4d, 0 3px 0 #0d2a4d, -3px 0 0 #0d2a4d, 3px 0 0 #0d2a4d, inset 0 3px 0 #1e4f86; }
+    .inv-ribbon { border: none; border-radius: 0;
+      box-shadow: 0 -3px 0 #5a0b16, 0 3px 0 #5a0b16, -3px 0 0 #5a0b16, 3px 0 0 #5a0b16, inset 0 3px 0 #ffb0b8, inset 0 -3px 0 #b02a3c; }
+    .inv-close { border: none; border-radius: 0; background: linear-gradient(#ff8a8a 0 50%, #ec4a4a 50% 100%);
+      font-family: 'Press Start 2P', monospace; font-size: 14px; text-shadow: 2px 2px 0 #5a0b0b;
+      box-shadow: 0 -3px 0 #3a0808, 0 3px 0 #3a0808, -3px 0 0 #3a0808, 3px 0 0 #3a0808, inset 0 3px 0 #ffc4c4, inset 0 -3px 0 #b42a2a; }
+    .inv-tile { border-radius: 0; border: none;
+      box-shadow: 0 -3px 0 color-mix(in srgb, var(--rc) 45%, #000), 0 3px 0 color-mix(in srgb, var(--rc) 45%, #000),
+        -3px 0 0 color-mix(in srgb, var(--rc) 45%, #000), 3px 0 0 color-mix(in srgb, var(--rc) 45%, #000), inset 0 3px 0 rgba(255,255,255,0.45), inset 0 -3px 0 rgba(0,0,0,0.2); }
+    .inv-tile.selected { outline: none; box-shadow: 0 -3px 0 #4cff6a, 0 3px 0 #4cff6a, -3px 0 0 #4cff6a, 3px 0 0 #4cff6a, 0 0 12px #4cff6a, inset 0 3px 0 rgba(255,255,255,0.45); }
+    .inv-grid { gap: 10px !important; padding: 4px; }
+    .inv-free, .inv-free.small { border-radius: 0; }
+    .inv-where { border-radius: 0 !important; background: #3b2014 !important; border: 2px solid #c9772a !important; }
+    .inv-tile-name, .inv-tile-lv { font-family: 'Tiny5', sans-serif; }
+
+    /* ---- Botões (2ª referência) ---- */
+    button.primary, button.secondary, button.danger {
+      --b1: #ffcf6a; --b2: #ff9f1c; --bh: #ffe8ad; --bs: #d8740a; --bo: #4a2208;
+      font-family: 'Tiny5', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.3px;
+      color: #fff; border: none; border-radius: 0; margin: 3px; padding: 6px 14px;
+      background: linear-gradient(var(--b1) 0 50%, var(--b2) 50% 100%);
+      text-shadow: 1px 0 var(--bo), -1px 0 var(--bo), 0 1px var(--bo), 0 -1px var(--bo), 1px 1px var(--bo), -1px 1px var(--bo), 1px -1px var(--bo), -1px -1px var(--bo);
+      box-shadow: 0 -3px 0 var(--bo), 0 3px 0 var(--bo), -3px 0 0 var(--bo), 3px 0 0 var(--bo), inset 0 3px 0 var(--bh), inset 0 -3px 0 var(--bs);
+      image-rendering: pixelated;
+    }
+    button.primary:hover:not(:disabled), button.secondary:hover:not(:disabled), button.danger:hover:not(:disabled) { filter: brightness(1.08); }
+    button.primary:active:not(:disabled), button.secondary:active:not(:disabled), button.danger:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 -3px 0 var(--bo), 0 3px 0 var(--bo), -3px 0 0 var(--bo), 3px 0 0 var(--bo), inset 0 3px 0 var(--bs);
+    }
+    button.secondary { --b1: #7fc8ff; --b2: #3d8ff0; --bh: #c9e9ff; --bs: #2a66c0; --bo: #0f2a55; }
+    button.danger { --b1: #ff8a7a; --b2: #e83a3a; --bh: #ffc8c0; --bs: #a82020; --bo: #4a0a0a; }
+    button.secondary.active, button.secondary.on, .hero-actions button.toggle.on, button.secondary.tier.on {
+      --b1: #8ef08e; --b2: #3cc04f; --bh: #d4ffd4; --bs: #24903a; --bo: #0d3d18; color: #fff;
+    }
+    .hero-actions button.elevate, .inv-right .hero-actions button.secondary.elevate { --b1: #d49cff; --b2: #9a52e6; --bh: #efd8ff; --bs: #6e30b8; --bo: #2c0b55; color: #fff; }
+    .inv-right .hero-actions button.secondary { color: #fff; }
+    button.primary:disabled, button.secondary:disabled, button.danger:disabled {
+      --b1: #c4c4c4; --b2: #9c9c9c; --bh: #e2e2e2; --bs: #7c7c7c; --bo: #3a3a3a; color: #f2f2f2; cursor: not-allowed; opacity: 1;
+    }
+    .hero-actions { gap: 8px; }
+    .modal-actions { gap: 12px; }
+    .wheel-btn { font-size: 16px; }
+
+    /* Listas de seleção no mesmo estilo dos campos */
+    select {
+      font-family: 'Tiny5', sans-serif; font-weight: 700; border: none; border-radius: 0; margin: 3px;
+      background-color: #fff8e6; color: #3b2014;
+      box-shadow: 0 -3px 0 #3b2014, 0 3px 0 #3b2014, -3px 0 0 #3b2014, 3px 0 0 #3b2014, inset 0 -3px 0 #e8d8b4;
+    }
+    .inv-tools select { border: none; border-radius: 0; background: linear-gradient(#ffd77a 0 50%, #ffb43a 50% 100%); color: #4a2412;
+      box-shadow: 0 -3px 0 #4a2208, 0 3px 0 #4a2208, -3px 0 0 #4a2208, 3px 0 0 #4a2208, inset 0 3px 0 #ffeab5; }
+
+    /* ---- Barras de informação (3ª referência) ---- */
+    .wallet {
+      border-radius: 0; background: #3a1f12; color: #fff; padding: 4px 12px 4px 6px; margin: 4px;
+      font-family: 'Tiny5', sans-serif; font-weight: 700; font-size: 16px;
+      text-shadow: 1px 1px 0 #000;
+      box-shadow: 0 -3px 0 #b8692a, 0 3px 0 #b8692a, -3px 0 0 #b8692a, 3px 0 0 #b8692a,
+        0 -6px 0 #2a140a, 0 6px 0 #2a140a, -6px 0 0 #2a140a, 6px 0 0 #2a140a, inset 0 3px 0 #1e0f08;
+    }
+    .wallet.essence-wallet { color: #7fd0ff; }
+    .wallet + .wallet.essence-wallet { margin-left: 14px; }
+    .bar, .inv-energy, .bd-energy .bar {
+      border-radius: 0; background: #3a1f12; box-shadow: 0 0 0 2px #1e0f08;
+    }
+    .bar div, .inv-energy div { box-shadow: inset 0 2px 0 rgba(255,255,255,0.35); }
+    .badge, .tab-badge {
+      border-radius: 0; background: #3a1f12; color: #fff; font-family: 'Tiny5', sans-serif; font-weight: 700;
+      box-shadow: 0 0 0 2px #b8692a;
+    }
+    .tab-badge { background: #e83a3a; box-shadow: 0 0 0 2px #4a0a0a; }
+    .gear { border-radius: 0; background: #3a1f12; box-shadow: 0 0 0 3px #b8692a, 0 0 0 5px #2a140a; opacity: 1; }
+    footer { font-family: 'Tiny5', sans-serif; }
+    .stars { text-shadow: 1px 1px 0 #6b3a05; }
+
+    /* Botões sem classe primary/secondary (Trabalho/Descanso, tema, modo) */
+    .hero-actions button.toggle, button.theme-option, button.mode-option {
+      --b1: #7fc8ff; --b2: #3d8ff0; --bh: #c9e9ff; --bs: #2a66c0; --bo: #0f2a55;
+      font-family: 'Tiny5', sans-serif; font-size: 14px; color: #fff; border: none; border-radius: 0; margin: 3px; padding: 6px 12px;
+      background: linear-gradient(var(--b1) 0 50%, var(--b2) 50% 100%);
+      text-shadow: 1px 0 var(--bo), -1px 0 var(--bo), 0 1px var(--bo), 0 -1px var(--bo), 1px 1px var(--bo), -1px -1px var(--bo);
+      box-shadow: 0 -3px 0 var(--bo), 0 3px 0 var(--bo), -3px 0 0 var(--bo), 3px 0 0 var(--bo), inset 0 3px 0 var(--bh), inset 0 -3px 0 var(--bs);
+    }
+    button.theme-option.active, button.mode-option.active { --b1: #8ef08e; --b2: #3cc04f; --bh: #d4ffd4; --bs: #24903a; --bo: #0d3d18; }
+    .hero-actions button.toggle:disabled { --b1: #c4c4c4; --b2: #9c9c9c; --bh: #e2e2e2; --bs: #7c7c7c; --bo: #3a3a3a; cursor: not-allowed; }
+    .mode-option span { opacity: 0.9; }
+
+    /* Menu, seta e botões flutuantes com cantos em degraus */
+    .dock-panel { border: none; border-radius: 0; background: linear-gradient(#3a5c94 0 50%, #2a4678 50% 100%);
+      box-shadow: 0 -4px 0 #0a1630, 0 4px 0 #0a1630, -4px 0 0 #0a1630, 4px 0 0 #0a1630, inset 0 3px 0 #5a80c0; padding: 8px; gap: 10px; }
+    .menu-tile { border: none; border-radius: 0; font-family: 'Tiny5', sans-serif; font-size: 12px; font-weight: 400;
+      background: linear-gradient(var(--t1) 0 55%, var(--t2) 55% 100%);
+      box-shadow: 0 -3px 0 var(--t3), 0 3px 0 var(--t3), -3px 0 0 var(--t3), 3px 0 0 var(--t3), inset 0 3px 0 rgba(255,255,255,0.45), inset 0 -3px 0 rgba(0,0,0,0.25); }
+    .menu-tile.active { box-shadow: 0 -3px 0 #fff3b0, 0 3px 0 #fff3b0, -3px 0 0 #fff3b0, 3px 0 0 #fff3b0, 0 0 14px #ffd45c, inset 0 3px 0 rgba(255,255,255,0.45); }
+    .dock-toggle { border: none; border-radius: 0; background: linear-gradient(#ffd45c 0 50%, #f0a020 50% 100%);
+      box-shadow: 0 -3px 0 #4a2208, 0 3px 0 #4a2208, -3px 0 0 #4a2208, 3px 0 0 #4a2208, inset 0 3px 0 #fff3b0, inset 0 -3px 0 #c87a10; }
+    .dock-dot { border-radius: 0; box-shadow: 0 0 0 2px #4a0a0a; border: none; }
+    .fab { border: none; border-radius: 0; background: linear-gradient(#d07ae8 0 50%, #a050c8 50% 100%);
+      box-shadow: 0 -3px 0 #2c0b40, 0 3px 0 #2c0b40, -3px 0 0 #2c0b40, 3px 0 0 #2c0b40, inset 0 3px 0 #ecc2ff, inset 0 -3px 0 #7a30a0, 0 6px 0 rgba(0,0,0,0.3); }
+    .fab.release { background: linear-gradient(#ffd45c 0 50%, #f0a020 50% 100%); color: #fff;
+      box-shadow: 0 -3px 0 #4a2208, 0 3px 0 #4a2208, -3px 0 0 #4a2208, 3px 0 0 #4a2208, inset 0 3px 0 #fff3b0, inset 0 -3px 0 #c87a10, 0 6px 0 rgba(0,0,0,0.3); }
+    img.fab-icon { width: 36px; height: 36px; image-rendering: pixelated; }
+    .fab-label { font-family: 'Tiny5', sans-serif; font-size: 10px; font-weight: 400; text-shadow: 1px 0 #2c0b40, -1px 0 #2c0b40, 0 1px #2c0b40, 0 -1px #2c0b40; }
+    .fab.release .fab-label { text-shadow: 1px 0 #4a2208, -1px 0 #4a2208, 0 1px #4a2208, 0 -1px #4a2208; }
+    .empty { opacity: 1; color: var(--muted-c); border-radius: 0; }
+    body.mobile header h1 { font-size: 9px; white-space: nowrap; }
+
+    /* Dentro das janelas: tudo de canto reto (menos as cartas TCG e retratos) */
+    .modal *:not(.hcard):not(.hcard *):not(.hero-portrait):not(canvas),
+    .pop-scroll *:not(.hcard):not(.hcard *):not(.hero-portrait):not(canvas),
+    .inv-right *:not(.hero-portrait) { border-radius: 0 !important; }
+    .buy-group button.secondary { background: linear-gradient(var(--b1) 0 50%, var(--b2) 50% 100%); color: #fff; }
+    .buy-group { gap: 12px; }
+    /* Quadros dentro das janelas: borda pixelada fina */
+    .shop-card, .shop-bar, .income-box, .rebirth-box, .hero-carousel, .result-row, .lab-side, .fusion-side,
+    .depot-row, .pick-card, .mission-row, .info-section, .trainer-box, .house-panel {
+      border: none !important;
+      box-shadow: 0 -2px 0 #b9ae96, 0 2px 0 #b9ae96, -2px 0 0 #b9ae96, 2px 0 0 #b9ae96, inset 0 -3px 0 #ece6d8;
+      margin: 2px;
+    }
+    .rebirth-progress { box-shadow: 0 0 0 2px #1e0f08; background: #3a1f12 !important; }
+    .rarity-pill { box-shadow: 0 0 0 2px rgba(0,0,0,0.35); }
+
+    /* ---------- Tela de escolha de modo (0.9.20e) ---------- */
+    .mode-screen {
+      position: fixed; inset: 0; z-index: 18; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      padding: 20px; overflow-y: auto;
+      background: repeating-conic-gradient(#6ab0ff 0 25%, #5aa0f2 0 50%) 0 0 / 48px 48px;
+    }
+    .mode-screen.open { display: flex; }
+    body.mode-open .dock { display: none; }
+    .mode-title { font-family: 'Press Start 2P', monospace; font-size: 30px; color: #ffcf4a; letter-spacing: 2px;
+      text-shadow: 3px 0 #4a2208, -3px 0 #4a2208, 0 3px #4a2208, 0 -3px #4a2208, 3px 3px #4a2208, -3px -3px #4a2208, 3px -3px #4a2208, -3px 3px #4a2208, 0 7px 0 #2a1004; }
+    .mode-sub { font-family: 'Tiny5', sans-serif; font-size: 18px; color: #fff; text-shadow: 2px 0 #0f2a55, -2px 0 #0f2a55, 0 2px #0f2a55, 0 -2px #0f2a55; margin-bottom: 8px; }
+    .mode-cards { display: flex; gap: 34px; flex-wrap: wrap; justify-content: center; }
+    .mode-card {
+      position: relative; width: 228px; padding: 0; border: none; border-radius: 0; cursor: pointer; background: #3a1f12;
+      display: flex; flex-direction: column;
+      box-shadow: 0 -4px 0 #2a140a, 0 4px 0 #2a140a, -4px 0 0 #2a140a, 4px 0 0 #2a140a, 0 12px 0 4px rgba(10,30,70,0.35);
+      transition: transform 0.12s;
+    }
+    .mode-card:hover { transform: translateY(-6px); }
+    .mode-card:active { transform: translateY(-2px); }
+    .mode-art { display: block; width: 228px; height: 266px; image-rendering: pixelated; }
+    .mode-name {
+      display: block; padding: 10px 6px; font-family: 'Tiny5', sans-serif; font-size: 18px; color: #fff; letter-spacing: 0.5px;
+      background: linear-gradient(#c8764a 0 50%, #b05e34 50% 100%); box-shadow: inset 0 3px 0 #e89a6a, inset 0 -3px 0 #84401e;
+      text-shadow: 2px 0 #4a2208, -2px 0 #4a2208, 0 2px #4a2208, 0 -2px #4a2208;
+    }
+    .mode-card.locked .mode-name { background: linear-gradient(#8a6a5a 0 50%, #6e5244 50% 100%); box-shadow: inset 0 3px 0 #a88a7a, inset 0 -3px 0 #4a3428; }
+    .mode-lock-text { position: absolute; left: 0; right: 0; top: 200px; text-align: center; font-family: 'Press Start 2P', monospace; font-size: 14px; color: #fff;
+      text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000; }
+    .mode-ribbon { position: absolute; top: 10px; right: -8px; padding: 4px 8px; font-family: 'Press Start 2P', monospace; font-size: 9px; color: #fff;
+      background: #e83a3a; box-shadow: 0 -2px 0 #4a0a0a, 0 2px 0 #4a0a0a, -2px 0 0 #4a0a0a, 2px 0 0 #4a0a0a; text-shadow: 1px 1px 0 #4a0a0a; }
+    .mode-card.shake { animation: mode-shake 0.35s; }
+    @keyframes mode-shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+    .mode-back {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; margin: 3px; border: none; border-radius: 0; cursor: pointer;
+      font-family: 'Tiny5', sans-serif; font-size: 13px; color: #fff; background: linear-gradient(#ffcf6a 0 50%, #ff9f1c 50% 100%);
+      text-shadow: 1px 0 #4a2208, -1px 0 #4a2208, 0 1px #4a2208, 0 -1px #4a2208;
+      box-shadow: 0 -3px 0 #4a2208, 0 3px 0 #4a2208, -3px 0 0 #4a2208, 3px 0 0 #4a2208, inset 0 3px 0 #ffe8ad, inset 0 -3px 0 #d8740a;
+    }
+    .mode-back-arrow { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-right: 7px solid #fff; filter: drop-shadow(1px 1px 0 #4a2208); }
+    body.mobile .mode-title { font-size: 18px; }
+    body.mobile .mode-sub { font-size: 15px; }
+    body.mobile .mode-screen { justify-content: flex-start; padding-top: 30px; }
+    body.mobile .mode-cards { gap: 20px; flex-direction: column; align-items: center; }
+    body.mobile .mode-card { width: 300px; flex-direction: row; }
+    body.mobile .mode-art { width: 120px; height: 140px; }
+    body.mobile .mode-name { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 17px; }
+    body.mobile .mode-lock-text { top: auto; bottom: 12px; left: 0; right: auto; width: 120px; font-size: 10px; }
+    body.mobile .mode-back { font-size: 0; gap: 0; padding: 6px 8px; }
 </style>
   <script>
     // Aplica o tema salvo antes de desenhar a página (evita piscar).
@@ -1109,18 +1475,15 @@
   </script>
 </head>
 <body>
+  <div id="mode-screen" class="mode-screen">
+    <div class="mode-title">BOMBER IDLE</div>
+    <div class="mode-sub">Escolha o modo de jogo</div>
+    <div class="mode-cards" id="mode-cards"></div>
+  </div>
   <header>
+    <button class="mode-back" id="open-modes" title="Voltar para a escolha de modo"><span class="mode-back-arrow"></span>Modos</button>
     <h1>Bomber Idle</h1>
     <span class="admin-badge admin-only">ADMIN</span>
-    <nav>
-      <button class="tab active" data-tab="mapa"><span class="tab-icon">🗺️</span><span class="tab-label">Mapa</span></button>
-      <button class="tab" data-tab="herois"><span class="tab-icon">🦸</span><span class="tab-label">Heróis</span><span class="tab-badge" id="caged-badge"></span></button>
-      <button class="tab" data-tab="casa"><span class="tab-icon">🏠</span><span class="tab-label">Casa</span></button>
-      <button class="tab" data-tab="loja"><span class="tab-icon">🛒</span><span class="tab-label">Loja</span></button>
-      <button class="tab" data-tab="roleta"><span class="tab-icon">🎡</span><span class="tab-label">Roleta</span><span class="tab-badge" id="wheel-badge"></span></button>
-      <button class="tab" data-tab="rendimento"><span class="tab-icon">📈</span><span class="tab-label">Rendimento</span></button>
-      <button class="tab" data-tab="renascer"><span class="tab-icon">🌅</span><span class="tab-label">Renascer</span><span class="tab-badge" id="rebirth-badge"></span></button>
-    </nav>
     <div class="wallet" title="Carteira">
       <span class="coin"></span>
       <span id="wallet">0,00</span>
@@ -1229,22 +1592,30 @@
     </section>
 
     <!-- Aba Heróis -->
-    <section class="page" id="page-herois">
-      <h2>Banco de Heróis</h2>
-      <div class="muted" id="heroes-count"></div>
-      <div class="shop-bar">
-        <div>
-          <div><b id="caged-count"></b></div>
-          <div class="muted">Quebre jaulas no mapa para resgatar heróis gratuitos.</div>
+    <!-- Banco de Heróis (0.9.20): pop-up na frente do mapa -->
+    <section class="page heroes-popup" id="page-herois">
+      <div class="inv-backdrop" data-go="mapa"></div>
+      <div class="inv-window">
+        <div class="inv-fabs">
+          <button class="fab" id="open-depot" title="Depósito de Heróis"><img class="fab-icon" data-icon="deposito" alt=""><span class="fab-label">Depósito</span><span class="tab-badge" id="depot-badge"></span></button>
+          <button class="fab" id="open-lab" title="Laboratório"><img class="fab-icon" data-icon="laboratorio" alt=""><span class="fab-label">Laboratório</span></button>
+          <button class="fab" id="open-trainer" title="Treinador"><img class="fab-icon" data-icon="treinador" alt=""><span class="fab-label">Treinador</span><span class="trainer-dot" id="trainer-dot"></span></button>
+          <button class="fab release" id="release-hero" title="Libertar heróis das jaulas"><img class="fab-icon" data-icon="libertar" alt=""><span class="fab-label" id="release-label">Libertar</span></button>
         </div>
-        <div class="shop-actions">
-          <button class="secondary" id="open-depot">Depósito de Heróis <span class="tab-badge" id="depot-badge"></span></button>
-          <button class="secondary" id="open-lab">Laboratório</button>
-          <button class="secondary" id="open-trainer">🧑‍🏫 Treinador <span class="trainer-dot" id="trainer-dot"></span></button>
-          <button class="primary" id="release-hero">Libertar</button>
+        <div class="inv-ribbon">BANCO DE HERÓIS</div>
+        <button class="inv-close" data-go="mapa" aria-label="Fechar">✕</button>
+        <div class="inv-body">
+          <div class="inv-left">
+            <div class="inv-tools">
+              <select id="bank-sort"></select>
+              <span class="muted" id="heroes-count"></span>
+            </div>
+            <div class="inv-grid" id="all-heroes"></div>
+            <div class="inv-foot muted"><b id="caged-count"></b> · Quebre jaulas no mapa para resgatar heróis gratuitos.</div>
+          </div>
+          <div class="inv-right" id="bank-detail"></div>
         </div>
       </div>
-      <div class="hero-grid" id="all-heroes"></div>
     </section>
 
     <!-- Aba Casa -->
@@ -1356,7 +1727,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.19</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.20</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1569,6 +1940,20 @@
 
   <div id="toasts"></div>
 
+  <!-- Menu no canto inferior direito (0.9.20): escondido atrás de uma seta -->
+  <nav class="dock" id="dock">
+    <div class="dock-panel" id="dock-panel">
+      <button class="tab menu-tile t-blue" data-tab="herois"><img class="menu-icon" alt=""><span class="tab-label">Heróis</span><span class="tab-badge" id="caged-badge"></span></button>
+      <button class="tab menu-tile t-orange" data-tab="casa"><img class="menu-icon" alt=""><span class="tab-label">Casa</span></button>
+      <button class="tab menu-tile t-green" data-tab="loja"><img class="menu-icon" alt=""><span class="tab-label">Loja</span></button>
+      <button class="tab menu-tile t-purple" data-tab="roleta"><img class="menu-icon" alt=""><span class="tab-label">Roleta</span><span class="tab-badge" id="wheel-badge"></span></button>
+      <button class="tab menu-tile t-teal" data-tab="rendimento"><img class="menu-icon" alt=""><span class="tab-label">Rendimento</span></button>
+      <button class="tab menu-tile t-pink" data-tab="renascer"><img class="menu-icon" alt=""><span class="tab-label">Renascer</span><span class="tab-badge" id="rebirth-badge"></span></button>
+    </div>
+    <button class="dock-toggle" id="dock-toggle" aria-label="Abrir menu"><span class="dock-arrow"></span><span class="dock-dot" id="dock-dot"></span></button>
+  </nav>
+
+
 
   <!-- Pop-up do herói libertado (fica fora das abas) -->
   <div class="modal-backdrop" id="released-modal">
@@ -1583,30 +1968,32 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.19"></script>
-  <script src="src/map.js?v=0.9.19"></script>
-  <script src="src/generator.js?v=0.9.19"></script>
-  <script src="src/heroes.js?v=0.9.19"></script>
-  <script src="src/wallet.js?v=0.9.19"></script>
-  <script src="src/rebirth.js?v=0.9.19"></script>
-  <script src="src/house.js?v=0.9.19"></script>
-  <script src="src/shop.js?v=0.9.19"></script>
-  <script src="src/wheel.js?v=0.9.19"></script>
-  <script src="src/missions.js?v=0.9.19"></script>
-  <script src="src/ai.js?v=0.9.19"></script>
-  <script src="src/game.js?v=0.9.19"></script>
-  <script src="src/sprites.js?v=0.9.19"></script>
-  <script src="src/ability-icons.js?v=0.9.19"></script>
-  <script src="src/render.js?v=0.9.19"></script>
-  <script src="src/save.js?v=0.9.19"></script>
-  <script src="src/main.js?v=0.9.19"></script>
-  <script src="src/wheel-ui.js?v=0.9.19"></script>
-  <script src="src/house-ui.js?v=0.9.19"></script>
-  <script src="src/shop-ui.js?v=0.9.19"></script>
-  <script src="src/income-ui.js?v=0.9.19"></script>
-  <script src="src/info-ui.js?v=0.9.19"></script>
-  <script src="src/rebirth-ui.js?v=0.9.19"></script>
-  <script src="src/lab-extra-ui.js?v=0.9.19"></script>
-  <script src="src/card-picker.js?v=0.9.19"></script>
+  <script src="src/objects.js?v=0.9.20e"></script>
+  <script src="src/map.js?v=0.9.20e"></script>
+  <script src="src/generator.js?v=0.9.20e"></script>
+  <script src="src/heroes.js?v=0.9.20e"></script>
+  <script src="src/wallet.js?v=0.9.20e"></script>
+  <script src="src/rebirth.js?v=0.9.20e"></script>
+  <script src="src/house.js?v=0.9.20e"></script>
+  <script src="src/shop.js?v=0.9.20e"></script>
+  <script src="src/wheel.js?v=0.9.20e"></script>
+  <script src="src/missions.js?v=0.9.20e"></script>
+  <script src="src/ai.js?v=0.9.20e"></script>
+  <script src="src/game.js?v=0.9.20e"></script>
+  <script src="src/sprites.js?v=0.9.20e"></script>
+  <script src="src/menu-icons.js?v=0.9.20e"></script>
+  <script src="src/ability-icons.js?v=0.9.20e"></script>
+  <script src="src/render.js?v=0.9.20e"></script>
+  <script src="src/save.js?v=0.9.20e"></script>
+  <script src="src/main.js?v=0.9.20e"></script>
+  <script src="src/mode-screen.js?v=0.9.20e"></script>
+  <script src="src/wheel-ui.js?v=0.9.20e"></script>
+  <script src="src/house-ui.js?v=0.9.20e"></script>
+  <script src="src/shop-ui.js?v=0.9.20e"></script>
+  <script src="src/income-ui.js?v=0.9.20e"></script>
+  <script src="src/info-ui.js?v=0.9.20e"></script>
+  <script src="src/rebirth-ui.js?v=0.9.20e"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.20e"></script>
+  <script src="src/card-picker.js?v=0.9.20e"></script>
 </body>
 </html>
