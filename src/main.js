@@ -42,7 +42,35 @@ function applyLayout() {
   const mobile = MOBILE_QUERY.matches;
   document.body.classList.toggle('mobile', mobile);
   document.body.classList.toggle('desktop', !mobile);
+  if (typeof applyResolution === 'function') applyResolution();
 }
+
+// Resolução de tela (0.9.27, só no PC): o jogo é desenhado como se a tela
+// tivesse a resolução escolhida e depois ajustado à janela (zoom da página).
+// SD deixa tudo maior; QHD deixa tudo menor e com mais espaço. "Automática"
+// é o tamanho normal (sem zoom). No celular não vale (zoom 1).
+const RESOLUTION_STORAGE_KEY = 'bomber-idle-resolution';
+const RESOLUTIONS = { auto: null, sd: [720, 480], hd: [1280, 720], fhd: [1920, 1080], qhd: [2560, 1440] };
+let resolutionChoice = 'auto';
+let uiZoom = 1;
+function applyResolution(choice = resolutionChoice) {
+  resolutionChoice = choice in RESOLUTIONS ? choice : 'auto';
+  const res = RESOLUTIONS[resolutionChoice];
+  const mobile = document.body.classList.contains('mobile');
+  uiZoom = !res || mobile ? 1 : Math.min(window.innerWidth / res[0], window.innerHeight / res[1]);
+  const root = document.documentElement.style;
+  root.zoom = uiZoom === 1 ? '' : String(uiZoom);
+  // vh/vw também são ampliados pelo zoom: --vh/--vw são 1% da janela já
+  // descontado o zoom (o CSS usa var(--vh, 1vh)).
+  if (uiZoom === 1) { root.removeProperty('--vh'); root.removeProperty('--vw'); }
+  else {
+    root.setProperty('--vh', `${window.innerHeight / uiZoom / 100}px`);
+    root.setProperty('--vw', `${window.innerWidth / uiZoom / 100}px`);
+  }
+  document.querySelectorAll('.res-options .theme-option').forEach((b) => b.classList.toggle('active', b.dataset.res === resolutionChoice));
+  try { localStorage.setItem(RESOLUTION_STORAGE_KEY, resolutionChoice); } catch { /* só não lembra */ }
+}
+window.addEventListener('resize', () => applyResolution());
 applyLayout();
 MOBILE_QUERY.addEventListener('change', applyLayout);
 
@@ -588,9 +616,10 @@ function showStatTip(tipEl) {
   tip.textContent = tipEl.dataset.tip;
   tip.hidden = false;
   const half = tip.offsetWidth / 2 + 4;
-  const x = Math.min(window.innerWidth - half, Math.max(half, r.left + r.width / 2));
+  const z = uiZoom;
+  const x = Math.min(window.innerWidth / z - half, Math.max(half, (r.left + r.width / 2) / z));
   tip.style.left = `${x}px`;
-  tip.style.top = `${Math.max(tip.offsetHeight + 4, r.top - 6)}px`;
+  tip.style.top = `${Math.max(tip.offsetHeight + 4, r.top / z - 6)}px`;
 }
 function hideStatTip() {
   const tip = $('stat-tooltip');
@@ -1622,10 +1651,12 @@ function drainCoinDrops() {
   if (!rect.width || !to.width) return;
   for (const d of drops) {
     if (flyingCoins >= MAX_FLYING_COINS) break;
-    const x0 = rect.left + ((d.x + 0.5) / game.map.cols) * rect.width;
-    const y0 = rect.top + ((d.y + 0.5) / game.map.rows) * rect.height;
-    const x1 = to.left + to.width / 2;
-    const y1 = to.top + to.height / 2;
+    // Coordenadas da tela -> CSS da página (resolução do PC muda o zoom).
+    const z = uiZoom;
+    const x0 = (rect.left + ((d.x + 0.5) / game.map.cols) * rect.width) / z;
+    const y0 = (rect.top + ((d.y + 0.5) / game.map.rows) * rect.height) / z;
+    const x1 = (to.left + to.width / 2) / z;
+    const y1 = (to.top + to.height / 2) / z;
     const coin = document.createElement('img');
     coin.src = ICONS.coinFly;
     coin.className = 'coin-fly';
@@ -1841,6 +1872,15 @@ function applyFontSize(choice) {
   document.documentElement.dataset.fontSize = fontChoice;
   document.querySelectorAll('.font-options .theme-option').forEach((b) => b.classList.toggle('active', b.dataset.font === fontChoice));
   try { localStorage.setItem(FONT_STORAGE_KEY, fontChoice); } catch { /* só não lembra */ }
+}
+document.querySelector('.res-options').addEventListener('click', (e) => {
+  const opt = e.target.closest('.theme-option');
+  if (opt) applyResolution(opt.dataset.res);
+});
+{
+  let savedRes = 'auto';
+  try { savedRes = localStorage.getItem(RESOLUTION_STORAGE_KEY) || 'auto'; } catch { /* padrão */ }
+  applyResolution(savedRes);
 }
 document.querySelector('.font-options').addEventListener('click', (e) => {
   const opt = e.target.closest('.theme-option');
