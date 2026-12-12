@@ -57,17 +57,28 @@ function rollRarity(rng = Math.random) {
 }
 
 // Upgrade de herói (0.9.9d): até o nível 100. Cada upgrade sobe 1 nível e
-// dá +1 num atributo sorteado: Poder, Velocidade ou Estamina. O ganho fica
+// dá +2 em Poder, Velocidade e Estamina (0.9.10; antes +1 sorteado). O ganho fica
 // em hero.upgradeBonus, separado do valor base, e PODE passar do limite de
 // Status da raridade. Custo: 3 moedas no Nv. 1 e +1 moeda por nível
 // (Nv. 1 → 2 custa 3, Nv. 2 → 3 custa 4 ... Nv. 99 → 100 custa 101).
 const HERO_UPGRADE_COST = 3;
 const HERO_MAX_LEVEL = 100;
 
-// Elevação (0.9.9g): até 5 Estrelas; cada uma dá +50 de nível máximo.
-const HERO_MAX_STARS = 5;
+// Elevação (0.9.9g; 25 Estrelas desde a 0.9.10): cada Estrela dá +50 de
+// nível máximo (100 → 1.350). Visualmente são 5 Estrelas que trocam de cor a
+// cada conjunto de 5: dourado, azul, verde neon, vermelho, roxo neon.
+const HERO_MAX_STARS = 25;
+const STARS_PER_SET = 5;
 const LEVELS_PER_STAR = 50;
-const ELEVATION_COSTS = Object.freeze([1000, 5000, 20000, 50000, 100000]);
+const ELEVATION_COSTS = Object.freeze([
+  1000, 5000, 20000, 50000, 100000,                 // ★ 1–5   (dourado)
+  150000, 200000, 300000, 400000, 500000,           // ★ 6–10  (azul)
+  750000, 1000000, 1250000, 1500000, 2000000,       // ★ 11–15 (verde neon)
+  2500000, 3000000, 4000000, 5000000, 6000000,      // ★ 16–20 (vermelho)
+  7500000, 10000000, 12500000, 15000000, 20000000,  // ★ 21–25 (roxo neon)
+]);
+const STAR_SET_COLORS = Object.freeze(['#f5c542', '#1e90ff', '#39ff14', '#ff2b2b', '#c13bff']);
+const STAR_SET_NAMES = Object.freeze(['Dourado', 'Azul', 'Verde Neon', 'Vermelho', 'Roxo Neon']);
 
 function heroMaxLevel(hero) {
   return HERO_MAX_LEVEL + LEVELS_PER_STAR * Math.min(HERO_MAX_STARS, hero.stars || 0);
@@ -94,6 +105,7 @@ function heroLevelRoom(hero) {
   return Math.max(0, heroMaxLevel(hero) - hero.level);
 }
 const HERO_UPGRADE_STATS = Object.freeze(['poder', 'velocidade', 'estamina']);
+const HERO_UPGRADE_GAIN = 2; // por upgrade, em cada um dos três
 
 // Limites gerais do valor BASE de cada atributo (o maior em qualquer raridade).
 // Poder vai até 39 por causa dos upgrades antigos (até a 0.9.3v davam +1 de

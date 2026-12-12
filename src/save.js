@@ -69,6 +69,7 @@ function serializeGame(game) {
     time: game.time,
     nextHeroId,
     wallet: game.wallet.cents,
+    essence: game.essence.cents,
     houseTier: game.house.tier,
     houseUpgrade: game.house.upgradeLevel,
     wheelLastSpinDay: game.wheel.lastSpinDay,
@@ -103,6 +104,7 @@ function restoreGame(data) {
   const game = new Game();
   game.time = data.time || 0;
   game.wallet.cents = data.wallet;
+  game.essence.cents = Number.isFinite(data.essence) ? data.essence : 0;
   game.house.tier = Math.max(0, Math.min(HOUSE_TIERS.length, data.houseTier || 0));
   game.house.upgradeLevel = Math.max(0, Math.min(HOUSE_UPGRADE_MAX, Math.floor(data.houseUpgrade || 0)));
   game.wheel.lastSpinDay = data.wheelLastSpinDay || null; // saves antigos: giro liberado
@@ -216,6 +218,7 @@ function offlineSecondsFor(game) {
 function simulateOffline(game, seconds, onProgress, onDone) {
   const before = {
     coins: game.wallet.coins,
+    essence: game.essence.coins,
     maps: game.mapsCompleted,
     caged: game.cagedHeroes.length,
   };
@@ -245,6 +248,7 @@ function simulateOffline(game, seconds, onProgress, onDone) {
         seconds,
         capped: seconds >= OFFLINE_MAX_SECONDS,
         coins: game.wallet.coins - before.coins,
+        essence: game.essence.coins - before.essence,
         mapsCleared: game.mapsCompleted - before.maps,
         caged: game.cagedHeroes.length - before.caged,
       });

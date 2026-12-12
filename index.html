@@ -79,6 +79,15 @@
       image-rendering: pixelated;
     }
     .wallet .coin { width: 22px; height: 22px; }
+    /* Essência (0.9.10): moeda azul */
+    .essence {
+      display: inline-block; width: 16px; height: 16px; vertical-align: -3px;
+      background: var(--essence-icon) center / contain no-repeat;
+      image-rendering: pixelated;
+    }
+    .wallet .essence { width: 22px; height: 22px; }
+    .wallet.essence-wallet { margin-left: 0; color: #3fa9ff; }
+    .wallet + .wallet.essence-wallet { margin-left: 8px; }
     .wallet.bump { animation: wallet-bump 0.25s ease-out; }
     @keyframes wallet-bump { 50% { transform: scale(1.12); } }
     .coin-fly {
@@ -381,6 +390,11 @@
     .hero-actions button.qty { min-width: 64px; font-weight: 700; }
     .hero-actions button.elevate { border-color: #f5c542; color: #f5c542; }
     .stars { color: #f5c542; letter-spacing: 1px; font-size: 13px; white-space: nowrap; }
+    .stars i { font-style: normal; }
+    .stars .star-set1 { text-shadow: 0 0 3px rgba(30, 144, 255, 0.7); }
+    .stars .star-set2 { text-shadow: 0 0 4px #39ff14; }
+    .stars .star-set3 { text-shadow: 0 0 3px rgba(255, 43, 43, 0.7); }
+    .stars .star-set4 { text-shadow: 0 0 4px #c13bff; }
     .badge {
       padding: 1px 6px;
       border-radius: 8px;
@@ -859,7 +873,11 @@
     /* Topo: só nome, carteira e engrenagem; as abas vão para baixo */
     body.mobile header { gap: 8px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); }
     body.mobile header h1 { font-size: 16px; white-space: nowrap; }
-    body.mobile .wallet { padding: 5px 10px; font-size: 15px; }
+    body.mobile .wallet { padding: 4px 8px; font-size: 13px; gap: 4px; flex-shrink: 0; }
+    body.mobile .wallet .coin, body.mobile .wallet .essence { width: 16px; height: 16px; }
+    body.mobile .wallet + .wallet.essence-wallet { margin-left: 0; }
+    body.mobile header h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; }
+    body.mobile header .gear { flex-shrink: 0; }
     body.mobile .admin-badge { font-size: 10px; }
 
     /* Barra de abas fixa embaixo, estilo aplicativo */
@@ -977,6 +995,10 @@
     <div class="wallet" title="Carteira">
       <span class="coin"></span>
       <span id="wallet">0,00</span>
+    </div>
+    <div class="wallet essence-wallet" title="Essência (moeda nova: o uso dela chega em breve)">
+      <span class="essence"></span>
+      <span id="essence-wallet">0,00</span>
     </div>
     <button class="gear" id="open-settings" title="Configurações" aria-label="Configurações">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
@@ -1148,7 +1170,7 @@
 
     <section class="page" id="page-roleta">
       <h2>Roleta da Sorte</h2>
-      <div class="muted">1 giro gratuito por dia (reseta à meia-noite). Giros extras: baú de ouro (BauTier03, 10% de chance), missão semanal SpeedRun de Mapa e a própria Roleta. 240 fatias com a mesma chance: 60% vazias.</div>
+      <div class="muted">1 giro gratuito por dia (reseta à meia-noite). Giros extras: baú de ouro (BauTier03, 0,1% de chance), missão semanal SpeedRun de Mapa e a própria Roleta. 192 fatias com a mesma chance: 40% vazias.</div>
       <canvas id="wheel" width="420" height="420"></canvas>
       <div id="wheel-status"></div>
       <button class="primary wheel-btn" id="wheel-spin">Girar</button>
@@ -1197,7 +1219,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.9j</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.10</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1313,7 +1335,7 @@
       </div>
       <div id="lab-evolution" hidden>
         <p>Escolha o herói <b>principal</b> e marque <b>10 heróis da mesma raridade</b>. Os 10 são destruídos e o principal sobe 1 raridade. Custa moedas, pela raridade atual do principal.</p>
-        <p class="muted">Mega, Super Mega, Místico e Super Místico não saem na Loja: só pela Evolução ou, com sorte, na Roleta.</p>
+        <p class="muted">Mega, Super Mega, Místico e Super Místico não saem na Loja: só pela Evolução (o Super Mega também sai, com sorte, na Roleta).</p>
         <div class="fusion-slot left">
           <h4>Herói principal · evolui</h4>
           <select id="evolution-main"></select>
@@ -1382,26 +1404,26 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.9j"></script>
-  <script src="src/map.js?v=0.9.9j"></script>
-  <script src="src/generator.js?v=0.9.9j"></script>
-  <script src="src/heroes.js?v=0.9.9j"></script>
-  <script src="src/wallet.js?v=0.9.9j"></script>
-  <script src="src/house.js?v=0.9.9j"></script>
-  <script src="src/shop.js?v=0.9.9j"></script>
-  <script src="src/wheel.js?v=0.9.9j"></script>
-  <script src="src/missions.js?v=0.9.9j"></script>
-  <script src="src/ai.js?v=0.9.9j"></script>
-  <script src="src/game.js?v=0.9.9j"></script>
-  <script src="src/sprites.js?v=0.9.9j"></script>
-  <script src="src/ability-icons.js?v=0.9.9j"></script>
-  <script src="src/render.js?v=0.9.9j"></script>
-  <script src="src/save.js?v=0.9.9j"></script>
-  <script src="src/main.js?v=0.9.9j"></script>
-  <script src="src/wheel-ui.js?v=0.9.9j"></script>
-  <script src="src/house-ui.js?v=0.9.9j"></script>
-  <script src="src/shop-ui.js?v=0.9.9j"></script>
-  <script src="src/income-ui.js?v=0.9.9j"></script>
-  <script src="src/info-ui.js?v=0.9.9j"></script>
+  <script src="src/objects.js?v=0.9.10"></script>
+  <script src="src/map.js?v=0.9.10"></script>
+  <script src="src/generator.js?v=0.9.10"></script>
+  <script src="src/heroes.js?v=0.9.10"></script>
+  <script src="src/wallet.js?v=0.9.10"></script>
+  <script src="src/house.js?v=0.9.10"></script>
+  <script src="src/shop.js?v=0.9.10"></script>
+  <script src="src/wheel.js?v=0.9.10"></script>
+  <script src="src/missions.js?v=0.9.10"></script>
+  <script src="src/ai.js?v=0.9.10"></script>
+  <script src="src/game.js?v=0.9.10"></script>
+  <script src="src/sprites.js?v=0.9.10"></script>
+  <script src="src/ability-icons.js?v=0.9.10"></script>
+  <script src="src/render.js?v=0.9.10"></script>
+  <script src="src/save.js?v=0.9.10"></script>
+  <script src="src/main.js?v=0.9.10"></script>
+  <script src="src/wheel-ui.js?v=0.9.10"></script>
+  <script src="src/house-ui.js?v=0.9.10"></script>
+  <script src="src/shop-ui.js?v=0.9.10"></script>
+  <script src="src/income-ui.js?v=0.9.10"></script>
+  <script src="src/info-ui.js?v=0.9.10"></script>
 </body>
 </html>

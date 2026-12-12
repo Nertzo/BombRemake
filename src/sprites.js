@@ -1357,3 +1357,26 @@ SPRITES.coin = makeSprite(drawCoinIcon);
 SPRITES.coinFly = makeSprite(drawFlyingCoin);
 ICONS.coin = SPRITES.coin.toDataURL();
 ICONS.coinFly = SPRITES.coinFly.toDataURL();
+
+// Essência (0.9.10): cristal azul lapidado, no mesmo estilo da moeda.
+function drawEssenceIcon(api) {
+  api.grid([
+    '.....OOOOOO.....',
+    '....OLLWLLMO....',
+    '...OLWLLLMMDO...',
+    '..OLLLLLMMMDDO..',
+    '.OOOOOOOOOOOOOO.',
+    '.OLLWLLLMMMMDDO.',
+    '..OLLLLLMMMMDO..',
+    '..OLLLLMMMMDDO..',
+    '...OLLLMMMMDO...',
+    '...OLLLMMMDDO...',
+    '....OLLMMMDO....',
+    '....OLLMMDDO....',
+    '.....OLMMDO.....',
+    '......OLMO......',
+    '.......OO.......',
+  ], { O: '#0b2a63', W: '#ffffff', L: '#9fd8ff', M: '#3fa9ff', D: '#1d63c9' }, 0, 1);
+}
+SPRITES.essence = makeSprite(drawEssenceIcon);
+ICONS.essence = SPRITES.essence.toDataURL();

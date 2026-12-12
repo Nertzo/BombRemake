@@ -65,7 +65,7 @@ const EVOLUTION_COST = 10; // 0.9.8: 25 heróis; 0.9.9f: 10
 const UPGRADE_QUANTITIES = Object.freeze([1, 10, 50, 100, 1000, 'max']);
 // Chance de ganhar 1 giro extra da Roleta ao destruir um baú. Desde a
 // 0.9.9a só o baú de ouro (BauTier03) pode dar giros.
-const WHEEL_SPIN_DROP_CHANCE = 0.10;
+const WHEEL_SPIN_DROP_CHANCE = 0.001; // 0.9.10: 0,1% (era 10%)
 const WHEEL_SPIN_DROP_TYPE = ObjectType.BAU_TIER03;
 
 // Vigia: segundos sem colocar bomba (com baús no mapa e Energia) até destravar.
@@ -81,6 +81,8 @@ class Game {
     this.rng = rng;
     this.heroes = [];       // todos os heróis adquiridos
     this.wallet = new Wallet();
+    // Essência (0.9.10): moeda nova. Todo baú dá entre 0,01 e 1,00.
+    this.essence = new Wallet();
     this.house = new House();
     this.shop = new Shop(rng);
     this.wheel = new LuckyWheel();
@@ -430,7 +432,7 @@ class Game {
     const index = this.wheel.spin(this.rng, now);
     if (index === null) return null;
     const slice = WHEEL_SLICES[index]; // todas as fatias com a mesma chance
-    const result = { index, slice, coins: 0, hero: null, place: null, coupon: 0, perks: 0, spins: 0 };
+    const result = { index, slice, coins: 0, hero: null, place: null, coupon: 0, perks: 0, spins: 0, essence: 0 };
     if (slice.type === WheelPrize.MOEDAS) {
       this.wallet.add(slice.amount);
       result.coins = slice.amount;
@@ -443,9 +445,14 @@ class Game {
     } else if (slice.type === WheelPrize.GIROS) {
       this.wheel.extraSpins += slice.amount;
       result.spins = slice.amount;
+    } else if (slice.type === WheelPrize.ESSENCIA) {
+      this.essence.add(slice.amount);
+      result.essence = slice.amount;
     } else if (slice.type === WheelPrize.HEROI) {
-      const rarity = rollRarityAmong(slice.rarities, this.rng);
-      const data = randomHeroData(this.rng, rarity);
+      // Sem raridade definida: herói aleatório com as chances da Loja.
+      const data = slice.rarities
+        ? randomHeroData(this.rng, rollRarityAmong(slice.rarities, this.rng))
+        : randomHeroData(this.rng);
       // Com 15 heróis, o prêmio vai para o Depósito.
       Object.assign(result, this.grantHero(data));
     }
@@ -457,7 +464,7 @@ class Game {
     return this.upgradePerks > 0 || this.wallet.coins + 1e-9 >= heroUpgradeCost(hero.level);
   }
 
-  // Elevação (0.9.9g): +1 Estrela (até 5). Cada Estrela dá +50 de nível
+  // Elevação (0.9.9g): +1 Estrela (até 25 desde a 0.9.10). Cada Estrela dá +50 de nível
   // máximo. Custa 1.000 / 5.000 / 20.000 / 50.000 / 100.000 moedas.
   // As Estrelas são do herói: não passam para outro na Fusão ou Evolução.
   elevateHero(hero) {
@@ -501,10 +508,9 @@ class Game {
     const out = { done: 0, gains: { poder: 0, velocidade: 0, estamina: 0 }, perksUsed: 0, coinsSpent: 0 };
     for (let i = 0; i < count; i++) {
       const usePerk = this.upgradePerks > 0;
-      const key = this.upgradeHero(hero, usePerk);
-      if (!key) break;
+      if (!this.upgradeHero(hero, usePerk)) break;
       out.done++;
-      out.gains[key]++;
+      for (const k of HERO_UPGRADE_STATS) out.gains[k] += HERO_UPGRADE_GAIN;
       if (usePerk) out.perksUsed++;
       else out.coinsSpent += heroUpgradeCost(hero.level - 1);
     }
@@ -512,7 +518,7 @@ class Game {
   }
 
   // Upgrade (0.9.9d): até o nível 100. Custa 3 moedas no Nv. 1 e +1 por
-  // nível; sobe 1 nível e dá +1 num atributo sorteado (Poder, Velocidade ou
+  // nível; sobe 1 nível e dá +2 em Poder, Velocidade e Estamina (0.9.10; antes +1 sorteado em
   // Estamina), guardado em upgradeBonus, que pode passar do limite de Status.
   // Retorna o atributo que subiu, ou null.
   // Bombas já colocadas mantêm o poder antigo; as próximas usam o novo.
@@ -524,12 +530,12 @@ class Game {
       if (this.upgradePerks <= 0) return null;
       this.upgradePerks--;
     } else if (!this.wallet.spend(heroUpgradeCost(hero.level))) return null;
-    const key = HERO_UPGRADE_STATS[Math.floor(this.rng() * HERO_UPGRADE_STATS.length)];
+    // 0.9.10: +2 em Poder, Velocidade e Estamina a cada upgrade.
     hero.level++;
-    hero.upgradeBonus[key] += 1;
+    for (const k of HERO_UPGRADE_STATS) hero.upgradeBonus[k] += HERO_UPGRADE_GAIN;
     // Estamina a mais: a Bateria cresce e a Energia atual sobe junto.
-    if (key === 'estamina') hero.energy += ENERGY_PER_STAMINA;
-    return key;
+    hero.energy += ENERGY_PER_STAMINA * HERO_UPGRADE_GAIN;
+    return true;
   }
 
   get houseHeroes() {
@@ -673,6 +679,12 @@ class Game {
         if (this.coinDrops.length < 40) this.coinDrops.push({ x, y });
         // Missão "Money! Money! Money!": moedas ganhas no mapa nesta semana.
         if (def.category === Category.BAU) this.trackMission(MissionCounter.MOEDAS, coins);
+      }
+      // Essência (0.9.10): todo baú dá entre 0,01 e 1,00.
+      if (def.category === Category.BAU) {
+        const essence = (1 + Math.floor(this.rng() * 100)) / 100;
+        this.essence.add(essence);
+        this.popups.push({ x, y: y - 0.35, text: `+${essence.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, color: ESSENCE_COLOR, timer: COIN_POPUP_SECONDS });
       }
       // Só o baú de ouro (BauTier03) tem chance de dar um giro extra da Roleta.
       if (result.object.type === WHEEL_SPIN_DROP_TYPE && this.rng() < WHEEL_SPIN_DROP_CHANCE) {

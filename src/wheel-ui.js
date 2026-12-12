@@ -9,15 +9,18 @@ const SLICE_ANGLE = (Math.PI * 2) / WHEEL_SLICES.length;
 
 const SLICE_COLORS = {
   vazio: ['#2f3245', '#383b52'],
-  moedas5: '#c99a1e',
-  moedas10: '#e8b923',
+  moedas10: '#c99a1e',
+  moedas25: '#e8b923',
   moedas50: '#ff9f43',
   moedas150: '#3fd0c9',
-  moedas1000: '#ffffff',
+  moedas500: '#ffffff',
   moedas10000: '#ff2d2d',
-  cupom: { 5: '#f7a8e0', 10: '#e86fd0', 15: '#c03fb0' },
+  cupom: { 5: '#f7a8e0', 10: '#e86fd0', 15: '#c03fb0', 50: '#8a1a7a' },
+  perk1: '#9bbcff',
   perk: '#4f8cff',
   giros: '#7ee8ff',
+  essencia: ESSENCE_COLOR,
+  heroiAleatorio: '#a8e05f',
 };
 
 let wheelRotation = 0;   // rotação atual da roda (radianos, sentido horário)
@@ -28,14 +31,16 @@ function sliceColor(slice, i) {
   if (slice.type === WheelPrize.VAZIO) return SLICE_COLORS.vazio[i % 2];
   if (slice.type === WheelPrize.MOEDAS) {
     if (slice.amount >= 10000) return SLICE_COLORS.moedas10000;
-    if (slice.amount >= 1000) return SLICE_COLORS.moedas1000;
+    if (slice.amount >= 500) return SLICE_COLORS.moedas500;
     if (slice.amount >= 150) return SLICE_COLORS.moedas150;
     if (slice.amount >= 50) return SLICE_COLORS.moedas50;
-    return slice.amount >= 10 ? SLICE_COLORS.moedas10 : SLICE_COLORS.moedas5;
+    return slice.amount >= 25 ? SLICE_COLORS.moedas25 : SLICE_COLORS.moedas10;
   }
   if (slice.type === WheelPrize.CUPOM) return SLICE_COLORS.cupom[slice.discount];
-  if (slice.type === WheelPrize.PERK) return SLICE_COLORS.perk;
+  if (slice.type === WheelPrize.PERK) return slice.amount === 1 ? SLICE_COLORS.perk1 : SLICE_COLORS.perk;
   if (slice.type === WheelPrize.GIROS) return SLICE_COLORS.giros;
+  if (slice.type === WheelPrize.ESSENCIA) return SLICE_COLORS.essencia;
+  if (!slice.rarities) return SLICE_COLORS.heroiAleatorio;
   return rarityColor(slice.rarities[0]);
 }
 
@@ -69,13 +74,15 @@ function drawWheel() {
     ctx.moveTo(c, c);
     ctx.arc(c, c, r, start, start + SLICE_ANGLE);
     ctx.closePath();
-    // 240 fatias finas (0.9.9g): sem texto; a cor diz o prêmio (legenda).
+    // Fatias finas: sem texto; a cor diz o prêmio (legenda).
     ctx.fillStyle = sliceColor(slice, Math.floor(i / 3));
     ctx.fill();
   });
   // Marcadores na borda para os prêmios raros (heróis e 10.000 moedas).
   WHEEL_SLICES.forEach((slice, i) => {
-    const rare = slice.type === WheelPrize.HEROI || (slice.type === WheelPrize.MOEDAS && slice.amount >= 10000);
+    const rare = (slice.type === WheelPrize.HEROI && slice.rarities)
+      || (slice.type === WheelPrize.MOEDAS && slice.amount >= 10000)
+      || (slice.type === WheelPrize.CUPOM && slice.discount >= 50);
     if (!rare) return;
     const mid = wheelRotation + (i + 0.5) * SLICE_ANGLE - Math.PI / 2;
     ctx.beginPath();
@@ -159,6 +166,7 @@ function showWheelResult(result) {
   else if (result.coupon) body = `<div class="price">🎟️ Cupom de ${result.coupon}%</div><p class="muted">Desconto na compra de heróis (Loja).</p>`;
   else if (result.perks) body = `<div class="price">⬆ +${result.perks} Perks de Upgrade</div><p class="muted">Upgrades grátis no Banco de Heróis.</p>`;
   else if (result.spins) body = `<div class="price">🎡 +${result.spins} giros</div><p class="muted">Giros extras da Roleta.</p>`;
+  else if (result.essence) body = `<div class="price">${essenceIcon()} +${fmtEssence(result.essence)} Essências</div><p class="muted">Uma moeda nova; o uso dela chega em breve.</p>`;
   $('wheel-result-body').innerHTML = body;
   $('wheel-result-modal').classList.add('open');
 }
@@ -241,6 +249,7 @@ function finishAutoSpin() {
     ...Object.keys(coupons).map((d) => `🎟️ ${coupons[d]}x cupom ${d}%`),
     sum('perks') ? `⬆ +${sum('perks')} Perks de Upgrade` : '',
     sum('spins') ? `🎡 +${sum('spins')} giros` : '',
+    sum('essence') ? `${essenceIcon()} +${fmtEssence(sum('essence'))} Essências` : '',
   ].filter(Boolean);
   $('wheel-result-title').textContent = `${results.length} giros!`;
   $('wheel-result-body').innerHTML = `

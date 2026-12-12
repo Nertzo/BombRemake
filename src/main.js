@@ -3,6 +3,10 @@ const ctx = canvas.getContext('2d');
 const $ = (id) => document.getElementById(id);
 // Ícone de moeda em pixel art (sprites.js) para todos os .coin da interface
 document.documentElement.style.setProperty('--coin-icon', `url(${ICONS.coin})`);
+document.documentElement.style.setProperty('--essence-icon', `url(${ICONS.essence})`);
+// Essência (0.9.10): ícone e formato (duas casas, como as moedas).
+const essenceIcon = () => '<span class="essence"></span>';
+const fmtEssence = (v) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const speedSelect = $('speed');
 
 const PANEL_REFRESH_SECONDS = 0.25;
@@ -165,10 +169,18 @@ function upgradeAction(h) {
   return { label, act: 'upgrade', cls: 'primary', disabled: !p.atLimit && !p.affordable };
 }
 
-// Elevação (0.9.9g): Estrelas do herói (0 a 5), cada uma +50 de nível máximo.
+// Elevação (0.9.9g): Estrelas do herói (0 a 25), cada uma +50 de nível máximo.
+// 25 Estrelas em 5 posições (0.9.10): cada conjunto de 5 pinta as posições
+// por cima do anterior. Ex.: 7 Estrelas = 2 azuis + 3 douradas.
 function starsBadge(h) {
   const n = h.stars || 0;
-  return `<span class="stars" title="Elevação: ${n}/${HERO_MAX_STARS} Estrelas">${'★'.repeat(n)}${'☆'.repeat(HERO_MAX_STARS - n)}</span>`;
+  let html = '';
+  for (let i = 0; i < STARS_PER_SET; i++) {
+    const layer = n > i ? Math.floor((n - 1 - i) / STARS_PER_SET) : -1;
+    html += layer < 0 ? '<i class="star-empty">☆</i>'
+      : `<i class="star-set${layer}" style="color:${STAR_SET_COLORS[layer]}">★</i>`;
+  }
+  return `<span class="stars" title="Elevação: ${n}/${HERO_MAX_STARS} Estrelas">${html}</span>`;
 }
 
 function elevationAction(h) {
@@ -240,6 +252,7 @@ let lastRosterKey = '';
 
 function renderPanels() {
   $('wallet').textContent = game.wallet.format();
+  $('essence-wallet').textContent = game.essence.format();
 
   if (activeTab === 'mapa') {
     const counts = game.map.countByType();
@@ -1811,6 +1824,7 @@ function runOfflineProgress(seconds) {
         <p>Enquanto você esteve fora por <b>${formatDuration(r.seconds)}</b>:</p>
         <div class="offline-summary">
           <div><span class="coin"></span> <b>+${coins}</b> moedas</div>
+          ${r.essence > 0 ? `<div>${essenceIcon()} <b>+${fmtEssence(r.essence)}</b> Essências</div>` : ''}
           <div><b>${r.mapsCleared}</b> mapa(s) limpo(s)</div>
           ${r.caged > 0 ? `<div><b>+${r.caged}</b> herói(s) em jaula para libertar</div>` : ''}
         </div>

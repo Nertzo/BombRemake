@@ -115,15 +115,15 @@ function buildGlossary() {
 
   const upgradeCost = (lv) => fmtN(heroUpgradeCost(lv));
   sections.push(infoSection('⬆ Upgrade e Elevação', `
-    <p><b>Upgrade (botão Melhorar):</b> sobe 1 nível e dá +1 num atributo sorteado (Poder, Velocidade ou Estamina). Esse bônus pode passar do limite de Status.</p>
+    <p><b>Upgrade (botão Melhorar):</b> sobe 1 nível e dá <b>+${HERO_UPGRADE_GAIN} em Poder, Velocidade e Estamina</b>. Esse bônus pode passar do limite de Status.</p>
     <ul>
       <li>Custa ${upgradeCost(1)} moedas no Nv. 1 e +1 moeda por nível (Nv. 50 → ${upgradeCost(50)}, Nv. 99 → ${upgradeCost(99)}).</li>
       <li>Nível máximo: ${HERO_MAX_LEVEL}, mais ${LEVELS_PER_STAR} por Estrela de Elevação (até ${HERO_MAX_LEVEL + LEVELS_PER_STAR * HERO_MAX_STARS}).</li>
       <li>O botão ao lado escolhe a quantidade: 1x, 10x, 50x, 100x, 1000x ou Máximo (o que o seu dinheiro pagar).</li>
       <li><b>Perk de Upgrade:</b> um upgrade grátis. Ganho a cada 25 mapas e na Roleta; é usado antes das moedas.</li>
     </ul>
-    <p><b>Elevação:</b> dá 1 Estrela (até ${HERO_MAX_STARS}). Cada Estrela libera +${LEVELS_PER_STAR} níveis de Upgrade.</p>
-    ${infoTable(['Estrela', 'Custo', 'Nível máximo'], ELEVATION_COSTS.map((c, i) => [`${'★'.repeat(i + 1)}`, `${fmtN(c)} moedas`, HERO_MAX_LEVEL + LEVELS_PER_STAR * (i + 1)]))}
+    <p><b>Elevação:</b> dá 1 Estrela (até ${HERO_MAX_STARS}). Cada Estrela libera +${LEVELS_PER_STAR} níveis de Upgrade. As Estrelas aparecem em 5 posições que mudam de cor a cada conjunto de 5: ${STAR_SET_NAMES.map((n, i) => `<b style="color:${STAR_SET_COLORS[i]}">${n}</b>`).join(' › ')}.</p>
+    ${infoTable(['Estrela', 'Visual', 'Custo', 'Nível máximo'], ELEVATION_COSTS.map((c, i) => [`${i + 1}`, starsBadge({ stars: i + 1 }), `${fmtN(c)} moedas`, fmtN(HERO_MAX_LEVEL + LEVELS_PER_STAR * (i + 1))]))}
     <p class="muted">As Estrelas são do herói: não passam para outro na Fusão nem na Evolução.</p>`));
 
   sections.push(infoSection('🧪 Laboratório: Fusão e Evolução', `
@@ -146,17 +146,18 @@ function buildGlossary() {
       ...chestTypes.map((t) => {
         const def = OBJECT_DEFS[t];
         const extra = t === WHEEL_SPIN_DROP_TYPE ? ` · ${pctN(WHEEL_SPIN_DROP_CHANCE, 0)} de chance de +1 giro na Roleta` : '';
-        return [infoSprite(SPRITES[t]), CHEST_NAMES[t], fmtN(def.hpOptions[0]), `${fmtN(def.coins)} moedas${extra}`, pctN(spawnChance(t))];
+        return [infoSprite(SPRITES[t]), CHEST_NAMES[t], fmtN(def.hpOptions[0]), `${fmtN(def.coins)} moedas + ${essenceIcon()} 0,01 a 1,00 Essência${extra}`, pctN(spawnChance(t))];
       }),
       [infoSprite(SPRITES[ObjectType.JAULA]), 'Jaula', fmtN(OBJECT_DEFS[ObjectType.JAULA].hpOptions[0]), '1 herói preso (chances da Loja)', pctN(spawnChance(ObjectType.JAULA))],
       [infoSprite(SPRITES[ObjectType.DESTRUTIVO]), 'Bloco', '1', `${pctN(COUPON_DROP_CHANCE, 1)} de chance de cupom`, pctN(spawnChance(ObjectType.DESTRUTIVO))],
       [infoSprite(SPRITES[ObjectType.PAREDE]), 'Parede', 'Indestrutível', '—', 'Fixa'],
     ],
-  ) + `<p><b>Cupons de desconto</b> (só para comprar heróis na Loja): ${COUPONS.map((c) => `${c.discount}% (${fmtN(c.chance)}% dos cupons)`).join(' · ')}.</p>
+  ) + `<p>${essenceIcon()} <b>Essência:</b> moeda azul nova. Todo baú dá um valor sorteado entre 0,01 e 1,00 (também sai na Roleta). O uso dela chega em uma próxima atualização.</p>
+    <p><b>Cupons de desconto</b> (só para comprar heróis na Loja): ${COUPONS.map((c) => `${c.discount}% (${fmtN(c.chance)}% dos cupons)`).join(' · ')}.</p>
     <p class="muted">"Chance por célula": de cada célula livre do mapa. As habilidades Raridade de Baú, Chance de Baú e Chance de Jaula mudam essas chances no próximo mapa.</p>`));
 
   const total = WHEEL_SLICES.length;
-  const prizeName = (s) => (s.type === WheelPrize.HEROI ? `Herói ${s.rarities[0]}` : wheelPrizeLabel(s));
+  const prizeName = (s) => (s.type === WheelPrize.HEROI && !s.rarities ? 'Herói aleatório (chances da Loja)' : wheelPrizeLabel(s));
   sections.push(infoSection('🎡 Roleta da Sorte', `
     <p>1 giro grátis por dia (reseta à meia-noite) + giros extras (baú de ouro, missão SpeedRun de Mapa e a própria Roleta). ${total} fatias com a mesma chance.</p>
     ${infoTable(['Prêmio', 'Fatias', 'Chance'], [
