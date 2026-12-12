@@ -1249,34 +1249,41 @@
       font-weight: 400; font-display: swap;
     }
     :root { --px-ink: #2a1c14; }
+    /* Fundo quadriculado azul (0.9.20f): claro no tema Claro, escuro no Escuro */
+    body { background: repeating-conic-gradient(#1d3358 0 25%, #172a4a 0 50%) 0 0 / 48px 48px fixed; }
+    :root.theme-light body { background: repeating-conic-gradient(#6ab0ff 0 25%, #5aa0f2 0 50%) 0 0 / 48px 48px fixed; }
+    header { background: rgba(12, 22, 42, 0.92); border-bottom: 3px solid #0a1428; color: #e8eef8; }
+    :root.theme-light header { background: rgba(30, 80, 160, 0.92); border-bottom-color: #123a7a; }
+    :root.theme-light .mode-screen { background: repeating-conic-gradient(#6ab0ff 0 25%, #5aa0f2 0 50%) 0 0 / 48px 48px; }
+    .mode-screen { background: repeating-conic-gradient(#1d3358 0 25%, #172a4a 0 50%) 0 0 / 48px 48px; }
     body { font-family: 'Tiny5', system-ui, sans-serif; font-size: 14px; }
     header h1 { font-family: 'Press Start 2P', monospace; font-size: 14px; color: #ffcf4a; text-shadow: 2px 2px 0 #7a3a0a; }
 
     /* ---- Papel (janelas e quadros de informação) ---- */
     .modal, .pop-scroll, .inv-right, .hero, .toast, .house-preview, #page-mapa .map-info-paper {
-      --bg: #efe9dc; --surface: #fbf9f4; --card: #fbf9f4; --card2: #e9e2d2; --btn: #e2dac8; --btn2: #d3c9b3;
-      --panel: #f4efe4; --deep: #e6dfcf; --deep2: #ddd5c2; --line: #c2b8a2;
-      --text: #2b2430; --text2: #4b4250; --muted-c: #7b7280;
+      --bg: #cbe4df; --surface: #d5ebe7; --card: #d5ebe7; --card2: #c2ddd7; --btn: #b8d4ce; --btn2: #a6c7c0;
+      --panel: #d0e7e2; --deep: #c6dfda; --deep2: #bcd8d2; --line: #8fb3ac;
+      --text: #1f2a2c; --text2: #34474a; --muted-c: #556a6c;
       color: var(--text); color-scheme: light;
     }
     .modal, .hero, .toast {
-      background: #f7f4ec; border: none; border-radius: 0;
+      background: #d5ebe7; border: none; border-radius: 0;
       box-shadow: 0 -4px 0 var(--px-ink), 0 4px 0 var(--px-ink), -4px 0 0 var(--px-ink), 4px 0 0 var(--px-ink),
-        inset 0 4px 0 #ffffff, inset 0 -4px 0 #d8d0bf, 0 10px 0 4px rgba(0,0,0,0.25);
+        inset 0 4px 0 #eef8f6, inset 0 -4px 0 #a9c9c2, 0 10px 0 4px rgba(0,0,0,0.25);
     }
-    .hero { box-shadow: 0 -3px 0 var(--px-ink), 0 3px 0 var(--px-ink), -3px 0 0 var(--px-ink), 3px 0 0 var(--px-ink), inset 0 3px 0 #fff, inset 0 -3px 0 #d8d0bf; margin: 3px; }
-    .hero.selected { box-shadow: 0 -3px 0 #2fbf4a, 0 3px 0 #2fbf4a, -3px 0 0 #2fbf4a, 3px 0 0 #2fbf4a, inset 0 3px 0 #fff, inset 0 -3px 0 #d8d0bf; }
+    .hero { box-shadow: 0 -3px 0 var(--px-ink), 0 3px 0 var(--px-ink), -3px 0 0 var(--px-ink), 3px 0 0 var(--px-ink), inset 0 3px 0 #eef8f6, inset 0 -3px 0 #a9c9c2; margin: 3px; }
+    .hero.selected { box-shadow: 0 -3px 0 #2fbf4a, 0 3px 0 #2fbf4a, -3px 0 0 #2fbf4a, 3px 0 0 #2fbf4a, inset 0 3px 0 #eef8f6, inset 0 -3px 0 #a9c9c2; }
     .toast { color: var(--text); }
     .modal h3 { font-family: 'Press Start 2P', monospace; font-size: 14px; line-height: 1.5; color: #c2410c; text-shadow: 1px 1px 0 #ffd9a8; }
     .modal p { opacity: 0.85; }
-    .pop-scroll { background: #f7f4ec; border: none; border-radius: 0; color: var(--text);
-      box-shadow: 0 -3px 0 #0d2a4d, 0 3px 0 #0d2a4d, -3px 0 0 #0d2a4d, 3px 0 0 #0d2a4d, inset 0 3px 0 #fff, inset 0 -3px 0 #d8d0bf; }
-    .inv-right { background: #f7f4ec; border: none; border-radius: 0; color: var(--text);
-      box-shadow: 0 -3px 0 #0d2a4d, 0 3px 0 #0d2a4d, -3px 0 0 #0d2a4d, 3px 0 0 #0d2a4d, inset 0 3px 0 #fff; }
+    .pop-scroll { background: #d5ebe7; border: none; border-radius: 0; color: var(--text);
+      box-shadow: 0 -3px 0 #0d2a4d, 0 3px 0 #0d2a4d, -3px 0 0 #0d2a4d, 3px 0 0 #0d2a4d, inset 0 3px 0 #eef8f6, inset 0 -3px 0 #a9c9c2; }
+    .inv-right { background: #d5ebe7; border: none; border-radius: 0; color: var(--text);
+      box-shadow: 0 -3px 0 #0d2a4d, 0 3px 0 #0d2a4d, -3px 0 0 #0d2a4d, 3px 0 0 #0d2a4d, inset 0 3px 0 #eef8f6; }
     /* Quadros internos do papel */
     .bd-head, .bd-box {
-      background: #ffffff; border: none; border-radius: 0;
-      box-shadow: 0 -2px 0 #b9ae96, 0 2px 0 #b9ae96, -2px 0 0 #b9ae96, 2px 0 0 #b9ae96, inset 0 -3px 0 #ece6d8;
+      background: #c6dfda; border: none; border-radius: 0;
+      box-shadow: 0 -2px 0 #7fa49d, 0 2px 0 #7fa49d, -2px 0 0 #7fa49d, 2px 0 0 #7fa49d, inset 0 -3px 0 #b3cfc9;
       margin: 2px;
     }
     .bd-name { font-size: 16px; }
@@ -1363,6 +1370,7 @@
     }
     .tab-badge { background: #e83a3a; box-shadow: 0 0 0 2px #4a0a0a; }
     .gear { border-radius: 0; background: #3a1f12; box-shadow: 0 0 0 3px #b8692a, 0 0 0 5px #2a140a; opacity: 1; }
+    .gear, :root.theme-light .gear { color: #ffd45c; }
     footer { font-family: 'Tiny5', sans-serif; }
     .stars { text-shadow: 1px 1px 0 #6b3a05; }
 
@@ -1408,7 +1416,7 @@
     .shop-card, .shop-bar, .income-box, .rebirth-box, .hero-carousel, .result-row, .lab-side, .fusion-side,
     .depot-row, .pick-card, .mission-row, .info-section, .trainer-box, .house-panel {
       border: none !important;
-      box-shadow: 0 -2px 0 #b9ae96, 0 2px 0 #b9ae96, -2px 0 0 #b9ae96, 2px 0 0 #b9ae96, inset 0 -3px 0 #ece6d8;
+      box-shadow: 0 -2px 0 #7fa49d, 0 2px 0 #7fa49d, -2px 0 0 #7fa49d, 2px 0 0 #7fa49d, inset 0 -3px 0 #b3cfc9;
       margin: 2px;
     }
     .rebirth-progress { box-shadow: 0 0 0 2px #1e0f08; background: #3a1f12 !important; }
@@ -1968,32 +1976,32 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.20e"></script>
-  <script src="src/map.js?v=0.9.20e"></script>
-  <script src="src/generator.js?v=0.9.20e"></script>
-  <script src="src/heroes.js?v=0.9.20e"></script>
-  <script src="src/wallet.js?v=0.9.20e"></script>
-  <script src="src/rebirth.js?v=0.9.20e"></script>
-  <script src="src/house.js?v=0.9.20e"></script>
-  <script src="src/shop.js?v=0.9.20e"></script>
-  <script src="src/wheel.js?v=0.9.20e"></script>
-  <script src="src/missions.js?v=0.9.20e"></script>
-  <script src="src/ai.js?v=0.9.20e"></script>
-  <script src="src/game.js?v=0.9.20e"></script>
-  <script src="src/sprites.js?v=0.9.20e"></script>
-  <script src="src/menu-icons.js?v=0.9.20e"></script>
-  <script src="src/ability-icons.js?v=0.9.20e"></script>
-  <script src="src/render.js?v=0.9.20e"></script>
-  <script src="src/save.js?v=0.9.20e"></script>
-  <script src="src/main.js?v=0.9.20e"></script>
-  <script src="src/mode-screen.js?v=0.9.20e"></script>
-  <script src="src/wheel-ui.js?v=0.9.20e"></script>
-  <script src="src/house-ui.js?v=0.9.20e"></script>
-  <script src="src/shop-ui.js?v=0.9.20e"></script>
-  <script src="src/income-ui.js?v=0.9.20e"></script>
-  <script src="src/info-ui.js?v=0.9.20e"></script>
-  <script src="src/rebirth-ui.js?v=0.9.20e"></script>
-  <script src="src/lab-extra-ui.js?v=0.9.20e"></script>
-  <script src="src/card-picker.js?v=0.9.20e"></script>
+  <script src="src/objects.js?v=0.9.20f"></script>
+  <script src="src/map.js?v=0.9.20f"></script>
+  <script src="src/generator.js?v=0.9.20f"></script>
+  <script src="src/heroes.js?v=0.9.20f"></script>
+  <script src="src/wallet.js?v=0.9.20f"></script>
+  <script src="src/rebirth.js?v=0.9.20f"></script>
+  <script src="src/house.js?v=0.9.20f"></script>
+  <script src="src/shop.js?v=0.9.20f"></script>
+  <script src="src/wheel.js?v=0.9.20f"></script>
+  <script src="src/missions.js?v=0.9.20f"></script>
+  <script src="src/ai.js?v=0.9.20f"></script>
+  <script src="src/game.js?v=0.9.20f"></script>
+  <script src="src/sprites.js?v=0.9.20f"></script>
+  <script src="src/menu-icons.js?v=0.9.20f"></script>
+  <script src="src/ability-icons.js?v=0.9.20f"></script>
+  <script src="src/render.js?v=0.9.20f"></script>
+  <script src="src/save.js?v=0.9.20f"></script>
+  <script src="src/main.js?v=0.9.20f"></script>
+  <script src="src/mode-screen.js?v=0.9.20f"></script>
+  <script src="src/wheel-ui.js?v=0.9.20f"></script>
+  <script src="src/house-ui.js?v=0.9.20f"></script>
+  <script src="src/shop-ui.js?v=0.9.20f"></script>
+  <script src="src/income-ui.js?v=0.9.20f"></script>
+  <script src="src/info-ui.js?v=0.9.20f"></script>
+  <script src="src/rebirth-ui.js?v=0.9.20f"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.20f"></script>
+  <script src="src/card-picker.js?v=0.9.20f"></script>
 </body>
 </html>
