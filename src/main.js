@@ -166,7 +166,7 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
       </div>
       ${full ? `<div class="stats">${statsLine(h)}</div>` : ''}
       <div class="bar energy ${lowEnergy ? 'low' : ''}" title="Energia ${fmt(h.energy)}/${maxEnergy}"><div style="width:${energyPct}%"></div></div>
-      <div class="stats">🔋 Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas disponíveis ${s.bombas - h.activeBombs}/${s.bombas}</div>
+      <div class="stats"><span class="ico-battery"></span>Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas disponíveis ${s.bombas - h.activeBombs}/${s.bombas}</div>
       ${full ? `<div class="stats">${h.abilities.size ? `<span class="ability-row">${abilityIcons(h)}</span>` : 'Sem habilidades'}</div>` : ''}
       ${buttons.length ? `<div class="hero-actions">${buttons.map((a) =>
         `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>` : ''}
@@ -321,7 +321,7 @@ function bankDetail(h) {
     <div class="bd-box"><div class="hero-actions">${heroTabActions(h).map((a) =>
       `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div></div>
     <div class="bd-box bd-energy">
-      <div>🔋 Bateria <b>${fmt(h.energy)}/${fmt(maxEnergy)}</b> · Bombas ${h.stats.bombas - h.activeBombs}/${h.stats.bombas}</div>
+      <div><span class="ico-battery"></span>Bateria <b>${fmt(h.energy)}/${fmt(maxEnergy)}</b> · Bombas ${h.stats.bombas - h.activeBombs}/${h.stats.bombas}</div>
       <div class="bar energy ${energyPct < LOW_ENERGY_PERCENT ? 'low' : ''}"><div style="width:${energyPct}%"></div></div>
       <div class="muted">${heroStatus(h)}</div>
     </div>`;
@@ -373,7 +373,7 @@ function bankRow(h) {
         <div class="hero-actions">${heroTabActions(h).map((a) =>
           `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>
         <div class="bank-energy">
-          <div class="stats">🔋 Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas ${h.stats.bombas - h.activeBombs}/${h.stats.bombas} · <span class="muted">${heroStatus(h)}</span></div>
+          <div class="stats"><span class="ico-battery"></span>Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas ${h.stats.bombas - h.activeBombs}/${h.stats.bombas} · <span class="muted">${heroStatus(h)}</span></div>
           <div class="bar energy ${lowEnergy ? 'low' : ''}" title="Energia ${fmt(h.energy)}/${maxEnergy}"><div style="width:${energyPct}%"></div></div>
         </div>
       </div>
@@ -792,7 +792,7 @@ function showHeroPopup(h, title, note = 'O herói já foi para o mapa trabalhar.
       <span>${statIcon('poder')}${statText(h, 'poder')}</span><span>${statIcon('velocidade')}${statText(h, 'velocidade')}</span>
       <span>${statIcon('estamina')}${statText(h, 'estamina')}</span><span>${statIcon('bombas')}${s.bombas}</span>
       <span>${statIcon('distancia')}${s.distancia}</span>
-      <span>🔋 ${heroMaxEnergy(h)}</span>
+      <span><span class="ico-battery"></span>${heroMaxEnergy(h)}</span>
     </div>
     <div class="muted" style="margin-top:6px">${note}</div>`;
   $('released-modal').classList.add('open');
@@ -1602,7 +1602,7 @@ function renderHeroDetail() {
       <span>Bombas disponíveis <b>${s.bombas - h.activeBombs}/${s.bombas}</b></span>
     </div>
     <div class="bar energy ${energyPct < LOW_ENERGY_PERCENT ? 'low' : ''}"><div style="width:${energyPct}%"></div></div>
-    <div class="stats">🔋 Bateria ${fmt(h.energy)}/${maxEnergy}</div>
+    <div class="stats"><span class="ico-battery"></span>Bateria ${fmt(h.energy)}/${maxEnergy}</div>
     <div class="detail-abilities-title">Habilidades (${h.abilities.size})</div>
     <ul class="detail-abilities">${abilities || '<li class="muted">Nenhuma</li>'}</ul>`);
 }
@@ -1794,7 +1794,7 @@ function applyTheme(choice) {
   themeChoice = ['dark', 'light', 'system'].includes(choice) ? choice : 'dark';
   const light = themeChoice === 'light' || (themeChoice === 'system' && systemDark && !systemDark.matches);
   document.documentElement.classList.toggle('theme-light', light);
-  document.querySelectorAll('.theme-option').forEach((b) => b.classList.toggle('active', b.dataset.theme === themeChoice));
+  document.querySelectorAll('.theme-option[data-theme]').forEach((b) => b.classList.toggle('active', b.dataset.theme === themeChoice));
   try { localStorage.setItem(THEME_STORAGE_KEY, themeChoice); } catch { /* só não lembra */ }
 }
 document.querySelector('.theme-options').addEventListener('click', (e) => {
@@ -1810,6 +1810,46 @@ if (systemDark) {
   let savedTheme = 'dark';
   try { savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'dark'; } catch { /* padrão */ }
   applyTheme(savedTheme);
+}
+// Tamanho da fonte (0.9.22): escala todos os font-size em px da folha de
+// estilo do jogo. Médio = tamanhos originais.
+const FONT_STORAGE_KEY = 'bomber-idle-font-size';
+const FONT_SCALES = { small: 0.85, medium: 1, large: 1.18 };
+const fontBaseSizes = new Map();
+let fontChoice = 'medium';
+function collectFontRules(rules, out) {
+  for (const r of rules) {
+    if (r.style && r.style.fontSize && /px$/.test(r.style.fontSize)) out.push(r);
+    if (r.cssRules) collectFontRules(r.cssRules, out);
+  }
+}
+function applyFontSize(choice) {
+  fontChoice = FONT_SCALES[choice] ? choice : 'medium';
+  const scale = FONT_SCALES[fontChoice];
+  if (!fontBaseSizes.size) {
+    const rules = [];
+    for (const sheet of document.styleSheets) {
+      try { collectFontRules(sheet.cssRules, rules); } catch { /* folha externa */ }
+    }
+    for (const r of rules) {
+      fontBaseSizes.set(r, { px: parseFloat(r.style.fontSize), prio: r.style.getPropertyPriority('font-size') });
+    }
+  }
+  for (const [r, { px, prio }] of fontBaseSizes) {
+    r.style.setProperty('font-size', `${Math.round(px * scale)}px`, prio);
+  }
+  document.documentElement.dataset.fontSize = fontChoice;
+  document.querySelectorAll('.font-options .theme-option').forEach((b) => b.classList.toggle('active', b.dataset.font === fontChoice));
+  try { localStorage.setItem(FONT_STORAGE_KEY, fontChoice); } catch { /* só não lembra */ }
+}
+document.querySelector('.font-options').addEventListener('click', (e) => {
+  const opt = e.target.closest('.theme-option');
+  if (opt) applyFontSize(opt.dataset.font);
+});
+{
+  let savedFont = 'medium';
+  try { savedFont = localStorage.getItem(FONT_STORAGE_KEY) || 'medium'; } catch { /* padrão */ }
+  applyFontSize(savedFont);
 }
 $('error-log-copy').addEventListener('click', () => {
   const text = $('error-log-text');

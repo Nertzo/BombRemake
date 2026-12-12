@@ -1,4 +1,4 @@
-Copyright 2024 The Tiny5 Project Authors (Tiny5 by Stefie Justprince, distributed by Google Fonts)
+Copyright 2024 The Jersey Project Authors (Jersey 15 by Sarah Cadigan-Fried, distributed by Google Fonts)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

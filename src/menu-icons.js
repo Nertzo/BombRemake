@@ -40,30 +40,56 @@ function finishMenuIcon(m) {
 
 // ---------- Heróis: Cavaleiro com espada e escudo ----------
 function drawMenuHero() {
+  // 0.9.23: cavaleiro de elmo fechado (viseira com cruz dourada), armadura
+  // de aço com detalhes dourados, capa vermelha, escudo vermelho com cruz e
+  // espada erguida, no estilo das referências pixel art.
   const m = menuCanvas();
-  // Espada atrás, na diagonal.
-  for (let i = 0; i < 9; i++) { m.px(15 + i * 0.9 | 0, 12 - i, '#e8f0ff'); m.px(16 + i * 0.9 | 0, 12 - i, '#9aa8c0'); }
-  m.rect(14, 12, 4, 1, '#c88a1a'); m.px(15, 13, '#7a4a10');
-  // Cavaleiro (sprite de frente, 16x16) no centro.
-  const hero = HERO_SPRITES.Cavaleiro && HERO_SPRITES.Cavaleiro.front[0];
-  if (hero) {
-    const data = hero.getContext('2d').getImageData(0, 0, 16, 16).data;
-    for (let y = 0; y < 16; y++) {
-      for (let x = 0; x < 16; x++) {
-        const k = (y * 16 + x) * 4;
-        if (data[k + 3] < 128) continue;
-        const hex = `#${[data[k], data[k + 1], data[k + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-        m.px(x + 3, y + 6, hex);
-      }
-    }
-  }
-  // Escudo azul com cruz dourada, à frente.
-  for (let y = 0; y < 8; y++) {
-    const w = y < 5 ? 6 : 6 - (y - 4) * 2;
-    const x0 = 2 + (6 - w) / 2;
-    for (let i = 0; i < w; i++) m.px(x0 + i, 13 + y, i < w / 2 ? '#4a8ef0' : '#2a5cc0');
-  }
-  m.rect(4, 14, 2, 5, '#ffd24a'); m.rect(3, 15, 4, 1, '#ffd24a');
+  const C = { s: '#dfe8f6', m: '#9aabcc', d: '#5a6890', v: '#141020', g: '#ffd04a',
+    o: '#c8861a', r: '#d8303c', R: '#8a1a2a', b: '#f2f6ff', B: '#9aa8c0', h: '#6a3c12' };
+  const put = (rows, ox, oy) => rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (C[ch]) m.px(ox + x, oy + y, C[ch]);
+  }));
+  // Capa e corpo
+  put([
+    '.........ssss...........',
+    '........smmmmd..........',
+    '........smvgvd..........',
+    '........svgggd..........',
+    '........smvgvd..........',
+    '........smmmmd..........',
+    '.........dmmd...........',
+    '......ogsmmmsgo.........',
+    '.....Rgsssmmmmgo........',
+    '....RRgsmgggmmgmR.......',
+    '....RRsmmmgmmmdmR.......',
+    '....RR.smmgmmd.mR.......',
+    '....RR.gggggggg.R.......',
+    '...RRR.smmmdmmd.RR......',
+    '...RRR.smmd.mmd.RR......',
+    '...RR..smd..smd..R......',
+    '...R...smd..smd.........',
+    '.......sgd..sgd.........',
+    '......smmd..smmd........',
+    '......dddd..dddd........',
+  ], 0, 1);
+  // Espada erguida na mão direita (diagonal para cima e à direita)
+  for (let i = 0; i < 6; i++) { m.px(19 + i, 9 - i, C.b); m.px(20 + i, 9 - i, C.b); m.px(20 + i, 10 - i, C.B); }
+  m.px(17, 9, C.g); m.px(18, 10, C.g); m.px(20, 12, C.o); m.px(21, 13, C.o); // guarda
+  m.px(19, 11, C.o); m.px(18, 12, C.h); m.px(17, 13, C.h); // cabo
+  m.px(16, 13, C.s); m.px(16, 14, C.m); m.px(17, 14, C.d); // manopla
+  // Escudo vermelho com cruz dourada, à frente
+  put([
+    'gggggggo',
+    'grrggrRo',
+    'grrggRRo',
+    'gggggggo',
+    'grrggRRo',
+    'grrggRRo',
+    '.grggRo.',
+    '.grggRo.',
+    '..ogoo..',
+    '...oo...',
+  ], 1, 10);
   return finishMenuIcon(m);
 }
 
@@ -156,61 +182,81 @@ function drawMenuWheel() {
 
 // ---------- Rendimento: gráfico "stonks" subindo ----------
 function drawMenuStonks() {
+  // 0.9.23: só a seta verde do gráfico subindo, sem o quadro atrás.
   const m = menuCanvas();
-  // Quadro azul com grade
-  m.rect(1, 3, 22, 19, '#1a3a6a');
-  for (let x = 1; x < 23; x += 4) m.rect(x, 3, 1, 19, '#24508a');
-  for (let y = 3; y < 22; y += 4) m.rect(1, y, 22, 1, '#24508a');
-  // Barras do gráfico
-  [[3, 17], [7, 15], [11, 16], [15, 12]].forEach(([x, top]) => m.rect(x, top, 3, 21 - top, '#4a7ac8'));
-  // Seta verde em ziguezague subindo
-  const pts = [[2, 19], [7, 14], [11, 16], [19, 7]];
+  const LIGHT = '#8af07a', MID = '#3ccf4e', DARK = '#1e8a34';
+  const pts = [[1, 20], [6, 14], [10, 17], [17, 6]];
   for (let i = 0; i < pts.length - 1; i++) {
     const [x0, y0] = pts[i];
     const [x1, y1] = pts[i + 1];
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (let s = 0; s <= n; s++) {
-      const x = Math.round(x0 + ((x1 - x0) * s) / n);
-      const y = Math.round(y0 + ((y1 - y0) * s) / n);
-      m.rect(x, y, 2, 2, '#3ae05a');
-      m.px(x, y, '#a8ff9c');
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n);
+      const y = Math.round(y0 + ((y1 - y0) * k) / n);
+      m.rect(x, y, 3, 3, MID);
     }
   }
-  // Ponta da seta
-  m.rect(16, 4, 6, 2, '#3ae05a'); m.rect(20, 4, 2, 6, '#3ae05a'); m.rect(16, 4, 6, 1, '#a8ff9c');
+  // Sombra embaixo e brilho em cima da haste
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n);
+      const y = Math.round(y0 + ((y1 - y0) * k) / n);
+      if (m.get(x + 1, y + 3) == null) m.px(x + 1, y + 2, DARK);
+      if (m.get(x + 2, y + 3) == null) m.px(x + 2, y + 2, DARK);
+    }
+  }
+  // Ponta da seta: triângulo apontando para cima e à direita
+  for (let y = 0; y < 24; y++) {
+    for (let x = 0; x < 24; x++) {
+      // ponta no canto (22,1); catetos de 10 px; hipotenusa voltada para a haste
+      const dx = 22 - x, dy = y - 1;
+      if (dx >= 0 && dy >= 0 && dx + dy <= 10) {
+        m.px(x, y, dy <= 1 && dx > 1 ? LIGHT : dx <= 1 && dy > 1 ? DARK : MID);
+      }
+    }
+  }
   return finishMenuIcon(m);
 }
 
 // ---------- Renascer: par de asas de anjo com auréola ----------
 function drawMenuRebirth() {
+  // 0.9.23: asas abertas em degraus com penas separadas por traços escuros e
+  // auréola dourada em cima, no estilo das referências pixel art.
   const m = menuCanvas();
-  // Auréola dourada: anel em elipse, com o miolo vazado
-  m.rect(8, 1, 8, 1, '#fff2a0');
-  m.rect(6, 2, 2, 1, '#fff2a0'); m.rect(16, 2, 2, 1, '#ffd94a');
-  m.rect(5, 3, 2, 1, '#ffe27a'); m.rect(17, 3, 2, 1, '#ffc42a');
-  m.rect(6, 4, 2, 1, '#ffc42a'); m.rect(16, 4, 2, 1, '#e8a010');
-  m.rect(8, 5, 8, 1, '#e8a010');
-  m.rect(9, 1, 3, 1, '#ffffff');
-  // Asas: penas em camadas, abrindo para os lados (espelhadas)
-  const wing = (side) => {
-    for (let row = 0; row < 4; row++) {
-      const top = 9 + row * 3;
-      const len = 10 - row * 2;
-      for (let i = 0; i < len; i++) {
-        const x = side < 0 ? 10 - i : 13 + i;
-        const sag = Math.floor((i * i) / 18);
-        for (let t = 0; t < 3; t++) {
-          const shade = t === 0 ? '#ffffff' : t === 1 ? '#e6ecff' : '#b8c4e8';
-          m.px(x, top + sag + t - (row === 0 ? Math.floor(i / 3) : 0), shade);
-        }
-      }
-    }
-  };
-  wing(-1);
-  wing(1);
-  // Brilho no centro
-  m.rect(11, 11, 2, 6, '#fff6c8');
-  m.px(11, 10, '#ffffff'); m.px(12, 17, '#ffe27a');
+  const C = { W: '#ffffff', L: '#dde4f4', S: '#9fadd2', K: '#3c3756',
+    a: '#fff4a8', b: '#ffd94a', c: '#e8a010' };
+  const halo = [
+    '..aaaaaa..',
+    '.ab....ba.',
+    'bb......bb',
+    '.cb....bc.',
+    '..cccccc..',
+  ];
+  halo.forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch]) m.px(7 + x, 1 + y, C[ch]); }));
+  // Asa esquerda (x 0..9), com vão no meio; a direita é o espelho.
+  const wing = [
+    'WWWW......',
+    'WWWWWWW...',
+    'KKKKLWWWW.',
+    '.WWWWWWLWW',
+    '.KKKKWWLWW',
+    '..WWWWWLLW',
+    '..KKKKWWLW',
+    '...WWWWWLW',
+    '...KKKWWSW',
+    '....WWWWSW',
+    '....KKWWSW',
+    '.....WWSSW',
+    '......WSS.',
+  ];
+  wing.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (!C[ch]) return;
+    m.px(x, 7 + y, C[ch]);
+    m.px(23 - x, 7 + y, C[ch]);
+  }));
   return finishMenuIcon(m);
 }
 
@@ -297,3 +343,19 @@ document.querySelectorAll('.menu-tile[data-tab]').forEach((b) => {
 document.querySelectorAll('img[data-icon]').forEach((img) => {
   if (MENU_ICONS[img.dataset.icon]) img.src = MENU_ICONS[img.dataset.icon];
 });
+
+// Ícone de bateria (0.9.21): pilha verde em pixel art, usado no lugar do emoji.
+(() => {
+  const c = makeSprite((api) => {
+    const K = '#1a1020';
+    api.rect(4, 0, 4, 2, K); api.rect(5, 1, 2, 1, '#c9d2e0');
+    api.rect(1, 2, 10, 14, K);
+    api.rect(2, 3, 8, 12, '#2a3a2a');
+    api.rect(2, 7, 8, 8, '#3cd85a'); api.rect(2, 7, 8, 1, '#a8ffb8'); api.rect(8, 7, 2, 8, '#24a040');
+    api.rect(3, 4, 1, 2, '#ffffff');
+    api.rect(5, 9, 2, 1, '#ffffff'); api.rect(4, 10, 2, 1, '#ffffff'); api.rect(5, 11, 3, 1, '#ffffff'); api.rect(6, 12, 2, 1, '#ffffff');
+  }, 16);
+  const crop = document.createElement('canvas'); crop.width = 12; crop.height = 16;
+  crop.getContext('2d').drawImage(c, 0, 0);
+  document.documentElement.style.setProperty('--battery-icon', `url(${crop.toDataURL()})`);
+})();
