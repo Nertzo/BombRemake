@@ -1,0 +1,202 @@
+// Informações (0.9.9j): glossário das mecânicas do jogo, aberto pelas
+// Configurações. Os números vêm direto das constantes do jogo, então o
+// glossário acompanha qualquer ajuste de balanceamento.
+// Usa `$`, `statIcon`, `abilityIcon`, `heroPortrait`, `SPRITES`, `ICONS` e
+// as tabelas de heroes.js, objects.js, generator.js, shop.js, wheel.js,
+// house.js, missions.js e game.js.
+
+const fmtN = (v, digits = 2) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: digits });
+const pctN = (v, digits = 3) => `${fmtN(v * 100, digits)}%`;
+
+// Explicação completa de cada habilidade (o menu do mapa usa a versão curta).
+const ABILITY_GLOSSARY = {
+  [Ability.DANO_BAU]: `As bombas do herói causam +${fmtN(ABILITY_VALUES.danoBauBonus * 100)}% de dano em baús.`,
+  [Ability.DANO_JAULA]: `As bombas do herói causam +${fmtN(ABILITY_VALUES.danoJaulaBonus * 100)}% de dano em jaulas.`,
+  [Ability.EXPLOSAO_ATRAVESSAVEL]: 'A explosão não para no primeiro bloco, baú ou jaula: atravessa e atinge tudo até o fim do Range. Só a parede indestrutível segura a explosão.',
+  [Ability.GUARDAR_ENERGIA]: 'Cada bomba custa 20% menos Energia (0,8 em vez de 1).',
+  [Ability.RESTAURACAO]: '+0,5 de Energia por minuto, em qualquer lugar (mapa, Descanso ou Casa).',
+  [Ability.ARREMESSAR_BOMBA]: `O herói chuta bombas: ao andar contra uma bomba, ela desliza (${KICK_TILES_PER_SECOND} células por segundo) até bater em algo.`,
+  [Ability.ATRAVESSAR_BLOCO]: 'O herói anda através de blocos, baús, jaulas e bombas. Só a parede indestrutível o bloqueia.',
+  [Ability.REGEN_ACELERADA]: 'Multiplica por 1,5 toda recarga da Bateria: Descanso, Casa e as outras habilidades de recarga (inclusive a Regeneração Explosiva).',
+  [Ability.REGEN_APRIMORADA]: '+1,5 de Energia por minuto, em qualquer lugar.',
+  [Ability.REGEN_MASTER]: '+5 de Energia por minuto, em qualquer lugar.',
+  [Ability.REGEN_EXPLOSIVA]: 'Devolve 0,2 de Energia a cada bomba colocada.',
+  [Ability.RARIDADE_BAU]: '+1,5 ponto percentual de chance para cada baú do Tier 2 ao 5 no próximo mapa; o total sai do Tier 1. Soma por herói trabalhando quando o mapa é gerado.',
+  [Ability.CHANCE_BAU]: '+5% de baús no próximo mapa. Soma por herói trabalhando quando o mapa é gerado.',
+  [Ability.CHANCE_JAULA]: '+5% de jaulas no próximo mapa. Soma por herói trabalhando quando o mapa é gerado.',
+  [Ability.MAIS_GANHO]: '+10% de moedas nos baús que as bombas do herói destroem.',
+};
+
+const ATTRIBUTE_GLOSSARY = {
+  poder: 'Dano de cada explosão das bombas do herói em baús, jaulas e blocos.',
+  velocidade: 'Rapidez para andar no mapa: 0,8 + 0,2 × Velocidade células por segundo.',
+  estamina: `Tamanho da Bateria: cada ponto de Estamina vale ${ENERGY_PER_STAMINA} de Energia.`,
+  bombas: 'Quantas bombas o herói pode ter no mapa ao mesmo tempo. Fixa pela raridade.',
+  distancia: 'Quantas células a explosão alcança em cada direção. Fixo pela raridade.',
+};
+
+const CHEST_NAMES = {
+  [ObjectType.BAU_TIER01]: 'Baú Tier 1 · Madeira',
+  [ObjectType.BAU_TIER02]: 'Baú Tier 2 · Ferro',
+  [ObjectType.BAU_TIER03]: 'Baú Tier 3 · Ouro',
+  [ObjectType.BAU_TIER04]: 'Baú Tier 4 · Diamante',
+  [ObjectType.BAU_TIER05]: 'Baú Tier 5 · Arco-Íris',
+};
+
+function infoSprite(canvas) {
+  return `<img class="info-sprite" src="${canvas.toDataURL()}" alt="">`;
+}
+
+function infoSection(title, body, open = false) {
+  return `<details${open ? ' open' : ''}><summary>${title}</summary><div class="info-section">${body}</div></details>`;
+}
+
+function infoTable(headers, rows) {
+  return `<div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>`
+    + `<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+function rarityLabel(r) {
+  return `<b style="color:${rarityColor(r)}">${r}</b>`;
+}
+
+function buildGlossary() {
+  const sections = [];
+  const spawnTotal = SPAWN_TABLE.reduce((s, e) => s + e.chance, 0);
+  const spawnChance = (type) => (SPAWN_TABLE.find((e) => e.type === type).chance / spawnTotal) * FILL_CHANCE;
+
+  sections.push(infoSection('🎮 Como o jogo funciona', `
+    <p>Os heróis andam sozinhos pelo mapa colocando bombas. Cada bomba explode em <b>${BOMB_FUSE_SECONDS} segundos</b>, em cruz, até o Range do herói.</p>
+    <ul>
+      <li><b>Baús</b> dão moedas. <b>Jaulas</b> prendem heróis que você liberta em "Libertar" (aba Heróis). <b>Blocos</b> podem soltar cupons de desconto.</li>
+      <li>Quando todos os baús e jaulas do mapa acabam, o mapa é concluído e outro é gerado.</li>
+      <li>Os heróis miram sempre o baú ou jaula livre mais próximo, pela melhor rota. Blocos soltos são a última prioridade.</li>
+      <li><b>Banco de Heróis:</b> até ${HERO_LIMIT} heróis, dos quais até ${MAP_ACTIVE_LIMIT} trabalham no mapa ao mesmo tempo.</li>
+      <li><b>Depósito de Heróis:</b> até ${fmtN(DEPOT_LIMIT)} heróis guardados, fora do jogo. Quando abre vaga no Banco, o herói de maior raridade do Depósito entra sozinho.</li>
+      <li>O jogo continua rendendo com a página fechada: ao voltar, o progresso do tempo fora é calculado.</li>
+    </ul>`, true));
+
+  sections.push(infoSection('📊 Atributos', Object.keys(ATTRIBUTE_GLOSSARY).map((k) => `
+    <div class="info-row">${statIcon(k)}<div><b>${ATTRIBUTES[k].label}</b><br>${ATTRIBUTE_GLOSSARY[k]}</div></div>`).join('')
+    + `<p class="muted">Nos cartões, o número verde (+N) é o bônus de Fusão e o azul (⬆N) é o bônus de Upgrade.</p>`));
+
+  sections.push(infoSection('🔋 Bateria e Energia', `
+    <ul>
+      <li>Cada bomba colocada gasta <b>1 de Energia</b> da Bateria (Bateria = ${ENERGY_PER_STAMINA} × Estamina).</li>
+      <li><b>Trabalhando no mapa</b> o herói não recarrega sozinho; só as habilidades de recarga funcionam.</li>
+      <li><b>Descanso:</b> recarrega ${fmtN(REST_ENERGY_PER_MINUTE)} de Energia por minuto (+ habilidades).</li>
+      <li><b>Casa:</b> recarrega mais rápido, conforme o tier (veja "Casas").</li>
+      <li>Quando a Energia acaba, o herói vai descansar sozinho (na Casa, se você tiver e houver vaga). Ele volta sozinho ao mapa com a Bateria 100% cheia.</li>
+      <li>O botão <b>Trabalho</b> manda o herói de volta antes disso, desde que tenha Energia para 1 bomba e haja vaga no mapa. A barra fica vermelha abaixo de 20%.</li>
+    </ul>`));
+
+  sections.push(infoSection('💎 Raridades', infoTable(
+    ['Raridade', 'Chance na Loja', 'Atributos base', 'Bombas / Range', 'Habilidades', 'Limite de Status', 'Custo na Fusão', 'Evoluir custa'],
+    Rarity.map((r) => {
+      const def = RARITY_DEFS[r];
+      const chance = RARITY_CHANCES.find((c) => c.rarity === r).chance;
+      const next = Rarity[Rarity.indexOf(r) + 1];
+      return [
+        rarityLabel(r),
+        chance > 0 ? `${fmtN(chance, 3)}%` : '<span class="muted">Evolução / Roleta</span>',
+        `${def.stats.poder[0]}–${def.stats.poder[1]}`,
+        `${def.stats.bombas[0]} / ${def.stats.distancia[0]}`,
+        def.abilityCount,
+        fmtN(RARITY_STAT_LIMITS[r]),
+        `${fmtN(FUSION_COIN_COST[r])}`,
+        next ? `${fmtN(EVOLUTION_COIN_COST[r])} → ${next}` : '—',
+      ];
+    }),
+  ) + `<p class="muted">Limite de Status: o máximo de Poder, Velocidade e Estamina (base + Fusão) de cada raridade. O bônus de Upgrade pode passar do limite.</p>`));
+
+  sections.push(infoSection('✨ Habilidades', `<p>Cada herói nasce com habilidades sorteadas, no número da raridade dele (Comum 1 … Super Místico 10), sem repetir.</p>`
+    + Object.values(Ability).map((a) => `
+      <div class="info-row">${abilityIcon(a)}<div><b>${a}</b><br>${ABILITY_GLOSSARY[a] || ''}</div></div>`).join('')));
+
+  const upgradeCost = (lv) => fmtN(heroUpgradeCost(lv));
+  sections.push(infoSection('⬆ Upgrade e Elevação', `
+    <p><b>Upgrade (botão Melhorar):</b> sobe 1 nível e dá +1 num atributo sorteado (Poder, Velocidade ou Estamina). Esse bônus pode passar do limite de Status.</p>
+    <ul>
+      <li>Custa ${upgradeCost(1)} moedas no Nv. 1 e +1 moeda por nível (Nv. 50 → ${upgradeCost(50)}, Nv. 99 → ${upgradeCost(99)}).</li>
+      <li>Nível máximo: ${HERO_MAX_LEVEL}, mais ${LEVELS_PER_STAR} por Estrela de Elevação (até ${HERO_MAX_LEVEL + LEVELS_PER_STAR * HERO_MAX_STARS}).</li>
+      <li>O botão ao lado escolhe a quantidade: 1x, 10x, 50x, 100x, 1000x ou Máximo (o que o seu dinheiro pagar).</li>
+      <li><b>Perk de Upgrade:</b> um upgrade grátis. Ganho a cada 25 mapas e na Roleta; é usado antes das moedas.</li>
+    </ul>
+    <p><b>Elevação:</b> dá 1 Estrela (até ${HERO_MAX_STARS}). Cada Estrela libera +${LEVELS_PER_STAR} níveis de Upgrade.</p>
+    ${infoTable(['Estrela', 'Custo', 'Nível máximo'], ELEVATION_COSTS.map((c, i) => [`${'★'.repeat(i + 1)}`, `${fmtN(c)} moedas`, HERO_MAX_LEVEL + LEVELS_PER_STAR * (i + 1)]))}
+    <p class="muted">As Estrelas são do herói: não passam para outro na Fusão nem na Evolução.</p>`));
+
+  sections.push(infoSection('🧪 Laboratório: Fusão e Evolução', `
+    <p><b>Fusão:</b> os heróis da direita são destruídos e o da esquerda recebe o Poder, a Velocidade e a Estamina deles (até o limite de Status da raridade; o que passar se perde).</p>
+    <ul>
+      <li>Cada herói da direita custa moedas pela raridade (tabela "Raridades"), mais o custo de todos os heróis que já foram fundidos nele.</li>
+      <li>Fusões com Épico ou acima na direita pedem confirmação.</li>
+    </ul>
+    <p><b>Evolução:</b> o herói principal sobe 1 raridade gastando <b>${EVOLUTION_COST} heróis da mesma raridade</b> e moedas (tabela "Raridades").</p>
+    <ul>
+      <li>Os atributos base são sorteados de novo na faixa da raridade nova e nunca diminuem.</li>
+      <li>Quantidade de Bombas, Range e número de habilidades passam a ser os da raridade nova (as habilidades novas são sorteadas).</li>
+      <li>Os bônus de Fusão e Upgrade e as Estrelas continuam. Mega, Super Mega, Místico e Super Místico não saem na Loja.</li>
+    </ul>`));
+
+  const chestTypes = [ObjectType.BAU_TIER01, ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
+  sections.push(infoSection('📦 Baús, jaulas e blocos', infoTable(
+    ['', 'Objeto', 'Vida', 'Recompensa', 'Chance por célula'],
+    [
+      ...chestTypes.map((t) => {
+        const def = OBJECT_DEFS[t];
+        const extra = t === WHEEL_SPIN_DROP_TYPE ? ` · ${pctN(WHEEL_SPIN_DROP_CHANCE, 0)} de chance de +1 giro na Roleta` : '';
+        return [infoSprite(SPRITES[t]), CHEST_NAMES[t], fmtN(def.hpOptions[0]), `${fmtN(def.coins)} moedas${extra}`, pctN(spawnChance(t))];
+      }),
+      [infoSprite(SPRITES[ObjectType.JAULA]), 'Jaula', fmtN(OBJECT_DEFS[ObjectType.JAULA].hpOptions[0]), '1 herói preso (chances da Loja)', pctN(spawnChance(ObjectType.JAULA))],
+      [infoSprite(SPRITES[ObjectType.DESTRUTIVO]), 'Bloco', '1', `${pctN(COUPON_DROP_CHANCE, 1)} de chance de cupom`, pctN(spawnChance(ObjectType.DESTRUTIVO))],
+      [infoSprite(SPRITES[ObjectType.PAREDE]), 'Parede', 'Indestrutível', '—', 'Fixa'],
+    ],
+  ) + `<p><b>Cupons de desconto</b> (só para comprar heróis na Loja): ${COUPONS.map((c) => `${c.discount}% (${fmtN(c.chance)}% dos cupons)`).join(' · ')}.</p>
+    <p class="muted">"Chance por célula": de cada célula livre do mapa. As habilidades Raridade de Baú, Chance de Baú e Chance de Jaula mudam essas chances no próximo mapa.</p>`));
+
+  const total = WHEEL_SLICES.length;
+  const prizeName = (s) => (s.type === WheelPrize.HEROI ? `Herói ${s.rarities[0]}` : wheelPrizeLabel(s));
+  sections.push(infoSection('🎡 Roleta da Sorte', `
+    <p>1 giro grátis por dia (reseta à meia-noite) + giros extras (baú de ouro, missão SpeedRun de Mapa e a própria Roleta). ${total} fatias com a mesma chance.</p>
+    ${infoTable(['Prêmio', 'Fatias', 'Chance'], [
+      ['Vazio', total - WHEEL_PRIZES.reduce((s, p) => s + p.count, 0), pctN((total - WHEEL_PRIZES.reduce((s, p) => s + p.count, 0)) / total, 2)],
+      ...WHEEL_PRIZES.map((p) => [prizeName(p.slice), p.count, pctN(p.count / total, 2)]),
+    ])}`));
+
+  sections.push(infoSection('🏠 Casas', infoTable(
+    ['Casa', 'Heróis', 'Recarga', 'Preço'],
+    HOUSE_TIERS.map((d) => [`Tier ${d.tier} · ${d.name}`, d.capacity, `${fmtN(d.energyPerMinute)} energia/min`, `${fmtN(d.price)} moedas`]),
+  ) + `<p><b>Upgrade da Casa:</b> cada nível corta ${fmtN(HOUSE_UPGRADE_TIME_CUT * 100)}% do tempo de recarga na casa, até ${HOUSE_UPGRADE_MAX} níveis. Custa ${fmtN(houseUpgradeCost(0))} moedas no primeiro nível e depois 1.000, 2.000, 3.000…</p>`));
+
+  sections.push(infoSection('🛒 Loja', `
+    <ul>
+      <li>Cada herói custa <b>${SHOP_HERO_PRICE} moedas</b>; a raridade é sorteada com as chances da tabela "Raridades". Compre 1, 10 ou 15 de uma vez.</li>
+      <li>Um cupom vale para a compra inteira (x1, x10 ou x15) e é gasto na compra.</li>
+      <li>Com o Banco cheio, os heróis comprados vão para o Depósito de Heróis.</li>
+    </ul>`));
+
+  sections.push(infoSection('🏆 Missões e recompensas de mapa', `
+    <p><b>Missões Semanais</b> (resetam toda segunda-feira). Cada etapa dá uma recompensa; a última etapa dá também a recompensa final.</p>
+    ${infoTable(['Missão', 'Etapas', 'Recompensa da etapa', 'Recompensa final'], WEEKLY_MISSIONS.map((m) => [
+      `<b>${m.label}</b><br><span class="muted">${m.desc}</span>`,
+      m.goals.map((g) => fmtN(g)).join(' › '),
+      m.stageRewards ? `${missionRewardText(m.stageRewards[0])} (dobra a cada etapa)` : missionRewardText(m.stageReward),
+      missionRewardText(m.finalReward),
+    ]))}
+    <p><b>Recompensas por mapas concluídos:</b></p>
+    <ul>${MAP_REWARDS.map((r) => `<li>A cada ${r.every} mapas: ${r.coins ? `+${fmtN(r.coins)} moedas` : r.perks ? `+${r.perks} Perk de Upgrade` : `1 herói ${r.heroAmong.join(', ')} (mesma chance)`}</li>`).join('')}</ul>`));
+
+  return sections.join('');
+}
+
+let glossaryBuilt = false;
+$('open-info').addEventListener('click', () => {
+  if (!glossaryBuilt) {
+    $('info-body').innerHTML = buildGlossary();
+    glossaryBuilt = true;
+  }
+  $('settings-modal').classList.remove('open');
+  $('info-modal').classList.add('open');
+});
+$('info-close').addEventListener('click', () => $('info-modal').classList.remove('open'));
