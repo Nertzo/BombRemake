@@ -16,6 +16,7 @@ class Wallet {
 
   add(coins) {
     this.cents += Math.round(coins * 100);
+    if (this.onAdd && coins > 0) this.onAdd(coins); // estatísticas (0.9.34)
   }
 
   // Tira moedas se houver saldo. Retorna true se conseguiu.
@@ -23,6 +24,7 @@ class Wallet {
     const c = Math.round(coins * 100);
     if (c > this.cents) return false;
     this.cents -= c;
+    if (this.onSpend && c > 0) this.onSpend(coins);
     return true;
   }
 

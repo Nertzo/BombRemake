@@ -96,6 +96,7 @@ function serializeGame(game) {
     coupons: game.shop.coupons,
     selectedCoupon: game.shop.selectedCoupon,
     mapsCompleted: game.mapsCompleted,
+    stats: game.stats,
     // Missões semanais (0.9.9a)
     missions: {
       week: game.missions.week,
@@ -151,6 +152,7 @@ function restoreGame(data) {
   for (const c of COUPONS) game.shop.coupons[c.discount] = Math.max(0, (data.coupons && data.coupons[c.discount]) || 0);
   game.shop.selectCoupon(data.selectedCoupon || 0);
   game.mapsCompleted = data.mapsCompleted || 0;
+  game.stats = restoreStats(data.stats, { maps: game.mapsCompleted }); // 0.9.34
   // Saves antigos tinham Missões Diárias: a semana começa do zero.
   if (data.missions && data.missions.week) {
     game.missions.week = data.missions.week;

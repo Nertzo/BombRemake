@@ -72,6 +72,7 @@ O antigo `main.js` (2.000+ linhas) foi dividido na 0.9.29:
 | `session.js` | Salvamento automático, sair/voltar da aba, progresso offline |
 | `backup.js` | Exportar/importar o save em arquivo `.bidle` (JSON compactado com gzip) |
 | `house-art.js` → `house-scenes.js` → `house-ui.js` | Aba Casa: pixel art (paredes, pisos, móveis) → cenas de cada tier → heróis andando e a aba |
+| `stats-ui.js` | Tela de Estatísticas (os contadores ficam em `src/stats.js`, dentro de `game.stats`) |
 | `mode-screen.js`, `wheel-ui.js`, `shop-ui.js`, `income-ui.js`, `info-ui.js`, `rebirth-ui.js` | Uma tela cada |
 | `boot.js` | **Sempre o último**: pop-ups iniciais e o primeiro quadro do jogo |
 

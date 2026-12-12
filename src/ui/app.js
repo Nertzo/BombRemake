@@ -91,7 +91,7 @@ $('map-zoom').addEventListener('click', () => {
 // 0.9.20: o mapa é a tela central o tempo todo. As outras abas (Heróis,
 // Casa, Loja, Roleta, Rendimento, Renascer) abrem como janelas na frente
 // dele. Cada janela ganha a faixa com o título e o botão de fechar.
-const POPUP_PAGES = { casa: 'CASA', loja: 'LOJA', roleta: 'ROLETA', rendimento: 'RENDIMENTO', renascer: 'RENASCER' };
+const POPUP_PAGES = { casa: 'CASA', loja: 'LOJA', roleta: 'ROLETA', rendimento: 'RENDIMENTO', estatisticas: 'ESTATÍSTICAS', renascer: 'RENASCER' };
 for (const [tab, title] of Object.entries(POPUP_PAGES)) {
   const page = $(`page-${tab}`);
   const scroll = document.createElement('div');

@@ -33,10 +33,12 @@ class GameCombatPart {
       }
       if (def.category === Category.DESTRUTIVO) {
         this.trackMission(MissionCounter.BLOCOS);
+        this.stats.blocks++;
         // 0,1% de chance de cair um cupom de desconto para a Loja de heróis.
         if (this.rng() < COUPON_DROP_CHANCE + this.rebirthBonus.coupon) {
           const discount = rollCoupon(this.rng);
           this.shop.addCoupon(discount);
+          this.stats.coupons++;
           this.popups.push({ x, y, text: `🎟️ ${discount}%`, color: '#ff9cf0', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
           this.pushEvent(`Cupom de desconto encontrado: ${discount}% na compra de heróis (Loja)`);
         }
@@ -44,11 +46,13 @@ class GameCombatPart {
       if (def.category === Category.BAU) {
         this.trackMission(MissionCounter.BAUS);
         this.chestBreaks[result.object.type] = (this.chestBreaks[result.object.type] || 0) + 1;
+        this.stats.chests[result.object.type] = (this.stats.chests[result.object.type] || 0) + 1;
       }
       // Jaula: um herói preso fica esperando ser libertado na aba Heróis.
       // A raridade segue a mesma tabela da Loja.
       if (def.category === Category.JAULA) {
         this.trackMission(MissionCounter.JAULAS);
+        this.stats.cages++;
         this.cagedHeroes.push(randomHeroData(this.rng));
         this.popups.push({ x, y, text: '+1 Herói!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 1.5, duration: COIN_POPUP_SECONDS * 1.5 });
       }
@@ -169,6 +173,7 @@ class GameCombatPart {
       reserved: [],
     };
     hero.activeBombs++;
+    this.stats.bombs++;
     hero.lastActivity = this.time;
     this.bombs.push(bomb);
     this.reserveDamage(bomb);

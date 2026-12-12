@@ -127,7 +127,13 @@ class Game {
     this.pendingPurchase = null;
     this.missions = new WeeklyMissions();
     this.chestBreaks = {};  // baús quebrados por tipo nesta sessão (resumo ao voltar, 0.9.33)
-    this.upgradePerks = 0;  // Perks de Upgrade de Herói grátis (a cada 25 mapas)
+    this.upgradePerks = 0;
+    // Estatísticas (0.9.34): moedas e Essência ganhas/gastas vêm da carteira.
+    this.stats = createStats();
+    this.wallet.onAdd = (v) => { this.stats.coinsEarned += v; };
+    this.wallet.onSpend = (v) => { this.stats.coinsSpent += v; };
+    this.essence.onAdd = (v) => { this.stats.essenceEarned += v; };
+    this.essence.onSpend = (v) => { this.stats.essenceSpent += v; };  // Perks de Upgrade de Herói grátis (a cada 25 mapas)
     this.upgradeQuantity = 1; // Melhorar: 1x, 10x, 50x, 100x, 1000x ou 'max'
     this.events = [];       // avisos para a interface (recompensas, missões)
     this.time = 0;
@@ -193,6 +199,8 @@ class Game {
   update(dt) {
     if (!Number.isFinite(dt) || dt <= 0) return; // 0.9.9i: tempo inválido não anda o jogo
     this.time += dt;
+    this.stats.playSeconds += dt;
+    if (this.wallet.coins > this.stats.bestCoins) this.stats.bestCoins = this.wallet.coins;
     for (const bomb of [...this.bombs]) {
       // Uma bomba que explodiu em cadeia neste mesmo quadro já saiu da lista:
       // não pode continuar deslizando nem reservar dano de novo (0.9.9b: isso

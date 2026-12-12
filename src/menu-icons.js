@@ -320,6 +320,35 @@ function drawMenuRelease() {
   return finishMenuIcon(m);
 }
 
+// ---------- Estatísticas: troféu dourado (0.9.34) ----------
+function drawMenuStats() {
+  const m = menuCanvas();
+  const L = '#fff3a0', M = '#ffc42a', D = '#d08a10', DD = '#9a5c06';
+  // Taça: borda de cima mais larga, afinando até a haste
+  for (let y = 2; y <= 12; y++) {
+    const half = y <= 3 ? 8 : Math.round(8 - (y - 3) * 0.55);
+    for (let x = 12 - half; x < 12 + half; x++) {
+      const t = (x - (12 - half)) / (half * 2);
+      m.px(x, y, y === 2 ? L : t < 0.22 ? L : t > 0.78 ? D : M);
+    }
+  }
+  m.rect(6, 3, 12, 1, DD); // boca da taça (sombra interna)
+  // Alças
+  for (const s of [-1, 1]) {
+    const x0 = s < 0 ? 2 : 20;
+    m.rect(x0, 4, 2, 1, M); m.rect(s < 0 ? 1 : 21, 5, 2, 4, s < 0 ? M : D); m.rect(x0, 9, 2, 1, D);
+  }
+  // Haste e base
+  m.rect(11, 13, 2, 3, M); m.px(12, 13, D); m.px(12, 14, D); m.px(12, 15, D);
+  m.rect(8, 16, 8, 2, M); m.rect(8, 16, 8, 1, L); m.rect(15, 16, 1, 2, D);
+  m.rect(6, 18, 12, 4, '#8a4a1e'); m.rect(6, 18, 12, 1, '#c07a3a'); m.rect(17, 18, 1, 4, '#5a2e12');
+  m.rect(9, 19, 6, 2, '#ffd84a'); // plaquinha
+  // Estrela no meio da taça
+  m.px(12, 5, '#ffffff'); m.rect(11, 6, 3, 1, '#ffffff'); m.px(11, 7, '#ffffff'); m.px(13, 7, '#ffffff');
+  m.px(8, 4, '#ffffff'); m.px(8, 5, '#ffffff');
+  return finishMenuIcon(m);
+}
+
 const MENU_ICONS = {
   herois: drawMenuHero(),
   casa: drawMenuHouse(),
@@ -327,6 +356,7 @@ const MENU_ICONS = {
   roleta: drawMenuWheel(),
   rendimento: drawMenuStonks(),
   renascer: drawMenuRebirth(),
+  estatisticas: drawMenuStats(),
   deposito: drawMenuDepot(),
   laboratorio: drawMenuLab(),
   treinador: drawMenuTrainer(),

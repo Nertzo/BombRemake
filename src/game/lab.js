@@ -22,6 +22,8 @@ class GameLabPart {
       const gained = this.fuseHeroes(left, r);
       for (const k of FUSION_STATS) total[k] += gained[k];
     }
+    this.stats.fusions++;
+    this.stats.heroesFused += rights.length;
     return total;
   }
 
@@ -63,6 +65,7 @@ class GameLabPart {
     if (!this.wallet.spend(EVOLUTION_COIN_COST[main.rarity])) return null;
     if (essenceCost) this.essence.spend(essenceCost);
     for (const h of sacrifices) this.removeOwnedHero(h);
+    this.stats.evolutions++;
     const from = main.rarity;
     const to = Rarity[Rarity.indexOf(from) + 1];
     const def = RARITY_DEFS[to];
@@ -94,6 +97,7 @@ class GameLabPart {
     const cost = heroElevationCost(hero);
     if (cost === null || !this.essence.spend(cost)) return false;
     hero.stars = (hero.stars || 0) + 1;
+    this.stats.elevations++;
     return true;
   }
 
@@ -106,6 +110,7 @@ class GameLabPart {
     const old = [...hero.abilities];
     hero.abilities = new Set(fillAbilities([], RARITY_DEFS[hero.rarity].abilityCount, this.rng));
     hero.rerolls = (hero.rerolls || 0) + 1;
+    this.stats.rerolls++;
     return old;
   }
 
@@ -117,6 +122,7 @@ class GameLabPart {
     if (cost === null || !this.essence.spend(cost)) return false;
     const before = heroMaxEnergy(hero);
     hero.ascensions = (hero.ascensions || 0) + 1;
+    this.stats.ascensions++;
     // A Bateria cresce e a Energia atual sobe junto.
     hero.energy += heroMaxEnergy(hero) - before;
     return true;
@@ -179,6 +185,7 @@ class GameLabPart {
     } else if (!this.wallet.spend(heroUpgradeCost(hero.level))) return null;
     // 0.9.10: +2 em Poder, Velocidade e Estamina a cada upgrade.
     hero.level++;
+    this.stats.upgrades++;
     const maxBefore = heroMaxEnergy(hero);
     for (const k of HERO_UPGRADE_STATS) hero.upgradeBonus[k] += HERO_UPGRADE_GAIN;
     // Estamina a mais: a Bateria cresce e a Energia atual sobe junto.

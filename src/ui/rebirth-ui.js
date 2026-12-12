@@ -87,6 +87,7 @@ function doRebirth() {
   next.rebirths = game.rebirths + 1;
   next.wheel.lastSpinDay = game.wheel.lastSpinDay;
   next.missions = game.missions;
+  next.stats = game.stats; // Estatísticas são da conta: não zeram no Renascer
   next.upgradeQuantity = game.upgradeQuantity;
   next.applyRebirthGlobals();
   next.mapNumber = 0;
