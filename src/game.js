@@ -59,7 +59,7 @@ function placeNote(place) {
 }
 
 // Evolução: heróis da mesma raridade gastos para subir 1 raridade.
-const EVOLUTION_COST = 25;
+const EVOLUTION_COST = 10; // 0.9.8: 25 heróis; 0.9.9f: 10
 // Quantidades do botão ao lado de "Melhorar" (0.9.9c). 'max' = o máximo que
 // o dinheiro (e os Perks) pagam, até o nível máximo (100).
 const UPGRADE_QUANTITIES = Object.freeze([1, 10, 50, 100, 1000, 'max']);
@@ -347,9 +347,15 @@ class Game {
 
   // Funde vários heróis da direita no da esquerda, um por um.
   // Retorna o total ganho, ou null se algum não puder ser fundido.
+  // 0.9.9f: custa a soma de heroFusionCost dos heróis da direita.
+  fusionCost(rights) {
+    return rights.reduce((sum, r) => sum + heroFusionCost(r), 0);
+  }
+
   fuseMany(left, rights) {
     if (!rights.length || new Set(rights).size !== rights.length) return null;
     if (!rights.every((r) => this.canFuse(left, r))) return null;
+    if (!this.wallet.spend(this.fusionCost(rights))) return null;
     const total = { poder: 0, velocidade: 0, estamina: 0 };
     for (const r of rights) {
       const gained = this.fuseHeroes(left, r);
@@ -368,6 +374,8 @@ class Game {
       // Estamina recebida: a Energia atual sobe junto com a Bateria.
       if (key === 'estamina') left.energy += gained[key] * ENERGY_PER_STAMINA;
     }
+    // O custo de quem foi fundido passa a fazer parte do custo do herói.
+    left.fusionCostExtra = (left.fusionCostExtra || 0) + heroFusionCost(right);
     this.removeOwnedHero(right);
     return gained;
   }
@@ -390,11 +398,13 @@ class Game {
     if (!main || !this.ownsHero(main)) return false;
     if (Rarity.indexOf(main.rarity) >= Rarity.length - 1) return false;
     if (sacrifices.length !== EVOLUTION_COST || new Set(sacrifices).size !== EVOLUTION_COST) return false;
+    if (this.wallet.coins + 1e-9 < EVOLUTION_COIN_COST[main.rarity]) return false;
     return sacrifices.every((h) => h !== main && this.ownsHero(h) && h.rarity === main.rarity);
   }
 
   evolveHero(main, sacrifices) {
     if (!this.canEvolve(main, sacrifices)) return null;
+    if (!this.wallet.spend(EVOLUTION_COIN_COST[main.rarity])) return null;
     for (const h of sacrifices) this.removeOwnedHero(h);
     const from = main.rarity;
     const to = Rarity[Rarity.indexOf(from) + 1];
@@ -419,11 +429,20 @@ class Game {
   spinWheel(now = new Date()) {
     const index = this.wheel.spin(this.rng, now);
     if (index === null) return null;
-    const slice = WHEEL_SLICES[index]; // 32 fatias com a mesma chance
-    const result = { index, slice, coins: 0, hero: null, place: null };
+    const slice = WHEEL_SLICES[index]; // todas as fatias com a mesma chance
+    const result = { index, slice, coins: 0, hero: null, place: null, coupon: 0, perks: 0, spins: 0 };
     if (slice.type === WheelPrize.MOEDAS) {
       this.wallet.add(slice.amount);
       result.coins = slice.amount;
+    } else if (slice.type === WheelPrize.CUPOM) {
+      this.shop.addCoupon(slice.discount);
+      result.coupon = slice.discount;
+    } else if (slice.type === WheelPrize.PERK) {
+      this.upgradePerks += slice.amount;
+      result.perks = slice.amount;
+    } else if (slice.type === WheelPrize.GIROS) {
+      this.wheel.extraSpins += slice.amount;
+      result.spins = slice.amount;
     } else if (slice.type === WheelPrize.HEROI) {
       const rarity = rollRarityAmong(slice.rarities, this.rng);
       const data = randomHeroData(this.rng, rarity);
@@ -438,7 +457,18 @@ class Game {
     return this.upgradePerks > 0 || this.wallet.coins + 1e-9 >= heroUpgradeCost(hero.level);
   }
 
-  // Quantos upgrades ainda cabem no herói até o nível máximo (100).
+  // Elevação (0.9.9g): +1 Estrela (até 5). Cada Estrela dá +50 de nível
+  // máximo. Custa 1.000 / 5.000 / 20.000 / 50.000 / 100.000 moedas.
+  // As Estrelas são do herói: não passam para outro na Fusão ou Evolução.
+  elevateHero(hero) {
+    if (!this.ownsHero(hero)) return false;
+    const cost = heroElevationCost(hero);
+    if (cost === null || !this.wallet.spend(cost)) return false;
+    hero.stars = (hero.stars || 0) + 1;
+    return true;
+  }
+
+  // Quantos upgrades ainda cabem no herói até o nível máximo (100 + 50 por Estrela).
   upgradeRoom(hero) {
     return heroLevelRoom(hero);
   }

@@ -13,7 +13,11 @@ const SLICE_COLORS = {
   moedas10: '#e8b923',
   moedas50: '#ff9f43',
   moedas150: '#3fd0c9',
-  superLendario: rarityColor('Super Lendário'),
+  moedas1000: '#ffffff',
+  moedas10000: '#ff2d2d',
+  cupom: { 5: '#f7a8e0', 10: '#e86fd0', 15: '#c03fb0' },
+  perk: '#4f8cff',
+  giros: '#7ee8ff',
 };
 
 let wheelRotation = 0;   // rotação atual da roda (radianos, sentido horário)
@@ -23,11 +27,32 @@ let autoSpin = null;      // Girar tudo em andamento: { results: [], stop }
 function sliceColor(slice, i) {
   if (slice.type === WheelPrize.VAZIO) return SLICE_COLORS.vazio[i % 2];
   if (slice.type === WheelPrize.MOEDAS) {
+    if (slice.amount >= 10000) return SLICE_COLORS.moedas10000;
+    if (slice.amount >= 1000) return SLICE_COLORS.moedas1000;
     if (slice.amount >= 150) return SLICE_COLORS.moedas150;
     if (slice.amount >= 50) return SLICE_COLORS.moedas50;
     return slice.amount >= 10 ? SLICE_COLORS.moedas10 : SLICE_COLORS.moedas5;
   }
-  return SLICE_COLORS.superLendario;
+  if (slice.type === WheelPrize.CUPOM) return SLICE_COLORS.cupom[slice.discount];
+  if (slice.type === WheelPrize.PERK) return SLICE_COLORS.perk;
+  if (slice.type === WheelPrize.GIROS) return SLICE_COLORS.giros;
+  return rarityColor(slice.rarities[0]);
+}
+
+// Legenda (0.9.9g): cada prêmio com a cor e a chance (fatias / total).
+function renderWheelLegend() {
+  const groups = new Map();
+  for (const s of WHEEL_SLICES) {
+    const g = groups.get(s.label) || { slice: s, count: 0 };
+    g.count++;
+    groups.set(s.label, g);
+  }
+  const total = WHEEL_SLICES.length;
+  const pct = (n) => `${((n / total) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+  $('wheel-legend').innerHTML = [...groups.values()]
+    .sort((a, b) => a.count - b.count)
+    .map(({ slice, count }) => `<span><i style="background:${sliceColor(slice, 1)}"></i>${slice.label} · ${count}/${total} (${pct(count)})</span>`)
+    .join('');
 }
 
 function drawWheel() {
@@ -44,28 +69,22 @@ function drawWheel() {
     ctx.moveTo(c, c);
     ctx.arc(c, c, r, start, start + SLICE_ANGLE);
     ctx.closePath();
+    // 240 fatias finas (0.9.9g): sem texto; a cor diz o prêmio (legenda).
+    ctx.fillStyle = sliceColor(slice, Math.floor(i / 3));
+    ctx.fill();
+  });
+  // Marcadores na borda para os prêmios raros (heróis e 10.000 moedas).
+  WHEEL_SLICES.forEach((slice, i) => {
+    const rare = slice.type === WheelPrize.HEROI || (slice.type === WheelPrize.MOEDAS && slice.amount >= 10000);
+    if (!rare) return;
+    const mid = wheelRotation + (i + 0.5) * SLICE_ANGLE - Math.PI / 2;
+    ctx.beginPath();
+    ctx.arc(c + Math.cos(mid) * (r - 9), c + Math.sin(mid) * (r - 9), 5, 0, Math.PI * 2);
     ctx.fillStyle = sliceColor(slice, i);
     ctx.fill();
-    ctx.strokeStyle = '#1b1c26';
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#fff';
     ctx.stroke();
-
-    // Texto da fatia
-    ctx.save();
-    ctx.translate(c, c);
-    const mid = start + SLICE_ANGLE / 2;
-    // No lado esquerdo da roda, gira o texto 180° para não ficar de cabeça para baixo
-    const flip = Math.cos(mid) < 0;
-    ctx.rotate(flip ? mid + Math.PI : mid);
-    ctx.textAlign = flip ? 'left' : 'right';
-    ctx.textBaseline = 'middle';
-    const isEmpty = slice.type === WheelPrize.VAZIO;
-    ctx.fillStyle = isEmpty ? 'rgba(255,255,255,0.45)' : '#111';
-    // 32 fatias finas: texto curto (o número de moedas; "S. Lendário" no herói)
-    ctx.font = `bold ${slice.type === WheelPrize.MOEDAS ? 14 : 11}px system-ui, sans-serif`;
-    const text = slice.label;
-    ctx.fillText(text, flip ? -(r - 12) : r - 12, 0);
-    ctx.restore();
   });
 
   // Borda e centro
@@ -133,10 +152,14 @@ function showWheelResult(result) {
     showHeroPopup(result.hero, 'Roleta da Sorte!', notes[result.place]);
     return;
   }
-  $('wheel-result-title').textContent = result.coins > 0 ? 'Você ganhou!' : 'Não foi dessa vez...';
-  $('wheel-result-body').innerHTML = result.coins > 0
-    ? `<div class="price"><span class="coin"></span> +${result.coins} moedas</div>`
-    : '<p>A roleta parou no vazio. Volte amanhã para girar de novo!</p>';
+  const won = result.slice.type !== WheelPrize.VAZIO;
+  $('wheel-result-title').textContent = won ? 'Você ganhou!' : 'Não foi dessa vez...';
+  let body = '<p>A roleta parou no vazio. Tente de novo no próximo giro!</p>';
+  if (result.coins > 0) body = `<div class="price"><span class="coin"></span> +${result.coins.toLocaleString('pt-BR')} moedas</div>`;
+  else if (result.coupon) body = `<div class="price">🎟️ Cupom de ${result.coupon}%</div><p class="muted">Desconto na compra de heróis (Loja).</p>`;
+  else if (result.perks) body = `<div class="price">⬆ +${result.perks} Perks de Upgrade</div><p class="muted">Upgrades grátis no Banco de Heróis.</p>`;
+  else if (result.spins) body = `<div class="price">🎡 +${result.spins} giros</div><p class="muted">Giros extras da Roleta.</p>`;
+  $('wheel-result-body').innerHTML = body;
   $('wheel-result-modal').classList.add('open');
 }
 
@@ -208,13 +231,22 @@ function finishAutoSpin() {
   wheelSpinning = false;
   renderPanels();
   if (!results.length) return;
-  const coins = results.reduce((sum, r) => sum + r.coins, 0);
+  const sum = (k) => results.reduce((s, r) => s + (r[k] || 0), 0);
+  const coins = sum('coins');
   const heroes = results.filter((r) => r.hero);
-  const empty = results.filter((r) => !r.coins && !r.hero).length;
+  const empty = results.filter((r) => r.slice.type === WheelPrize.VAZIO).length;
+  const coupons = {};
+  for (const r of results) if (r.coupon) coupons[r.coupon] = (coupons[r.coupon] || 0) + 1;
+  const extras = [
+    ...Object.keys(coupons).map((d) => `🎟️ ${coupons[d]}x cupom ${d}%`),
+    sum('perks') ? `⬆ +${sum('perks')} Perks de Upgrade` : '',
+    sum('spins') ? `🎡 +${sum('spins')} giros` : '',
+  ].filter(Boolean);
   $('wheel-result-title').textContent = `${results.length} giros!`;
   $('wheel-result-body').innerHTML = `
     <div class="price"><span class="coin"></span> +${coins.toLocaleString('pt-BR')} moedas</div>
-    <p class="muted">${results.length - empty - heroes.length} com moedas · ${empty} vazio(s) · ${heroes.length} herói(s)</p>
+    ${extras.length ? `<p>${extras.join(' · ')}</p>` : ''}
+    <p class="muted">${results.length - empty} prêmio(s) · ${empty} vazio(s) · ${heroes.length} herói(s)</p>
     ${heroes.length ? `<div class="result-list">${heroes.map(({ hero: h, place }) => `
       <div class="result-row">${heroPortrait(h)}
         <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
@@ -237,4 +269,5 @@ $('wheel-reset').addEventListener('click', () => {
   renderPanels();
 });
 
+renderWheelLegend();
 drawWheel();
