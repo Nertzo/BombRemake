@@ -93,6 +93,7 @@ function serializeGame(game) {
     },
     upgradePerks: game.upgradePerks,
     upgradeQuantity: game.upgradeQuantity,
+    trainer: { owned: game.trainer.owned, active: game.trainer.active, swaps: game.trainer.swaps, arrivals: game.trainer.arrivals, batch: game.trainer.batch, filters: game.trainer.filters },
     cagedHeroes: game.cagedHeroes,
     heroes: game.heroes.map(serializeHero),
     depot: game.depot.map(serializeHero),
@@ -113,6 +114,21 @@ function restoreGame(data) {
   game.wallet.cents = data.wallet;
   game.essence.cents = Number.isFinite(data.essence) ? data.essence : 0;
   game.rebirths = Math.max(0, Math.floor(Number(data.rebirths) || 0)); // Renascer (0.9.11)
+  if (data.trainer) {
+    const d = data.trainer;
+    const f = d.filters || {};
+    Object.assign(game.trainer, {
+      owned: !!d.owned, active: d.active !== false, swaps: Math.max(0, Number(d.swaps) || 0),
+      arrivals: Math.max(0, Number(d.arrivals) || 0),
+      batch: TRAINER_BATCH_OPTIONS.includes(d.batch) ? d.batch : TRAINER_DEFAULT_BATCH,
+      // Saves antigos (sem filtros): tudo marcado.
+      filters: {
+        rarities: Array.isArray(f.rarities) ? f.rarities.filter((r) => Rarity.includes(r)) : [...Rarity],
+        abilities: Array.isArray(f.abilities) ? f.abilities.filter((a) => Object.values(Ability).includes(a)) : Object.values(Ability),
+      },
+      pending: !!d.owned, // valida uma vez ao abrir o jogo
+    });
+  }
   game.applyRebirthGlobals();
   game.house.tier = Math.max(0, Math.min(HOUSE_TIERS.length, data.houseTier || 0));
   game.house.upgradeLevel = Math.max(0, Math.min(HOUSE_UPGRADE_MAX, Math.floor(data.houseUpgrade || 0)));

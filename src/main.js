@@ -239,6 +239,46 @@ function heroTabActions(h) {
 
 const emptyBox = (text) => `<div class="empty">${text}</div>`;
 
+// Banco de Heróis em lista (0.9.17): uma linha por herói, sempre na mesma
+// ordem (raridade, depois ordem de chegada), trabalhando ou descansando.
+// Carta à esquerda; à direita nome, atributos, habilidades, botões e, por
+// último, a barra de energia.
+function bankOrder(list) {
+  return [...list].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity) || a.id - b.id);
+}
+
+function bankRow(h) {
+  const maxEnergy = heroMaxEnergy(h);
+  const energyPct = (100 * h.energy) / maxEnergy;
+  const lowEnergy = energyPct < LOW_ENERGY_PERCENT;
+  const where = h.location === HeroLocation.MAPA ? 'work' : h.location === HeroLocation.CASA ? 'house' : 'rest';
+  const whereLabel = { work: '⛏️ No mapa', house: '🏠 Na casa', rest: '💤 Descanso' }[where];
+  const abilities = [...h.abilities];
+  return `
+    <div class="bank-row${h.id === selectedId ? ' selected' : ''}" data-id="${h.id}" style="--rc:${rarityColor(h.rarity)}">
+      <div class="bank-card">${heroCardTile(h, { cls: 'small' })}</div>
+      <div class="bank-info">
+        <div class="bank-title">
+          <b>${h.name}</b>
+          <span class="rarity-tag">${h.rarity}</span>
+          <span class="badge" title="Nível máximo: ${heroMaxLevel(h)}">Nv. ${h.level}${h.level >= heroMaxLevel(h) ? ' (máx.)' : `/${heroMaxLevel(h)}`}</span>
+          ${starsBadge(h)}
+          <span class="where ${where}">${whereLabel}</span>
+        </div>
+        <div class="stats">${statsLine(h)}</div>
+        <div class="bank-abilities">${abilities.length
+          ? abilities.map((a) => `<span class="ab-item">${abilityIcon(a)}<span>${a}</span></span>`).join('')
+          : '<span class="muted">Sem habilidades</span>'}</div>
+        <div class="hero-actions">${heroTabActions(h).map((a) =>
+          `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>
+        <div class="bank-energy">
+          <div class="stats">🔋 Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas ${h.stats.bombas - h.activeBombs}/${h.stats.bombas} · <span class="muted">${heroStatus(h)}</span></div>
+          <div class="bar energy ${lowEnergy ? 'low' : ''}" title="Energia ${fmt(h.energy)}/${maxEnergy}"><div style="width:${energyPct}%"></div></div>
+        </div>
+      </div>
+    </div>`;
+}
+
 // Só troca o HTML quando o conteúdo mudou (evita recriar botões à toa).
 function setHTML(id, html) {
   const el = $(id);
@@ -310,21 +350,14 @@ function renderPanels() {
     const noRoom = game.freeHeroSlots === 0;
     $('release-hero').disabled = caged === 0 || noRoom;
     $('release-hero').textContent = caged > 0 && noRoom ? 'Depósito de Heróis cheio' : caged > 1 ? `Libertar todos (${caged})` : 'Libertar';
+    // Lista única (0.9.17): ninguém muda de lugar ao trabalhar ou descansar.
     const active = game.mapHeroes;
-    const resting = game.heroes.filter((h) => h.location !== HeroLocation.MAPA);
-    const cards = (list) => list.map((h) => heroCard(h, { actions: heroTabActions(h) })).join('');
-    // Cada vaga livre no mapa aparece como um espaço vazio entre os que trabalham.
     const freeSlots = MAP_ACTIVE_LIMIT - active.length;
-    const canFill = resting.some((h) => hasEnergyForBomb(h));
-    const slot = `<div class="map-slot">＋ Vaga livre no mapa
-      <span>${canFill ? 'Clique em "Trabalho" num herói em descanso para colocá-lo aqui.' : 'Nenhum herói em descanso com energia para trabalhar agora.'}</span></div>`;
     setHTML('all-heroes', `
-      <div class="bank-group">Trabalhando no mapa (${active.length}/${MAP_ACTIVE_LIMIT})
-        ${freeSlots > 0 ? `<span class="slot-badge">${freeSlots} vaga(s) livre(s) no mapa</span>` : ''}</div>
-      ${cards(active)}${slot.repeat(freeSlots)}
-      <div class="bank-group">Descansando (${resting.length})
-        <span class="muted">· recarregam a Bateria fora do mapa. Quem esgota a Energia vem para cá sozinho e libera 1 vaga no mapa. Heróis novos e quem esgotou voltam sozinhos com a Bateria 100% quando houver vaga; quem você manda descansar espera você clicar em Trabalho.</span></div>
-      ${cards(resting) || emptyBox('Nenhum herói descansando.')}`);
+      <div class="bank-group">Banco de Heróis (${game.heroes.length}/${HERO_LIMIT}) · ⛏️ No mapa ${active.length}/${MAP_ACTIVE_LIMIT}
+        ${freeSlots > 0 ? `<span class="slot-badge">${freeSlots} vaga(s) livre(s) no mapa</span>` : ''}
+        <span class="muted">· quem esgota a Energia vai descansar sozinho e volta com a Bateria 100% quando houver vaga; quem você manda descansar espera você clicar em Trabalho.</span></div>
+      ${bankOrder(game.heroes).map(bankRow).join('') || emptyBox('Nenhum herói no Banco.')}`);
   }
 
   if (activeTab === 'loja') {
@@ -1004,10 +1037,6 @@ function fusionNeedsConfirm(rights) {
   return rights.some((r) => !FUSION_NO_CONFIRM_RARITIES.includes(r.rarity));
 }
 
-function heroOptionLabel(h) {
-  return `#${h.id} ${h.name} · ${h.rarity} · P ${heroStat(h, 'poder')} V ${heroStat(h, 'velocidade')} E ${heroStat(h, 'estamina')}`;
-}
-
 // Heróis que podem entrar na Fusão: os da aba Heróis e os do Depósito.
 function fusionCandidates() {
   return [...game.heroes, ...game.depot];
@@ -1021,22 +1050,6 @@ function fusionRights() {
   return fusionRightIds.map(findOwnedHero).filter(Boolean);
 }
 
-function fillHeroSelect(id, selected, exclude) {
-  const options = (list) => list
-    .map((h) => `<option value="${h.id}" ${exclude.includes(h.id) ? 'disabled' : ''}>${heroOptionLabel(h)}</option>`).join('');
-  const html = '<option value="">Escolha um herói</option>'
-    + `<optgroup label="Banco de Heróis (${game.heroes.length})">${options(game.heroes)}</optgroup>`
-    + (game.depot.length ? `<optgroup label="Depósito de Heróis (${game.depot.length})">${options(game.depot)}</optgroup>` : '');
-  const el = $(id);
-  if (el.dataset.html !== html) {
-    el.innerHTML = html;
-    el.dataset.html = html;
-  }
-  // Só mexe no valor se mudou (no iPhone, mexer com a lista aberta a fecha).
-  const value = selected ? String(selected) : '';
-  if (el.value !== value) el.value = value;
-}
-
 function fusionSlotInfo(h) {
   if (!h) return '<div class="muted">Nenhum herói escolhido.</div>';
   const where = h.location === HeroLocation.DEPOSITO ? ' · <span class="badge">Depósito de Heróis</span>' : '';
@@ -1046,15 +1059,16 @@ function fusionSlotInfo(h) {
 
 // Resumo da direita: 1 herói mostra os detalhes; vários mostram as raridades e os nomes.
 function fusionRightInfo(rights) {
-  if (rights.length <= 1) return fusionSlotInfo(rights[0]);
+  if (!rights.length) return '<div class="muted">Nenhum herói escolhido.</div>';
+  return heroDeck(rights) + (rights.length > 1 ? fusionRightCounts(rights) : '');
+}
+
+// Contagem por raridade sob a pilha da direita.
+function fusionRightCounts(rights) {
   const byRarity = {};
   for (const r of rights) byRarity[r.rarity] = (byRarity[r.rarity] || 0) + 1;
   const counts = Rarity.filter((r) => byRarity[r]).map((r) => `${byRarity[r]} ${r}`).join(' · ');
-  const MAX_CHIPS = 12;
-  const chips = rights.slice(0, MAX_CHIPS)
-    .map((r) => `<span class="rarity-pill" style="background:${rarityColor(r.rarity)}">${r.name}</span>`).join('');
-  const more = rights.length > MAX_CHIPS ? `<span class="muted">e mais ${rights.length - MAX_CHIPS}</span>` : '';
-  return `<div><b>${rights.length} heróis</b> · ${counts}</div><div class="fusion-chips">${chips}${more}</div>`;
+  return `<div class="deck-summary"><b>${rights.length} heróis</b> · ${counts}</div>`;
 }
 
 // Soma do que os heróis da direita dão. Com `left`, corta no limite de
@@ -1074,11 +1088,11 @@ function renderFusion() {
   fusionRightIds = fusionRightIds.filter((id) => id !== fusionLeftId && findOwnedHero(id));
   const left = findOwnedHero(fusionLeftId);
   const rights = fusionRights();
-  fillHeroSelect('fusion-left', fusionLeftId, []);
-  setHTML('fusion-left-info', fusionSlotInfo(left));
+  $('fusion-left-pick').textContent = left ? '🃏 Trocar herói' : '🃏 Escolher um Herói';
+  setHTML('fusion-left-info', left ? selectedHeroSlot(left) : '<div class="muted">Nenhum herói escolhido.</div>');
   setHTML('fusion-right-info', fusionRightInfo(rights));
   const pickBtn = $('fusion-right-pick');
-  pickBtn.textContent = rights.length ? `Escolher heróis (${rights.length} escolhido${rights.length > 1 ? 's' : ''})` : 'Escolher heróis';
+  pickBtn.textContent = rights.length ? `🃏 Escolher heróis (${rights.length} escolhido${rights.length > 1 ? 's' : ''})` : '🃏 Escolher heróis';
   pickBtn.disabled = !left;
 
   const valid = !!left && rights.length > 0 && rights.every((r) => game.canFuse(left, r));
@@ -1128,10 +1142,19 @@ $('open-lab').addEventListener('click', () => {
   $('lab-modal').classList.add('open');
 });
 $('lab-close').addEventListener('click', () => $('lab-modal').classList.remove('open'));
-$('fusion-left').addEventListener('change', (e) => {
-  fusionLeftId = Number(e.target.value) || null;
-  fusionConfirming = false;
-  renderFusion();
+$('fusion-left-pick').addEventListener('click', () => {
+  openCardPicker({
+    title: 'Escolher herói da esquerda',
+    note: 'Este herói recebe o Poder, a Velocidade e a Estamina dos heróis da direita.',
+    candidates: fusionCandidates,
+    selected: fusionLeftId ? [fusionLeftId] : [],
+    onOk: ([id]) => {
+      fusionLeftId = id;
+      fusionRightIds = fusionRightIds.filter((r) => r !== id);
+      fusionConfirming = false;
+      renderFusion();
+    },
+  });
 });
 $('fusion-confirm').addEventListener('click', () => {
   const left = findOwnedHero(fusionLeftId);
@@ -1160,105 +1183,59 @@ $('fusion-confirm').addEventListener('click', () => {
   renderPanels();
 });
 
-// ---------- Fusão: escolher vários heróis da direita ----------
-
-let pickerSelection = new Set();
-
-function pickerCandidates() {
-  // Mais fracos primeiro: é o mais comum de usar como material de fusão.
-  const sort = (list) => list.filter((h) => h.id !== fusionLeftId)
-    .sort((a, b) => Rarity.indexOf(a.rarity) - Rarity.indexOf(b.rarity) || a.id - b.id);
-  return { team: sort(game.heroes), depot: sort(game.depot) };
-}
+// ---------- Fusão: escolher vários heróis da direita (cartas, 0.9.15) ----------
 
 // Botões de marcar (0.9.9e): "Marcar todos", um por raridade (com quantos
 // heróis existem dela) e "Limpar". Clicar num Tier já todo marcado desmarca.
-function renderPickerTools() {
-  const { team, depot } = pickerCandidates();
-  const all = [...team, ...depot];
-  const allOn = all.length > 0 && all.every((h) => pickerSelection.has(h.id));
-  const tiers = Rarity.map((r) => {
-    const list = all.filter((h) => h.rarity === r);
-    const on = list.length > 0 && list.every((h) => pickerSelection.has(h.id));
-    return `<button class="secondary tier${on ? ' on' : ''}" data-pick-rarity="${r}" style="--tier:${rarityColor(r)}"${list.length ? '' : ' disabled'}>${r} (${list.length})</button>`;
-  }).join('');
-  $('fusion-picker-tools').innerHTML = `
-    <button class="secondary${allOn ? ' on' : ''}" data-pick-rarity="*"${all.length ? '' : ' disabled'}>${allOn ? 'Desmarcar todos' : 'Marcar todos'} (${all.length})</button>
-    ${tiers}
-    <button class="secondary" data-pick-rarity="clear">Limpar</button>`;
-}
-
-function updatePickerCount() {
-  renderPickerTools();
-  const picked = [...pickerSelection].map(findOwnedHero).filter(Boolean);
-  const g = sumGains(picked, findOwnedHero(fusionLeftId));
-  $('fusion-picker-count').innerHTML = picked.length
-    ? `${picked.length} herói(s) marcado(s) · ${FUSION_STATS.map((k) => `${statIcon(k)}+${g[k]}`).join(' · ')} · <span class="coin"></span> ${fmtCost(game.fusionCost(picked))}`
-    : 'Nenhum herói marcado';
-  document.querySelectorAll('#fusion-picker-list .depot-row').forEach((row) => {
-    const on = pickerSelection.has(Number(row.dataset.id));
-    row.classList.toggle('picked', on);
-    row.querySelector('input').checked = on;
-  });
-}
-
-function renderPicker() {
-  const left = findOwnedHero(fusionLeftId);
-  $('fusion-picker-note').textContent = left
-    ? `Marque os heróis que serão fundidos em ${left.name} (e destruídos).`
-    : 'Escolha primeiro o herói da esquerda.';
-  const { team, depot } = pickerCandidates();
-  const rows = (list) => list.map((h) => `
-    <label class="depot-row" data-id="${h.id}">
-      <input type="checkbox" data-pick="${h.id}">
-      ${heroInfoBlock(h)}
-      <span class="fusion-cost" title="Custo para fundir este herói"><span class="coin"></span> ${fmtCost(heroFusionCost(h))}</span>
-    </label>`).join('');
-  $('fusion-picker-list').innerHTML =
-    (team.length ? `<div class="picker-group">Banco de Heróis (${team.length})</div>${rows(team)}` : '')
-    + (depot.length ? `<div class="picker-group">Depósito de Heróis (${depot.length})</div>${rows(depot)}` : '')
-    || emptyBox('Nenhum outro herói para fundir.');
-  updatePickerCount();
+function rarityMarkTools() {
+  const allTool = {
+    label: 'Marcar todos',
+    state: (list, sel) => {
+      const on = list.length > 0 && list.every((h) => sel.has(h.id));
+      return { on, disabled: !list.length, label: `${on ? 'Desmarcar todos' : 'Marcar todos'} (${list.length})` };
+    },
+    run: (list, sel) => {
+      const on = list.every((h) => sel.has(h.id));
+      for (const h of list) if (on) sel.delete(h.id); else sel.add(h.id);
+    },
+  };
+  const tiers = Rarity.map((r) => ({
+    label: r,
+    state: (list, sel) => {
+      const of = list.filter((h) => h.rarity === r);
+      return { on: of.length > 0 && of.every((h) => sel.has(h.id)), disabled: !of.length, color: rarityColor(r), label: `${r} (${of.length})` };
+    },
+    run: (list, sel) => {
+      const of = list.filter((h) => h.rarity === r);
+      const on = of.every((h) => sel.has(h.id));
+      for (const h of of) if (on) sel.delete(h.id); else sel.add(h.id);
+    },
+  }));
+  return [allTool, ...tiers, { label: 'Limpar', run: (list, sel) => sel.clear() }];
 }
 
 $('fusion-right-pick').addEventListener('click', () => {
-  if (!findOwnedHero(fusionLeftId)) return;
-  pickerSelection = new Set(fusionRightIds);
-  renderPicker();
-  $('fusion-picker-modal').classList.add('open');
-});
-$('fusion-picker-list').addEventListener('change', (e) => {
-  const box = e.target.closest('input[data-pick]');
-  if (!box) return;
-  const id = Number(box.dataset.pick);
-  if (box.checked) pickerSelection.add(id);
-  else pickerSelection.delete(id);
-  updatePickerCount();
-});
-$('fusion-picker-tools').addEventListener('click', (e) => {
-  const btn = e.target.closest('button[data-pick-rarity]');
-  if (!btn || btn.disabled) return;
-  const key = btn.dataset.pickRarity;
-  if (key === 'clear') pickerSelection.clear();
-  else {
-    const { team, depot } = pickerCandidates();
-    const list = [...team, ...depot].filter((h) => key === '*' || h.rarity === key);
-    const allOn = list.every((h) => pickerSelection.has(h.id));
-    for (const h of list) {
-      if (allOn) pickerSelection.delete(h.id);
-      else pickerSelection.add(h.id);
-    }
-  }
-  updatePickerCount();
-});
-$('fusion-picker-cancel').addEventListener('click', () => $('fusion-picker-modal').classList.remove('open'));
-$('fusion-picker-ok').addEventListener('click', () => {
-  // Mantém a ordem em que aparecem na lista.
-  const { team, depot } = pickerCandidates();
-  fusionRightIds = [...team, ...depot].map((h) => h.id).filter((id) => pickerSelection.has(id));
-  fusionConfirming = false;
-  $('fusion-picker-modal').classList.remove('open');
-  renderFusion();
+  const left = findOwnedHero(fusionLeftId);
+  if (!left) return;
+  openCardPicker({
+    title: 'Escolher heróis para fundir',
+    note: `Marque os heróis que serão fundidos em ${left.name} (e destruídos).`,
+    candidates: () => fusionCandidates().filter((h) => h.id !== fusionLeftId),
+    multi: true,
+    selected: fusionRightIds,
+    extra: (h) => `<span class="fusion-cost" title="Custo para fundir este herói"><span class="coin"></span> ${fmtCost(heroFusionCost(h))}</span>`,
+    tools: rarityMarkTools(),
+    summary: (picked) => {
+      if (!picked.length) return 'Nenhum herói marcado';
+      const g = sumGains(picked, findOwnedHero(fusionLeftId));
+      return `${picked.length} herói(s) marcado(s) · ${FUSION_STATS.map((k) => `${statIcon(k)}+${g[k]}`).join(' · ')} · <span class="coin"></span> ${fmtCost(game.fusionCost(picked))}`;
+    },
+    onOk: (ids) => {
+      fusionRightIds = ids;
+      fusionConfirming = false;
+      renderFusion();
+    },
+  });
 });
 
 // ---------- Laboratório: Evolução (0.9.8v) ----------
@@ -1271,7 +1248,6 @@ let evolutionMainId = null;
 let evolutionIds = new Set();
 let evolutionConfirming = false;
 let lastEvolutionText = '';
-let evolutionListKey = '';
 
 // Abas do Laboratório: Fusão, Evolução, Re-Roll e Ascensão (0.9.12).
 const LAB_TABS = ['fusion', 'evolution', 'reroll', 'ascension'];
@@ -1316,11 +1292,8 @@ function updateEvolutionStatus() {
   $('evolution-count').textContent = main
     ? `${n}/${EVOLUTION_COST} heróis ${main.rarity} marcados${n > EVOLUTION_COST ? ` · desmarque ${n - EVOLUTION_COST}` : ''}`
     : '';
-  document.querySelectorAll('#evolution-list .depot-row').forEach((row) => {
-    const on = evolutionIds.has(Number(row.dataset.id));
-    row.classList.toggle('picked', on);
-    row.querySelector('input').checked = on;
-  });
+  if (!main) setHTML('evolution-list', '');
+  else if (evolutionCandidates(main).length) setHTML('evolution-list', n ? heroDeck(picked) : '');
   const ok = !!main && game.canEvolve(main, picked);
   const evoCost = main ? EVOLUTION_COIN_COST[main.rarity] : 0;
   const enough = game.wallet.coins + 1e-9 >= evoCost;
@@ -1348,45 +1321,54 @@ function renderEvolution() {
   const main = findOwnedHero(evolutionMainId);
   // Super Místico é o topo: não evolui.
   const top = fusionCandidates().filter((h) => !nextRarity(h.rarity)).map((h) => h.id);
-  fillHeroSelect('evolution-main', evolutionMainId, top);
+  $('evolution-main-pick').textContent = main ? '🃏 Trocar herói' : '🃏 Escolher um Herói';
   setHTML('evolution-main-info', main
-    ? fusionSlotInfo(main) + `<div class="muted">Evolui para <b>${nextRarity(main.rarity)}</b> gastando ${EVOLUTION_COST} heróis ${main.rarity} e <span class="coin"></span> ${fmtCost(EVOLUTION_COIN_COST[main.rarity])}.</div>`
+    ? selectedHeroSlot(main) + `<div class="muted">Evolui para <b>${nextRarity(main.rarity)}</b> gastando ${EVOLUTION_COST} heróis ${main.rarity} e <span class="coin"></span> ${fmtCost(EVOLUTION_COIN_COST[main.rarity])}.</div>`
     : '<div class="muted">Escolha o herói que vai evoluir.</div>');
   const list = evolutionCandidates(main);
   const valid = new Set(list.map((h) => h.id));
   for (const id of [...evolutionIds]) if (!valid.has(id)) evolutionIds.delete(id);
-  // A lista só é redesenhada quando muda (pode ter centenas de heróis).
-  const key = `${evolutionMainId}|${list.map((h) => h.id).join(',')}`;
-  if (key !== evolutionListKey) {
-    evolutionListKey = key;
-    $('evolution-list').innerHTML = !main ? ''
-      : list.length ? list.map((h) => `
-        <label class="depot-row" data-id="${h.id}">
-          <input type="checkbox" data-evo="${h.id}">
-          ${heroInfoBlock(h)}
-        </label>`).join('')
-      : emptyBox(`Nenhum outro herói ${main.rarity} no Banco ou no Depósito de Heróis.`);
-  }
   $('evolution-tools').hidden = !main || !list.length;
+  if (main && !list.length) setHTML('evolution-list', emptyBox(`Nenhum outro herói ${main.rarity} no Banco ou no Depósito de Heróis.`));
   $('evolution-need').textContent = main && list.length < EVOLUTION_COST
     ? `Você tem ${list.length} de ${EVOLUTION_COST} heróis ${main.rarity} necessários.` : '';
   updateEvolutionStatus();
 }
 
-$('evolution-main').addEventListener('change', (e) => {
-  evolutionMainId = Number(e.target.value) || null;
-  evolutionIds.clear();
-  evolutionConfirming = false;
-  renderEvolution();
+$('evolution-main-pick').addEventListener('click', () => {
+  openCardPicker({
+    title: 'Escolher herói principal',
+    note: 'O herói principal sobe 1 raridade. Super Místico é o topo e não aparece aqui.',
+    candidates: () => fusionCandidates().filter((h) => nextRarity(h.rarity)),
+    selected: evolutionMainId ? [evolutionMainId] : [],
+    onOk: ([id]) => {
+      if (id !== evolutionMainId) evolutionIds.clear();
+      evolutionMainId = id;
+      evolutionConfirming = false;
+      renderEvolution();
+    },
+  });
 });
-$('evolution-list').addEventListener('change', (e) => {
-  const box = e.target.closest('input[data-evo]');
-  if (!box) return;
-  const id = Number(box.dataset.evo);
-  if (box.checked) evolutionIds.add(id);
-  else evolutionIds.delete(id);
-  evolutionConfirming = false;
-  updateEvolutionStatus();
+$('evolution-pick').addEventListener('click', () => {
+  const main = findOwnedHero(evolutionMainId);
+  if (!main) return;
+  openCardPicker({
+    title: `Escolher ${EVOLUTION_COST} heróis ${main.rarity}`,
+    note: `Marque ${EVOLUTION_COST} heróis ${main.rarity}: eles serão destruídos para evoluir ${main.name}.`,
+    candidates: () => evolutionCandidates(main),
+    multi: true,
+    selected: [...evolutionIds],
+    tools: [
+      { label: `Marcar ${EVOLUTION_COST} mais fracos`, run: (list, sel) => { sel.clear(); for (const h of evolutionCandidates(main).slice(0, EVOLUTION_COST)) sel.add(h.id); } },
+      { label: 'Limpar', run: (list, sel) => sel.clear() },
+    ],
+    summary: (picked) => `${picked.length}/${EVOLUTION_COST} heróis ${main.rarity} marcados${picked.length > EVOLUTION_COST ? ` · desmarque ${picked.length - EVOLUTION_COST}` : ''}`,
+    onOk: (ids) => {
+      evolutionIds = new Set(ids);
+      evolutionConfirming = false;
+      updateEvolutionStatus();
+    },
+  });
 });
 $('evolution-auto').addEventListener('click', () => {
   evolutionIds = new Set(evolutionCandidates(findOwnedHero(evolutionMainId)).slice(0, EVOLUTION_COST).map((h) => h.id));

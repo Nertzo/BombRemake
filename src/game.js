@@ -68,6 +68,30 @@ const UPGRADE_QUANTITIES = Object.freeze([1, 10, 50, 100, 1000, 'max']);
 const WHEEL_SPIN_DROP_CHANCE = 0.001; // 0.9.10: 0,1% (era 10%)
 const WHEEL_SPIN_DROP_TYPE = ObjectType.BAU_TIER03;
 
+// Treinador (0.9.14): comprado uma vez na aba Heróis.
+const TRAINER_PRICE = 10000;
+// 0.9.16: o Treinador só compara Banco e Depósito quando o Depósito recebe
+// `batch` heróis novos (ou quando os filtros mudam), e só olha os heróis do
+// Depósito que passam nos filtros de raridade e de habilidade.
+const TRAINER_BATCH_OPTIONS = Object.freeze([1, 5, 10, 25, 50]);
+const TRAINER_DEFAULT_BATCH = 10;
+function defaultTrainerFilters() {
+  return { rarities: [...Rarity], abilities: Object.values(Ability) };
+}
+// Herói do Depósito que o Treinador considera: raridade marcada e pelo
+// menos uma habilidade marcada.
+function trainerAccepts(filters, hero) {
+  if (!filters.rarities.includes(hero.rarity)) return false;
+  for (const a of hero.abilities) if (filters.abilities.includes(a)) return true;
+  return false;
+}
+
+// Força de um herói para o Treinador: só os status (Poder + Velocidade +
+// Estamina). A Energia não conta, de propósito.
+function heroPower(hero) {
+  return heroStat(hero, 'poder') + heroStat(hero, 'velocidade') + heroStat(hero, 'estamina');
+}
+
 // Vigia: segundos sem colocar bomba (com baús no mapa e Energia) até destravar.
 const HERO_STUCK_SECONDS = 45;
 
@@ -82,6 +106,10 @@ class Game {
     this.heroes = [];       // todos os heróis adquiridos
     this.wallet = new Wallet();
     this.rebirths = 0; // Renasceres feitos (0.9.11): os bônus nunca resetam
+    // Treinador (0.9.14): owned = comprado; active = ligado.
+    // 0.9.16: arrivals = heróis que chegaram ao Depósito desde a última
+    // validação; batch = quantos disparam a validação; filters = o que ele olha.
+    this.trainer = { owned: false, active: true, swaps: 0, arrivals: 0, batch: TRAINER_DEFAULT_BATCH, filters: defaultTrainerFilters(), pending: false };
     // Essência (0.9.10): moeda nova. Todo baú dá entre 0,01 e 1,00.
     this.essence = new Wallet();
     this.house = new House();
@@ -252,6 +280,7 @@ class Game {
     if (this.isDepotFull) return false;
     Object.assign(hero, { location: HeroLocation.DEPOSITO, moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
     this.depot.push(hero);
+    this.trainer.arrivals++;
     return true;
   }
 
@@ -358,6 +387,49 @@ class Game {
       if (!this.map.isEmpty(x, y)) this.placeHeroRandomly(depotHero);
     }
     return true;
+  }
+
+  // ---------- Treinador (0.9.14) ----------
+  buyTrainer() {
+    if (this.trainer.owned || !this.wallet.spend(TRAINER_PRICE)) return false;
+    this.trainer.owned = true;
+    this.trainer.active = true;
+    this.trainer.pending = true; // valida o Depósito logo ao contratar
+    return true;
+  }
+
+  // Pede uma validação no próximo quadro (ex.: filtros mudaram).
+  requestTrainerCheck() {
+    this.trainer.pending = true;
+  }
+
+  // 1) Vaga no mapa + herói descansando (Descanso ou Casa) com a Bateria
+  //    100%: vai trabalhar, mesmo que o jogador o tenha mandado descansar.
+  // 2) O melhor herói do Depósito (por status) troca de lugar com o pior do
+  //    Banco, se for mais forte. Não olha a Energia: não troca um herói
+  //    cansado por um descansado.
+  runTrainer(dt) {
+    const t = this.trainer;
+    if (!t.owned || !t.active) return;
+    for (const hero of [...this.houseHeroes, ...this.reserveHeroes]) {
+      if (this.isMapFull) break;
+      if (isBatteryFull(hero)) this.sendToMap(hero);
+    }
+    if (!t.pending && t.arrivals < t.batch) return;
+    t.pending = false;
+    t.arrivals = 0;
+    t.checks = (t.checks || 0) + 1;
+    // Só os heróis do Depósito que passam nos filtros, ordenados uma vez.
+    const pool = this.depot.filter((h) => trainerAccepts(t.filters, h))
+      .sort((a, b) => heroPower(b) - heroPower(a));
+    for (const best of pool) {
+      if (!this.heroes.length) break;
+      const worst = this.heroes.reduce((a, h) => (heroPower(h) < heroPower(a) ? h : a));
+      if (heroPower(best) <= heroPower(worst)) break;
+      if (!this.swapWithDepot(best, worst)) break;
+      t.swaps++;
+      this.pushEvent(`🧑‍🏫 Treinador: ${best.name} (${best.rarity}) entrou no Banco no lugar de ${worst.name} (${worst.rarity}), que foi para o Depósito.`);
+    }
   }
 
   // Exclui um herói do Depósito de vez.
@@ -1072,6 +1144,7 @@ class Game {
       if (hero.autoRest && isBatteryFull(hero) && !this.isMapFull) this.sendToMap(hero);
     }
     this.autoAllocateFromDepot();
+    this.runTrainer(dt);
 
     // Todos os baús e jaulas destruídos: mapa concluído. Gera um novo sozinho
     // (depois das últimas bombas explodirem).
