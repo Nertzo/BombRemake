@@ -98,10 +98,10 @@ function renderAscension() {
     const short = game.essence.coins + 1e-9 < cost;
     const row = (k) => {
       const now = heroBaseStat(h, k);
-      return `<div>${statIcon(k)} base ${now.toLocaleString('pt-BR')} → <b>${(now * 2).toLocaleString('pt-BR')}</b></div>`;
+      return `<div>${statIcon(k)} base ${now.toLocaleString('pt-BR')} → <b>${(now + ASCENSION_STAT_GAIN).toLocaleString('pt-BR')}</b></div>`;
     };
     setHTML('ascension-preview', `
-      <div><b>${(h.ascensions || 0) + 1}ª Ascensão:</b> dobra o valor base de Poder, Velocidade e Estamina.</div>
+      <div><b>${(h.ascensions || 0) + 1}ª Ascensão:</b> +${ASCENSION_STAT_GAIN} no valor base de Poder, Velocidade e Estamina.</div>
       ${ASCENSION_STATS.map(row).join('')}
       <div>Custo: ${essenceIcon()} ${fmtEssence(cost)} Essências (você tem ${fmtEssence(game.essence.coins)})</div>
       ${short ? `<div class="warn">Faltam ${fmtEssence(cost - game.essence.coins)} Essências.</div>` : ''}`);

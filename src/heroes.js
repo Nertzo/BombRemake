@@ -260,10 +260,11 @@ function heroAscensionCost(hero) {
   if (next > heroAscensionLimit(hero)) return null;
   return next >= 20 ? 5000 : next >= 10 ? 500 : 50;
 }
-// Valor base com as Ascensões (x2 por Ascensão).
+// Valor base com as Ascensões: +5 por Ascensão (0.9.25; antes dobrava).
+const ASCENSION_STAT_GAIN = 5;
 function heroBaseStat(hero, key) {
-  const mult = ASCENSION_STATS.includes(key) ? 2 ** (hero.ascensions || 0) : 1;
-  return hero.stats[key] * mult;
+  const add = ASCENSION_STATS.includes(key) ? ASCENSION_STAT_GAIN * (hero.ascensions || 0) : 0;
+  return hero.stats[key] + add;
 }
 
 // Re-Roll de Habilidade (0.9.12): 15 moedas, dobrando a cada Re-Roll do herói.

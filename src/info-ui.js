@@ -141,7 +141,7 @@ function buildGlossary() {
       <li>Os bônus de Fusão e Upgrade e as Estrelas continuam. Mega, Super Mega, Místico e Super Místico não saem na Loja.</li>
     </ul>
     <p><b>Re-Roll de Habilidade:</b> troca todas as habilidades do herói por outras sorteadas, no número da raridade. Custa ${fmtN(REROLL_BASE_COST)} moedas e dobra a cada Re-Roll do mesmo herói.</p>
-    <p><b>Ascensão:</b> gasta Essência para <b>dobrar o valor base</b> de Poder, Velocidade e Estamina (fica fora do limite de Status). Custa 50 Essências da 1ª à 9ª, 500 da 10ª à 19ª e 5.000 da 20ª em diante. Ao lado do nível do herói aparece ✦N (Ascensões feitas).</p>
+    <p><b>Ascensão:</b> gasta Essência para dar <b>+${ASCENSION_STAT_GAIN} no valor base</b> de Poder, Velocidade e Estamina (fica fora do limite de Status). Custa 50 Essências da 1ª à 9ª, 500 da 10ª à 19ª e 5.000 da 20ª em diante. Ao lado do nível do herói aparece ✦N (Ascensões feitas).</p>
     ${infoTable(['Raridade', 'Ascensões máximas'], Rarity.map((r) => [rarityLabel(r), ASCENSION_LIMITS[r]]))}`));
 
   const chestTypes = [ObjectType.BAU_TIER01, ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
