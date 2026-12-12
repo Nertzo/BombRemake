@@ -27,6 +27,7 @@ const Category = Object.freeze({
 // hpOptions: valores de vida possíveis para o tipo (null = indestrutível).
 // rarity: só para baús, de 1 (mais comum) a 5 (mais raro).
 // coins: moedas que caem na carteira quando o objeto é destruído.
+// 0.9.39: baús dão 4x mais (2 · 4 · 20 · 40 · 200) para acelerar o começo.
 const OBJECT_DEFS = Object.freeze({
   [ObjectType.PAREDE]: {
     category: Category.PAREDE,
@@ -43,23 +44,23 @@ const OBJECT_DEFS = Object.freeze({
   },
   [ObjectType.BAU_TIER01]: {
     category: Category.BAU, rarity: 1,
-    passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [20], coins: 0.5,
+    passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [20], coins: 2,
   },
   [ObjectType.BAU_TIER02]: {
     category: Category.BAU, rarity: 2,
-    passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [50], coins: 1,
+    passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [50], coins: 4,
   },
   [ObjectType.BAU_TIER03]: {
     category: Category.BAU, rarity: 3,
-    passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [250], coins: 5,
+    passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [250], coins: 20,
   },
   [ObjectType.BAU_TIER04]: {
     category: Category.BAU, rarity: 4,
-    passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [500], coins: 10,
+    passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [500], coins: 40,
   },
   [ObjectType.BAU_TIER05]: {
     category: Category.BAU, rarity: 5,
-    passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [1000], coins: 50,
+    passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [1000], coins: 200,
   },
   [ObjectType.JAULA]: {
     category: Category.JAULA,
