@@ -1794,7 +1794,7 @@ function applyTheme(choice) {
   themeChoice = ['dark', 'light', 'system'].includes(choice) ? choice : 'dark';
   const light = themeChoice === 'light' || (themeChoice === 'system' && systemDark && !systemDark.matches);
   document.documentElement.classList.toggle('theme-light', light);
-  document.querySelectorAll('.theme-option').forEach((b) => b.classList.toggle('active', b.dataset.theme === themeChoice));
+  document.querySelectorAll('.theme-option[data-theme]').forEach((b) => b.classList.toggle('active', b.dataset.theme === themeChoice));
   try { localStorage.setItem(THEME_STORAGE_KEY, themeChoice); } catch { /* só não lembra */ }
 }
 document.querySelector('.theme-options').addEventListener('click', (e) => {
@@ -1810,6 +1810,46 @@ if (systemDark) {
   let savedTheme = 'dark';
   try { savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'dark'; } catch { /* padrão */ }
   applyTheme(savedTheme);
+}
+// Tamanho da fonte (0.9.22): escala todos os font-size em px da folha de
+// estilo do jogo. Médio = tamanhos originais.
+const FONT_STORAGE_KEY = 'bomber-idle-font-size';
+const FONT_SCALES = { small: 0.85, medium: 1, large: 1.18 };
+const fontBaseSizes = new Map();
+let fontChoice = 'medium';
+function collectFontRules(rules, out) {
+  for (const r of rules) {
+    if (r.style && r.style.fontSize && /px$/.test(r.style.fontSize)) out.push(r);
+    if (r.cssRules) collectFontRules(r.cssRules, out);
+  }
+}
+function applyFontSize(choice) {
+  fontChoice = FONT_SCALES[choice] ? choice : 'medium';
+  const scale = FONT_SCALES[fontChoice];
+  if (!fontBaseSizes.size) {
+    const rules = [];
+    for (const sheet of document.styleSheets) {
+      try { collectFontRules(sheet.cssRules, rules); } catch { /* folha externa */ }
+    }
+    for (const r of rules) {
+      fontBaseSizes.set(r, { px: parseFloat(r.style.fontSize), prio: r.style.getPropertyPriority('font-size') });
+    }
+  }
+  for (const [r, { px, prio }] of fontBaseSizes) {
+    r.style.setProperty('font-size', `${Math.round(px * scale)}px`, prio);
+  }
+  document.documentElement.dataset.fontSize = fontChoice;
+  document.querySelectorAll('.font-options .theme-option').forEach((b) => b.classList.toggle('active', b.dataset.font === fontChoice));
+  try { localStorage.setItem(FONT_STORAGE_KEY, fontChoice); } catch { /* só não lembra */ }
+}
+document.querySelector('.font-options').addEventListener('click', (e) => {
+  const opt = e.target.closest('.theme-option');
+  if (opt) applyFontSize(opt.dataset.font);
+});
+{
+  let savedFont = 'medium';
+  try { savedFont = localStorage.getItem(FONT_STORAGE_KEY) || 'medium'; } catch { /* padrão */ }
+  applyFontSize(savedFont);
 }
 $('error-log-copy').addEventListener('click', () => {
   const text = $('error-log-text');
