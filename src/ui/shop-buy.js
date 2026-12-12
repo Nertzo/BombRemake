@@ -55,7 +55,7 @@ function showBuyResults(results, discarded = 0, title = null) {
   $('buy-result-list').innerHTML = sorted.map(({ hero: h, place }) => `
     <div class="result-row">
       ${heroPortrait(h)}
-      <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
+      <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span>
       <b>${h.name}</b>
       <span class="stats">${statsLine(h)} · ${h.abilities.size} hab.</span>
       ${PLACE_LABELS[place] ? `<span class="badge">${PLACE_LABELS[place]}</span>` : ''}
@@ -157,7 +157,7 @@ function renderOverflow() {
     const marked = overflowMarked.has(i);
     return `
       <div class="depot-row ${marked ? 'marked' : ''}">
-        <span class="rarity-pill" style="background:${rarityColor(d.rarity)}">${d.rarity}</span>
+        <span class="rarity-pill" style="background:${rarityColor(d.rarity)}">${rarityIcon(d.rarity)}${d.rarity}</span>
         <b>${d.heroName || 'Herói'}</b>
         <div class="depot-info stats">P ${s.poder} · V ${s.velocidade} · E ${s.estamina} · Bombas ${s.bombas} · Range ${s.distancia}
           · ${d.abilities.length ? d.abilities.join(', ') : 'sem habilidades'}</div>

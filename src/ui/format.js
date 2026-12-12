@@ -61,7 +61,7 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
     <div class="${classes}" data-id="${h.id}">
       <div class="hero-head">
         ${heroPortrait(h)}
-        <b>${h.name}</b> <span class="rarity" style="color:${rarityColor(h.rarity)}">${h.rarity}</span>
+        <b>${h.name}</b> <span class="rarity" style="color:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span>
         <span class="badge" title="Nível máximo: ${heroMaxLevel(h)}">Nv. ${h.level}${h.level >= heroMaxLevel(h) ? ' (máx.)' : `/${heroMaxLevel(h)}`}</span>
         ${starsBadge(h)}
         <span class="status">${heroStatus(h)}</span>
@@ -179,4 +179,11 @@ const emptyBox = (text) => `<div class="empty">${text}</div>`;
 // Recarga de uma casa em % da Bateria por minuto (ex.: "8%").
 function fmtHousePct(def) {
   return `${(def.rechargePct * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+}
+
+// Ícone de raridade (0.9.36): gema em pixel art (src/sprites/rarity.js). A forma
+// mostra a família e o contorno dourado mostra que é "Super".
+function rarityIcon(rarity, cls = 'rarity-icon') {
+  const src = RARITY_ICONS[rarity];
+  return src ? `<img class="${cls}" src="${src}" alt="" title="${rarity}">` : '';
 }

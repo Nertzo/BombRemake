@@ -34,7 +34,7 @@ function fusionSlotInfo(h) {
   if (!h) return '<div class="muted">Nenhum herói escolhido.</div>';
   const where = h.location === HeroLocation.DEPOSITO ? ' · <span class="badge">Depósito de Heróis</span>' : '';
   const asc = h.ascensions ? ` · <span class="asc-badge">✦${h.ascensions}</span>` : '';
-  return `<div><b>${h.name}</b> · <span class="rarity">${h.rarity}</span> · Nv. ${h.level}${asc}${where}</div><div class="stats">${statsLine(h)}</div>`;
+  return `<div><b>${h.name}</b> · <span class="rarity">${rarityIcon(h.rarity)}${h.rarity}</span> · Nv. ${h.level}${asc}${where}</div><div class="stats">${statsLine(h)}</div>`;
 }
 
 // Resumo da direita: 1 herói mostra os detalhes; vários mostram as raridades e os nomes.
@@ -183,7 +183,7 @@ function rarityMarkTools() {
     label: r,
     state: (list, sel) => {
       const of = list.filter((h) => h.rarity === r);
-      return { on: of.length > 0 && of.every((h) => sel.has(h.id)), disabled: !of.length, color: rarityColor(r), label: `${r} (${of.length})` };
+      return { on: of.length > 0 && of.every((h) => sel.has(h.id)), disabled: !of.length, color: rarityColor(r), label: `${rarityIcon(r)}${r} (${of.length})` };
     },
     run: (list, sel) => {
       const of = list.filter((h) => h.rarity === r);

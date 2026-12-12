@@ -49,6 +49,7 @@ em `src/game/` e adicione no `index.html` logo depois das outras).
 | `sprites/hero-side-back.js` | Desenho de lado e de costas |
 | `sprites/heroes.js` | Quadros de caminhada, refinamento, `heroSprite()`, retratos |
 | `sprites/coins.js` | Moeda, moeda voando e Essência |
+| `sprites/rarity.js` | Gemas de raridade (carregado depois de `render.js`, que tem as cores) |
 
 ## Interface (`src/ui/`)
 

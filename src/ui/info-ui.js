@@ -57,7 +57,7 @@ function infoTable(headers, rows) {
 }
 
 function rarityLabel(r) {
-  return `<b style="color:${rarityColor(r)}">${r}</b>`;
+  return `<b style="color:${rarityColor(r)}">${rarityIcon(r)}${r}</b>`;
 }
 
 function buildGlossary() {

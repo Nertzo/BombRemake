@@ -52,7 +52,7 @@ function renderHeroDetail() {
   setHTML('hero-detail', `
     <div class="hero-detail-head">
       ${heroPortrait(h, 'hero-portrait big')}
-      <b>${h.name}</b> <span class="rarity" style="color:${rarityColor(h.rarity)}">${h.rarity}</span> <span class="badge">Nv. ${h.level}</span>
+      <b>${h.name}</b> <span class="rarity" style="color:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span> <span class="badge">Nv. ${h.level}</span>
       <button class="secondary detail-close" data-act="close-detail" data-id="${h.id}" aria-label="Fechar">✕</button>
     </div>
     <div class="muted">${heroStatus(h)}</div>
@@ -134,7 +134,7 @@ function heroCardTile(h, { extra = '', cls = '', delay = 0 } = {}) {
   return `
     <div class="hcard ${cls}" style="--rc:${rarityColor(h.rarity)};animation-delay:${delay}ms">
       <div class="hcard-name">${heroBaseName(h).toUpperCase()}</div>
-      <div class="hcard-art">${heroPortrait(h, 'hcard-img')}<div class="hcard-rarity">${h.rarity}</div>${extra}</div>
+      <div class="hcard-art">${heroPortrait(h, 'hcard-img')}<div class="hcard-rarity">${rarityIcon(h.rarity)}${h.rarity}</div>${extra}</div>
       <div class="hcard-abilities">${abilityIcons(h)}</div>
     </div>`;
 }

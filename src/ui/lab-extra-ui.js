@@ -153,7 +153,7 @@ function trainerFilterChips(kind) {
   const f = game.trainer.filters;
   if (kind === 'rarities') {
     return Rarity.map((r) => `<label class="tf-chip" style="--tier:${rarityColor(r)}">
-      <input type="checkbox" data-tf="rarities" value="${r}"${f.rarities.includes(r) ? ' checked' : ''}><span>${r}</span></label>`).join('');
+      <input type="checkbox" data-tf="rarities" value="${r}"${f.rarities.includes(r) ? ' checked' : ''}><span>${rarityIcon(r)}${r}</span></label>`).join('');
   }
   return Object.values(Ability).map((a) => `<label class="tf-chip ab">
       <input type="checkbox" data-tf="abilities" value="${a}"${f.abilities.includes(a) ? ' checked' : ''}>${abilityIcon(a)}<span>${a}</span></label>`).join('');
