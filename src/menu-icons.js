@@ -297,3 +297,19 @@ document.querySelectorAll('.menu-tile[data-tab]').forEach((b) => {
 document.querySelectorAll('img[data-icon]').forEach((img) => {
   if (MENU_ICONS[img.dataset.icon]) img.src = MENU_ICONS[img.dataset.icon];
 });
+
+// Ícone de bateria (0.9.21): pilha verde em pixel art, usado no lugar do emoji.
+(() => {
+  const c = makeSprite((api) => {
+    const K = '#1a1020';
+    api.rect(4, 0, 4, 2, K); api.rect(5, 1, 2, 1, '#c9d2e0');
+    api.rect(1, 2, 10, 14, K);
+    api.rect(2, 3, 8, 12, '#2a3a2a');
+    api.rect(2, 7, 8, 8, '#3cd85a'); api.rect(2, 7, 8, 1, '#a8ffb8'); api.rect(8, 7, 2, 8, '#24a040');
+    api.rect(3, 4, 1, 2, '#ffffff');
+    api.rect(5, 9, 2, 1, '#ffffff'); api.rect(4, 10, 2, 1, '#ffffff'); api.rect(5, 11, 3, 1, '#ffffff'); api.rect(6, 12, 2, 1, '#ffffff');
+  }, 16);
+  const crop = document.createElement('canvas'); crop.width = 12; crop.height = 16;
+  crop.getContext('2d').drawImage(c, 0, 0);
+  document.documentElement.style.setProperty('--battery-icon', `url(${crop.toDataURL()})`);
+})();
