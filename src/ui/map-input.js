@@ -20,7 +20,7 @@ canvas.addEventListener('click', (e) => {
   const fy = ((e.clientY - rect.top) / rect.height) * game.map.rows - 0.5;
   let best = null;
   let bestDist = 0.75; // até ~3/4 de célula do centro do herói
-  for (const h of game.mapHeroes) {
+  for (const h of [...game.mapHeroes, ...game.sleepingHeroes.filter((x) => x.sleepMap === game.mapNumber)]) {
     const hx = h.moveTo ? h.x + (h.moveTo.x - h.x) * h.progress : h.x;
     const hy = h.moveTo ? h.y + (h.moveTo.y - h.y) * h.progress : h.y;
     const d = Math.hypot(hx - fx, hy - fy);
