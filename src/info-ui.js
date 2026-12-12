@@ -74,7 +74,7 @@ function buildGlossary() {
       <li><b>Banco de Heróis:</b> até ${HERO_LIMIT} heróis, dos quais até ${MAP_ACTIVE_LIMIT} trabalham no mapa ao mesmo tempo.</li>
       <li><b>Depósito de Heróis:</b> até ${fmtN(DEPOT_LIMIT)} heróis guardados, fora do jogo. Quando abre vaga no Banco, o herói de maior raridade do Depósito entra sozinho.</li>
       <li>O jogo continua rendendo com a página fechada: ao voltar, o progresso do tempo fora é calculado.</li>
-      <li><b>🧑‍🏫 Treinador</b> (aba Heróis, ${fmtN(TRAINER_PRICE)} moedas, pagamento único): com vaga no mapa, manda trabalhar quem está descansando com a Bateria 100%; e troca o herói de melhores status do Depósito pelo de piores status do Banco. Ele olha só os status (Poder + Velocidade + Estamina), nunca a Energia.</li>
+      <li><b>🧑‍🏫 Treinador</b> (aba Heróis, ${fmtN(TRAINER_PRICE)} moedas, pagamento único): com vaga no mapa, manda trabalhar quem está descansando com a Bateria 100%; e troca o herói de melhores status do Depósito pelo de piores status do Banco. Ele olha só os status (Poder + Velocidade + Estamina), nunca a Energia. A troca é validada quando o Depósito recebe heróis novos (a cada 1, 5, 10, 25 ou 50, você escolhe; padrão ${TRAINER_DEFAULT_BATCH}). Clicando de novo no Treinador você configura filtros de raridade e de habilidade: no Depósito ele só considera heróis com uma raridade marcada e pelo menos uma habilidade marcada.</li>
     </ul>`, true));
 
   sections.push(infoSection('📊 Atributos', Object.keys(ATTRIBUTE_GLOSSARY).map((k) => `

@@ -785,6 +785,20 @@
     .trainer-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; vertical-align: middle; }
     .trainer-dot.on { background: #4cd964; box-shadow: 0 0 5px #4cd964; }
     .trainer-dot.off { background: #888; }
+    /* Configuração do Treinador (0.9.16) */
+    .trainer-modal h4 { margin: 12px 0 6px; }
+    .tf-batch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+    .tf-head { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 4px; }
+    .tf-head button { padding: 3px 10px; font-size: 12px; margin-left: 4px; }
+    .tf-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tf-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 8px; border: 2px solid var(--tier, #666); background: var(--card2); font-size: 12px; cursor: pointer; }
+    .tf-chip input { margin: 0; }
+    .tf-chip:has(input:checked) { background: color-mix(in srgb, var(--tier, #4cd964) 30%, var(--card2)); }
+    .tf-grid.ab .tf-chip { --tier: #c98a3a; }
+    .tf-chip .ability-icon { width: 18px; height: 18px; }
+    .tf-rules { margin-top: 10px; font-size: 13px; }
+    .tf-rules summary { cursor: pointer; font-weight: 700; }
+    .trainer-modal { max-height: 90vh; overflow-y: auto; }
 
     /* ---------- Missões diárias ---------- */
     .missions-modal { width: min(520px, 92vw); }
@@ -1313,7 +1327,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.15</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.16</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1540,30 +1554,30 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.15"></script>
-  <script src="src/map.js?v=0.9.15"></script>
-  <script src="src/generator.js?v=0.9.15"></script>
-  <script src="src/heroes.js?v=0.9.15"></script>
-  <script src="src/wallet.js?v=0.9.15"></script>
-  <script src="src/rebirth.js?v=0.9.15"></script>
-  <script src="src/house.js?v=0.9.15"></script>
-  <script src="src/shop.js?v=0.9.15"></script>
-  <script src="src/wheel.js?v=0.9.15"></script>
-  <script src="src/missions.js?v=0.9.15"></script>
-  <script src="src/ai.js?v=0.9.15"></script>
-  <script src="src/game.js?v=0.9.15"></script>
-  <script src="src/sprites.js?v=0.9.15"></script>
-  <script src="src/ability-icons.js?v=0.9.15"></script>
-  <script src="src/render.js?v=0.9.15"></script>
-  <script src="src/save.js?v=0.9.15"></script>
-  <script src="src/main.js?v=0.9.15"></script>
-  <script src="src/wheel-ui.js?v=0.9.15"></script>
-  <script src="src/house-ui.js?v=0.9.15"></script>
-  <script src="src/shop-ui.js?v=0.9.15"></script>
-  <script src="src/income-ui.js?v=0.9.15"></script>
-  <script src="src/info-ui.js?v=0.9.15"></script>
-  <script src="src/rebirth-ui.js?v=0.9.15"></script>
-  <script src="src/lab-extra-ui.js?v=0.9.15"></script>
-  <script src="src/card-picker.js?v=0.9.15"></script>
+  <script src="src/objects.js?v=0.9.16"></script>
+  <script src="src/map.js?v=0.9.16"></script>
+  <script src="src/generator.js?v=0.9.16"></script>
+  <script src="src/heroes.js?v=0.9.16"></script>
+  <script src="src/wallet.js?v=0.9.16"></script>
+  <script src="src/rebirth.js?v=0.9.16"></script>
+  <script src="src/house.js?v=0.9.16"></script>
+  <script src="src/shop.js?v=0.9.16"></script>
+  <script src="src/wheel.js?v=0.9.16"></script>
+  <script src="src/missions.js?v=0.9.16"></script>
+  <script src="src/ai.js?v=0.9.16"></script>
+  <script src="src/game.js?v=0.9.16"></script>
+  <script src="src/sprites.js?v=0.9.16"></script>
+  <script src="src/ability-icons.js?v=0.9.16"></script>
+  <script src="src/render.js?v=0.9.16"></script>
+  <script src="src/save.js?v=0.9.16"></script>
+  <script src="src/main.js?v=0.9.16"></script>
+  <script src="src/wheel-ui.js?v=0.9.16"></script>
+  <script src="src/house-ui.js?v=0.9.16"></script>
+  <script src="src/shop-ui.js?v=0.9.16"></script>
+  <script src="src/income-ui.js?v=0.9.16"></script>
+  <script src="src/info-ui.js?v=0.9.16"></script>
+  <script src="src/rebirth-ui.js?v=0.9.16"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.16"></script>
+  <script src="src/card-picker.js?v=0.9.16"></script>
 </body>
 </html>

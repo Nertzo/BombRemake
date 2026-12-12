@@ -131,37 +131,104 @@ $('ascension-confirm').addEventListener('click', () => {
   renderPanels();
 });
 
-// ---------- Treinador (0.9.14) ----------
-// Botão na aba Heróis: compra (10.000 moedas) e liga/desliga.
+// ---------- Treinador (0.9.14; configuração 0.9.16) ----------
+// Botão na aba Heróis: compra (10.000 moedas). Depois de contratado, o mesmo
+// botão abre a configuração: liga/desliga, de quantos em quantos heróis novos
+// no Depósito ele valida, e os filtros de raridade e de habilidade (só para
+// os heróis do Depósito).
+
+function trainerRules() {
+  return `
+    <ul>
+      <li><b>Vaga no mapa:</b> todo herói descansando (no Descanso ou na Casa) com a <b>Bateria 100%</b> vai trabalhar sozinho, até o mapa ter ${MAP_ACTIVE_LIMIT}.</li>
+      <li><b>Depósito → Banco:</b> quando o Depósito recebe heróis novos, o melhor herói do Depósito (Poder + Velocidade + Estamina) que passa nos filtros troca de lugar com o de piores status do Banco, se for mais forte.</li>
+      <li>Ele olha <b>só os status</b>: não troca um herói sem Energia por outro com Energia.</li>
+    </ul>`;
+}
+
+function trainerLiveText() {
+  const t = game.trainer;
+  const pool = game.depot.filter((h) => trainerAccepts(t.filters, h)).length;
+  return `Status: <b style="color:${t.active ? '#4cd964' : '#aaa'}">${t.active ? 'Trabalhando' : 'Pausado'}</b> · trocas feitas: ${t.swaps}`
+    + `<br>Heróis novos no Depósito: <b>${Math.min(t.arrivals, t.batch)}/${t.batch}</b> para a próxima validação`
+    + `<br>No Depósito, <b>${pool.toLocaleString('pt-BR')}</b> de ${game.depot.length.toLocaleString('pt-BR')} heróis passam nos filtros`;
+}
+
+function trainerFilterChips(kind) {
+  const f = game.trainer.filters;
+  if (kind === 'rarities') {
+    return Rarity.map((r) => `<label class="tf-chip" style="--tier:${rarityColor(r)}">
+      <input type="checkbox" data-tf="rarities" value="${r}"${f.rarities.includes(r) ? ' checked' : ''}><span>${r}</span></label>`).join('');
+  }
+  return Object.values(Ability).map((a) => `<label class="tf-chip ab">
+      <input type="checkbox" data-tf="abilities" value="${a}"${f.abilities.includes(a) ? ' checked' : ''}>${abilityIcon(a)}<span>${a}</span></label>`).join('');
+}
 
 function renderTrainer() {
   const t = game.trainer;
-  const rules = `
-    <ul>
-      <li><b>Vaga no mapa:</b> todo herói descansando (no Descanso ou na Casa) com a <b>Bateria 100%</b> vai trabalhar sozinho, até o mapa ter ${MAP_ACTIVE_LIMIT}.</li>
-      <li><b>Depósito → Banco:</b> o herói do Depósito com os <b>melhores status</b> (Poder + Velocidade + Estamina) troca de lugar com o herói de <b>piores status</b> do Banco, se for mais forte.</li>
-      <li>Ele olha <b>só os status</b>: não troca um herói sem Energia por outro com Energia.</li>
-    </ul>`;
   const btn = $('trainer-action');
   if (!t.owned) {
     const short = game.wallet.coins + 1e-9 < TRAINER_PRICE;
     $('trainer-body').innerHTML = `
-      <p>Contrate o Treinador para automatizar a troca de heróis.</p>${rules}
+      <p>Contrate o Treinador para automatizar a troca de heróis.</p>${trainerRules()}
       <div class="trainer-status">Preço: <span class="coin"></span> <b>${TRAINER_PRICE.toLocaleString('pt-BR')}</b> moedas (pagamento único)
       ${short ? `<br><span class="muted">Faltam ${(TRAINER_PRICE - game.wallet.coins).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} moedas.</span>` : ''}</div>`;
     btn.textContent = `Contratar · ${TRAINER_PRICE.toLocaleString('pt-BR')} moedas`;
     btn.disabled = short;
     btn.className = 'primary';
-  } else {
-    $('trainer-body').innerHTML = `
-      <div class="trainer-status">Status: <b style="color:${t.active ? '#4cd964' : '#aaa'}">${t.active ? 'Trabalhando' : 'Pausado'}</b> · trocas feitas: ${t.swaps}</div>
-      ${rules}
-      <p class="muted">Ao Renascer, o Treinador também é resetado.</p>`;
-    btn.textContent = t.active ? 'Pausar Treinador' : 'Ligar Treinador';
-    btn.disabled = false;
-    btn.className = t.active ? 'secondary' : 'primary';
+    return;
   }
+  $('trainer-body').innerHTML = `
+    <div class="trainer-status" id="trainer-live">${trainerLiveText()}</div>
+    <h4>⚙️ Configuração</h4>
+    <label class="tf-batch">Validar o Depósito a cada
+      <select id="trainer-batch">${TRAINER_BATCH_OPTIONS.map((n) => `<option value="${n}"${n === t.batch ? ' selected' : ''}>${n}</option>`).join('')}</select>
+      herói(s) novo(s) no Depósito</label>
+    <p class="muted">Os filtros valem só para o Depósito de Heróis: o Treinador só considera os heróis com uma raridade marcada <b>e</b> pelo menos uma habilidade marcada. O que não está marcado ele ignora.</p>
+    <div class="tf-head"><b>Raridades</b>
+      <span><button class="secondary" data-tf-all="rarities">Todas</button><button class="secondary" data-tf-none="rarities">Nenhuma</button></span></div>
+    <div class="tf-grid">${trainerFilterChips('rarities')}</div>
+    <div class="tf-head"><b>Habilidades</b>
+      <span><button class="secondary" data-tf-all="abilities">Todas</button><button class="secondary" data-tf-none="abilities">Nenhuma</button></span></div>
+    <div class="tf-grid ab">${trainerFilterChips('abilities')}</div>
+    <details class="tf-rules"><summary>Como o Treinador funciona</summary>${trainerRules()}
+      <p class="muted">Ao Renascer, o Treinador também é resetado.</p></details>`;
+  btn.textContent = t.active ? 'Pausar Treinador' : 'Ligar Treinador';
+  btn.disabled = false;
+  btn.className = t.active ? 'secondary' : 'primary';
 }
+
+// Filtros mudaram: salva e valida o Depósito de novo no próximo quadro.
+function trainerFiltersChanged() {
+  game.requestTrainerCheck();
+  saveGame(game);
+  setHTML('trainer-live', trainerLiveText());
+}
+
+$('trainer-body').addEventListener('change', (e) => {
+  const t = game.trainer;
+  if (e.target.id === 'trainer-batch') {
+    t.batch = Number(e.target.value) || TRAINER_DEFAULT_BATCH;
+    trainerFiltersChanged();
+    return;
+  }
+  const box = e.target.closest('input[data-tf]');
+  if (!box) return;
+  const list = t.filters[box.dataset.tf];
+  const i = list.indexOf(box.value);
+  if (box.checked && i === -1) list.push(box.value);
+  if (!box.checked && i !== -1) list.splice(i, 1);
+  trainerFiltersChanged();
+});
+$('trainer-body').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-tf-all], button[data-tf-none]');
+  if (!btn) return;
+  const kind = btn.dataset.tfAll || btn.dataset.tfNone;
+  const all = kind === 'rarities' ? [...Rarity] : Object.values(Ability);
+  game.trainer.filters[kind] = btn.dataset.tfAll ? all : [];
+  document.querySelectorAll(`#trainer-body input[data-tf="${kind}"]`).forEach((el) => { el.checked = !!btn.dataset.tfAll; });
+  trainerFiltersChanged();
+});
 
 function updateTrainerDot() {
   const dot = $('trainer-dot');
@@ -177,6 +244,7 @@ $('trainer-action').addEventListener('click', () => {
     showToast('🧑‍🏫 Treinador contratado! Ele já está organizando os seus heróis.');
   } else {
     t.active = !t.active;
+    if (t.active) game.requestTrainerCheck();
     showToast(t.active ? '🧑‍🏫 Treinador ligado.' : '🧑‍🏫 Treinador pausado.');
   }
   saveGame(game);
@@ -186,4 +254,9 @@ $('trainer-action').addEventListener('click', () => {
 });
 updateTrainerDot();
 // Com a janela aberta, o status e as trocas atualizam sozinhos.
-setInterval(() => { if ($('trainer-modal').classList.contains('open')) renderTrainer(); }, 1000);
+// Só o texto de status é atualizado (os filtros não são redesenhados).
+setInterval(() => {
+  if (!$('trainer-modal').classList.contains('open')) return;
+  if (game.trainer.owned && $('trainer-live')) setHTML('trainer-live', trainerLiveText());
+  else if (!game.trainer.owned) renderTrainer();
+}, 1000);

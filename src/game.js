@@ -70,7 +70,21 @@ const WHEEL_SPIN_DROP_TYPE = ObjectType.BAU_TIER03;
 
 // Treinador (0.9.14): comprado uma vez na aba Heróis.
 const TRAINER_PRICE = 10000;
-const TRAINER_CHECK_SECONDS = 2; // a cada quanto tempo ele compara Banco e Depósito
+// 0.9.16: o Treinador só compara Banco e Depósito quando o Depósito recebe
+// `batch` heróis novos (ou quando os filtros mudam), e só olha os heróis do
+// Depósito que passam nos filtros de raridade e de habilidade.
+const TRAINER_BATCH_OPTIONS = Object.freeze([1, 5, 10, 25, 50]);
+const TRAINER_DEFAULT_BATCH = 10;
+function defaultTrainerFilters() {
+  return { rarities: [...Rarity], abilities: Object.values(Ability) };
+}
+// Herói do Depósito que o Treinador considera: raridade marcada e pelo
+// menos uma habilidade marcada.
+function trainerAccepts(filters, hero) {
+  if (!filters.rarities.includes(hero.rarity)) return false;
+  for (const a of hero.abilities) if (filters.abilities.includes(a)) return true;
+  return false;
+}
 
 // Força de um herói para o Treinador: só os status (Poder + Velocidade +
 // Estamina). A Energia não conta, de propósito.
@@ -93,7 +107,9 @@ class Game {
     this.wallet = new Wallet();
     this.rebirths = 0; // Renasceres feitos (0.9.11): os bônus nunca resetam
     // Treinador (0.9.14): owned = comprado; active = ligado.
-    this.trainer = { owned: false, active: true, timer: 0, swaps: 0 };
+    // 0.9.16: arrivals = heróis que chegaram ao Depósito desde a última
+    // validação; batch = quantos disparam a validação; filters = o que ele olha.
+    this.trainer = { owned: false, active: true, swaps: 0, arrivals: 0, batch: TRAINER_DEFAULT_BATCH, filters: defaultTrainerFilters(), pending: false };
     // Essência (0.9.10): moeda nova. Todo baú dá entre 0,01 e 1,00.
     this.essence = new Wallet();
     this.house = new House();
@@ -264,6 +280,7 @@ class Game {
     if (this.isDepotFull) return false;
     Object.assign(hero, { location: HeroLocation.DEPOSITO, moveTo: null, progress: 0, path: [], plan: null, idle: false, waitingBomb: false });
     this.depot.push(hero);
+    this.trainer.arrivals++;
     return true;
   }
 
@@ -377,7 +394,13 @@ class Game {
     if (this.trainer.owned || !this.wallet.spend(TRAINER_PRICE)) return false;
     this.trainer.owned = true;
     this.trainer.active = true;
+    this.trainer.pending = true; // valida o Depósito logo ao contratar
     return true;
+  }
+
+  // Pede uma validação no próximo quadro (ex.: filtros mudaram).
+  requestTrainerCheck() {
+    this.trainer.pending = true;
   }
 
   // 1) Vaga no mapa + herói descansando (Descanso ou Casa) com a Bateria
@@ -392,11 +415,15 @@ class Game {
       if (this.isMapFull) break;
       if (isBatteryFull(hero)) this.sendToMap(hero);
     }
-    t.timer -= dt;
-    if (t.timer > 0) return;
-    t.timer = TRAINER_CHECK_SECONDS;
-    for (let i = 0; i < HERO_LIMIT && this.depot.length && this.heroes.length; i++) {
-      const best = this.depot.reduce((a, h) => (heroPower(h) > heroPower(a) ? h : a));
+    if (!t.pending && t.arrivals < t.batch) return;
+    t.pending = false;
+    t.arrivals = 0;
+    t.checks = (t.checks || 0) + 1;
+    // Só os heróis do Depósito que passam nos filtros, ordenados uma vez.
+    const pool = this.depot.filter((h) => trainerAccepts(t.filters, h))
+      .sort((a, b) => heroPower(b) - heroPower(a));
+    for (const best of pool) {
+      if (!this.heroes.length) break;
       const worst = this.heroes.reduce((a, h) => (heroPower(h) < heroPower(a) ? h : a));
       if (heroPower(best) <= heroPower(worst)) break;
       if (!this.swapWithDepot(best, worst)) break;
