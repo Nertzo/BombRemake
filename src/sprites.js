@@ -1277,7 +1277,8 @@ for (const [name, sprite] of Object.entries(HERO_SPRITES)) HERO_PORTRAITS[name] 
 // dir: 'front' | 'side' (virado para a direita) | 'back'; frame: -1 parado, 0..3 andando.
 function heroSprite(hero, dir = 'front', frame = -1) {
   const set = HERO_SPRITES[heroBaseName(hero)] || HERO_SPRITES.Ninja;
-  return set[dir][frame + 1];
+  const frames = set[dir] || set.front;
+  return frames[frame + 1] || frames[0];
 }
 
 // Direção e quadro de quem anda de (x, y) para (tx, ty); progress 0..1 na célula.
@@ -1285,7 +1286,9 @@ function heroWalkPose(x, y, tx, ty, progress, prevDir = 'front') {
   const dx = tx - x, dy = ty - y;
   if (!dx && !dy) return { dir: prevDir, frame: -1, flip: false };
   const dir = Math.abs(dx) >= Math.abs(dy) ? 'side' : dy > 0 ? 'front' : 'back';
-  return { dir, frame: Math.floor(progress * 4) % 4, flip: dir === 'side' && dx < 0 };
+  // 0.9.9i: progresso fora de 0..1 (ou inválido) nunca gera um quadro inexistente.
+  const p = Number.isFinite(progress) ? Math.min(Math.max(progress, 0), 0.999) : 0;
+  return { dir, frame: Math.floor(p * 4), flip: dir === 'side' && dx < 0 };
 }
 
 // <img> do herói para cartões e menus.

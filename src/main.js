@@ -522,7 +522,11 @@ function frame(now) {
   // Agenda o próximo quadro antes de tudo: se algo der erro neste quadro, o
   // jogo continua rodando em vez de travar de vez.
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000);
+  // 0.9.9i: o horário do quadro pode vir um pouco ANTES do `last` (ao voltar
+  // para a aba, `last` é posto com performance.now()). Tempo negativo deixava
+  // o herói andando com progresso negativo e o desenho pedia um quadro de
+  // caminhada que não existe (erro "drawHeroes ... not of type").
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   last = now;
   // Cada parte tem a sua proteção: um erro no desenho não para o jogo, e um
   // erro no jogo não congela a tela nem os botões.
