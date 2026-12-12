@@ -1,6 +1,6 @@
 // Aba Renascer (0.9.11): progresso até a meta, bônus e o botão (o debuff fica só no Glossário).
 // Usa `game`, `$`, `showToast`, `saveGame`, `fmtEssence`, `essenceIcon` e
-// `autosaveBlocked` do main.js.
+// `autosaveBlocked` da interface (src/ui).
 
 const REBORN_FLAG_KEY = 'bomber-idle-reborn';
 const fmtMoney = (v) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 });

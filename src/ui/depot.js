@@ -1,0 +1,123 @@
+// Depósito de Heróis (lista, Alocar, Excluir).
+// (Parte do antigo main.js, dividido na 0.9.29. Veja docs/ARQUITETURA.md.)
+
+// ---------- Depósito (aba Heróis) ----------
+
+let pendingDeleteId = null; // herói esperando o clique de confirmação da exclusão
+let swapDepotId = null;     // herói do Depósito escolhido para Alocar
+
+function heroInfoBlock(h, extra = '') {
+  return `
+    ${heroPortrait(h)}
+    <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
+    <div class="depot-info">
+      <div><b>${h.name}</b> <span class="badge">Nv. ${h.level}</span>${extra}</div>
+      <div class="stats">${statsLine(h)} ${h.abilities.size ? `<span class="ability-row">${abilityIcons(h)}</span>` : '· sem habilidades'}</div>
+    </div>`;
+}
+
+function renderDepot() {
+  const swapHero = game.depot.find((h) => h.id === swapDepotId) || null;
+  if (!swapHero) swapDepotId = null;
+
+  // Alocar: escolher um espaço vazio da aba Heróis ou um herói ativo para trocar.
+  if (swapHero) {
+    const free = HERO_LIMIT - game.heroes.length;
+    $('depot-note').textContent = `Alocar ${swapHero.name}: escolha um espaço vazio ou um herói ativo para trocar `
+      + '(o herói ativo escolhido vai para o Depósito de Heróis).';
+    const where = (h) => `<span class="badge">${h.location === HeroLocation.CASA ? 'Na casa' : h.location === HeroLocation.RESERVA ? 'Descanso' : 'No mapa'}</span>`;
+    const emptySlot = free > 0 ? `
+      <div class="depot-row empty-slot">
+        <div class="depot-info"><b>Espaço vazio</b> <span class="badge">${free} de ${HERO_LIMIT} livre(s)</span>
+          <div class="stats">${swapHero.name} sai do Depósito de Heróis e entra no Banco de Heróis${game.isMapFull ? ' (em Descanso: o mapa já tem 10 trabalhando)' : ' (vai trabalhar no mapa)'}.</div></div>
+        <button class="primary" data-depot-act="allocate-empty" data-id="${swapHero.id}">Alocar aqui</button>
+      </div>` : '';
+    setHTML('depot-list', `
+      <div class="depot-row marked-swap">${heroInfoBlock(swapHero, ' <span class="badge">Depósito de Heróis</span>')}
+        <button class="secondary" data-depot-act="swap-cancel" data-id="${swapHero.id}">Cancelar</button>
+      </div>
+      <div class="muted" style="margin:4px 0">Alocar em:</div>
+      ${emptySlot}
+      ${game.heroes.map((h) => `
+        <div class="depot-row">${heroInfoBlock(h, ` ${where(h)}`)}
+          <button class="primary" data-depot-act="swap-with" data-id="${h.id}">Trocar</button>
+        </div>`).join('')}`);
+    return;
+  }
+
+  $('depot-note').textContent = `${game.depot.length}/${DEPOT_LIMIT} heróis guardados. `
+    + 'Heróis do Depósito de Heróis ficam fora do jogo (não trabalham). Quando abre vaga no Banco de Heróis, o herói de maior Tier do Depósito entra sozinho. "Alocar" coloca o herói direto num espaço vazio do Banco de Heróis; com o Banco cheio, escolha um herói ativo para trocar. Também podem ser usados na Fusão.';
+  const sorted = [...game.depot].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity) || a.id - b.id);
+  setHTML('depot-list', sorted.length ? sorted.map((h) => {
+    const confirming = pendingDeleteId === h.id;
+    return `
+      <div class="depot-row">${heroInfoBlock(h)}
+        <button class="primary" data-depot-act="swap" data-id="${h.id}">Alocar</button>
+        <button class="danger" data-depot-act="delete" data-id="${h.id}">${confirming ? 'Confirmar exclusão' : 'Excluir'}</button>
+      </div>`;
+  }).join('') : emptyBox('O Depósito de Heróis está vazio.'));
+}
+
+$('open-depot').addEventListener('click', () => {
+  pendingDeleteId = null;
+  swapDepotId = null;
+  renderDepot();
+  $('depot-modal').classList.add('open');
+});
+$('depot-close').addEventListener('click', () => $('depot-modal').classList.remove('open'));
+$('depot-list').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-depot-act]');
+  if (!btn || btn.disabled) return;
+  const id = Number(btn.dataset.id);
+  const act = btn.dataset.depotAct;
+  if (act === 'swap-cancel') {
+    swapDepotId = null;
+    renderDepot();
+    return;
+  }
+  if (act === 'allocate-empty') {
+    const hero = game.depot.find((h) => h.id === swapDepotId);
+    if (hero && game.allocateFromDepot(hero)) showToast(`${hero.name} foi alocado num espaço vazio do Banco de Heróis.`);
+    swapDepotId = null;
+    saveGame(game);
+    renderDepot();
+    renderPanels();
+    return;
+  }
+  if (act === 'swap-with') {
+    const incoming = game.depot.find((h) => h.id === swapDepotId);
+    const outgoing = game.heroes.find((h) => h.id === id);
+    if (incoming && outgoing && game.swapWithDepot(incoming, outgoing)) {
+      if (selectedId === outgoing.id) selectedId = null;
+      showToast(`${incoming.name} foi alocado no lugar de ${outgoing.name}, que foi para o Depósito de Heróis.`);
+    }
+    swapDepotId = null;
+    saveGame(game);
+    renderDepot();
+    renderPanels();
+    return;
+  }
+  const hero = game.depot.find((h) => h.id === id);
+  if (!hero) return;
+  if (act === 'swap') {
+    pendingDeleteId = null;
+    // Com vaga no Banco de Heróis: aloca direto no espaço vazio, sem segundo clique.
+    if (!game.isHeroLimitReached) {
+      if (game.allocateFromDepot(hero)) {
+        const where = hero.location === HeroLocation.MAPA ? 'e já está trabalhando no mapa' : 'e está em Descanso (o mapa já tem 10 trabalhando)';
+        showToast(`${hero.name} foi alocado num espaço vazio do Banco de Heróis ${where}.`);
+      }
+    } else {
+      swapDepotId = id; // Banco cheio: escolher um herói ativo para trocar
+    }
+  } else if (pendingDeleteId !== id) {
+    pendingDeleteId = id; // primeiro clique: pede confirmação
+  } else {
+    game.deleteDepotHero(hero);
+    pendingDeleteId = null;
+  }
+  saveGame(game);
+  renderDepot();
+  renderPanels();
+});
+$('buy-result-ok').addEventListener('click', () => $('buy-result-modal').classList.remove('open'));

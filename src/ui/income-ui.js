@@ -11,7 +11,7 @@
 //    recarrega (na Casa do jogador, se tiver, ou no Descanso).
 //    Média por hora = moedas/hora trabalhando × fração do tempo trabalhando.
 // Não entram recompensas de mapa concluído, missões, Roleta e cupons.
-// Usa `game`, `$`, `setHTML`, `heroPortrait`, `rarityColor` e `showTab` do main.js.
+// Usa `game`, `$`, `setHTML`, `heroPortrait`, `rarityColor` e `showTab` da interface (src/ui).
 
 const INCOME_SIM_SECONDS = 30 * 60; // 30 minutos de jogo simulados
 const INCOME_SIM_DT = 0.2;

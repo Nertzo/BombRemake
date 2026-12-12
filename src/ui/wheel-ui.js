@@ -1,5 +1,5 @@
 // Aba Roleta: desenho da roda, giro animado e resultado.
-// Usa `game`, `$`, `renderPanels` e `showHeroPopup` do main.js.
+// Usa `game`, `$`, `renderPanels` e `showHeroPopup` da interface (src/ui).
 
 const wheelCanvas = $('wheel');
 const wheelCtx = wheelCanvas.getContext('2d');

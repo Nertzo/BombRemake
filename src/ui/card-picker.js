@@ -2,7 +2,7 @@
 // Evolução, Re-Roll de Habilidade e Ascensão) no lugar das listas de texto.
 // Mostra os heróis do Banco e do Depósito como cartas, com filtro de ordem.
 // Usa `$`, `heroCardTile`, `statIcon`, `heroStat`, `rarityColor` e
-// `findOwnedHero` do main.js.
+// `findOwnedHero` da interface (src/ui).
 
 const CARD_SORTS = Object.freeze([
   { id: 'rarity-desc', label: 'Raridade: maior → menor' },
