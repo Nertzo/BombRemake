@@ -13,7 +13,7 @@ let lastAscensionText = '';
 function renderReroll() {
   if (!findOwnedHero(rerollHeroId)) rerollHeroId = null;
   const h = findOwnedHero(rerollHeroId);
-  $('reroll-pick').textContent = h ? '🃏 Trocar herói' : '🃏 Escolher um Herói';
+  $('reroll-pick').textContent = h ? 'Trocar herói' : 'Escolher um Herói';
   setHTML('reroll-info', h
     ? `${selectedHeroSlot(h)}
        <div class="lab-abilities"><b>Habilidades atuais (${h.abilities.size}):</b> ${abilityIcons(h) || '<span class="muted">nenhuma</span>'}</div>`
@@ -78,7 +78,7 @@ function ascensionCostText(h) {
 function renderAscension() {
   if (!findOwnedHero(ascensionHeroId)) ascensionHeroId = null;
   const h = findOwnedHero(ascensionHeroId);
-  $('ascension-pick').textContent = h ? '🃏 Trocar herói' : '🃏 Escolher um Herói';
+  $('ascension-pick').textContent = h ? 'Trocar herói' : 'Escolher um Herói';
   setHTML('ascension-info', h
     ? `${selectedHeroSlot(h)}
        <div>Ascensões: <b>${h.ascensions || 0}/${heroAscensionLimit(h)}</b> (limite da raridade ${h.rarity})</div>

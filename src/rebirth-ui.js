@@ -6,7 +6,6 @@ const REBORN_FLAG_KEY = 'bomber-idle-reborn';
 const fmtMoney = (v) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 const fmtPct = (v, d = 2) => `${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: d })}%`;
 
-let rebirthConfirmUntil = 0;
 let rebirthStaticKey = '';
 
 function rebirthBonusRows(count) {
@@ -14,22 +13,19 @@ function rebirthBonusRows(count) {
   const next = rebirthBonuses(count + 1);
   const pp = (v) => `+${(v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} p.p.`;
   return [
-    ['🪙 Ganho de moedas', `+${fmtPct(now.coins)}`, `+${fmtPct(next.coins)}`],
-    [`${essenceIcon()} Ganho de Essência`, `+${fmtPct(now.essence)}`, `+${fmtPct(next.essence)}`],
-    ['📦 Baús raros (Tier 3, 4 e 5, cada)', pp(now.rareChest), pp(next.rareChest)],
-    ['💎 Heróis raros (Super Raro, Épico, Lendário e Super Lendário, cada)', pp(now.rareHero / 100), pp(next.rareHero / 100)],
-    ['🎡 Giro da Roleta no baú de ouro', pp(now.spinTicket), pp(next.spinTicket)],
-    ['🎟️ Cupom de desconto nos blocos', pp(now.coupon), pp(next.coupon)],
+    ['Ganho de moedas', `+${fmtPct(now.coins)}`, `+${fmtPct(next.coins)}`],
+    ['Ganho de Essência', `+${fmtPct(now.essence)}`, `+${fmtPct(next.essence)}`],
+    ['Baús raros (Tier 3, 4 e 5, cada)', pp(now.rareChest), pp(next.rareChest)],
+    ['Heróis raros (Super Raro, Épico, Lendário e Super Lendário, cada)', pp(now.rareHero / 100), pp(next.rareHero / 100)],
+    ['Giro da Roleta no baú de ouro', pp(now.spinTicket), pp(next.spinTicket)],
+    ['Cupom de desconto nos blocos', pp(now.coupon), pp(next.coupon)],
   ];
 }
 
 function renderRebirthStatic() {
   const n = game.rebirths;
-  const goal = game.rebirthGoal;
-  const debuff = game.incomeDebuff;
   const can = game.canRebirth;
-  const confirming = can && performance.now() < rebirthConfirmUntil;
-  const key = `${n}|${can}|${debuff}|${confirming}`;
+  const key = `${n}|${can}`;
   if (key === rebirthStaticKey) return;
   rebirthStaticKey = key;
   const rows = rebirthBonusRows(n);
@@ -37,12 +33,10 @@ function renderRebirthStatic() {
     <div class="rebirth-box">
       <div class="rebirth-head">
         <div><b>Renasceres feitos:</b> ${n}</div>
-        <div><b>Meta:</b> <span class="coin"></span> ${fmtMoney(goal)} moedas</div>
       </div>
       <div class="rebirth-progress"><div id="rebirth-fill"></div><span id="rebirth-pct"></span></div>
-      <div class="muted" id="rebirth-balance"></div>
-      <button class="${confirming ? 'danger' : 'primary'} rebirth-btn" id="rebirth-btn" ${can ? '' : 'disabled'}>
-        ${confirming ? '⚠️ Confirmar Renascer: todo o progresso será apagado' : can ? '🌅 Renascer' : '🌅 Renascer (alcance a meta)'}
+      <button class="primary rebirth-btn${can ? ' on' : ''}" id="rebirth-btn" ${can ? '' : 'disabled'}>
+        ${can ? 'Você Pode Renascer' : 'Você ainda não pode renascer'}
       </button>
     </div>
 
@@ -61,7 +55,7 @@ function renderRebirthStatic() {
       <ul>
         <li><b>Apagado:</b> moedas, Essência, todos os heróis (Banco, Depósito e jaulas), Casa e upgrades dela, Perks, cupons, giros extras e mapas concluídos.</li>
         <li><b>Mantido:</b> os bônus do Renascer, o giro grátis do dia e o progresso das Missões Semanais.</li>
-        <li>Você recomeça com 1 herói gratuito. A próxima meta sobe 25%: <span class="coin"></span> ${fmtMoney(rebirthGoal(n + 1))} moedas.</li>
+        <li>Você recomeça com 1 herói gratuito. A próxima meta fica 25% maior.</li>
       </ul>
     </div>`;
   $('rebirth-btn').addEventListener('click', onRebirthClick);
@@ -73,18 +67,18 @@ function renderRebirthPage() {
   const ratio = Math.min(1, game.wallet.coins / goal);
   $('rebirth-fill').style.width = `${ratio * 100}%`;
   $('rebirth-pct').textContent = `${(ratio * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
-  $('rebirth-balance').textContent = `Saldo: ${game.wallet.format()} / ${fmtMoney(goal)} moedas`;
 }
 
+// 0.9.26: o clique abre o pop-up "Tem certeza?" (Sim / Ainda Não).
 function onRebirthClick() {
   if (!game.canRebirth) return;
-  if (performance.now() >= rebirthConfirmUntil) {
-    rebirthConfirmUntil = performance.now() + 5000; // 2º clique em até 5 s
-    renderRebirthPage();
-    return;
-  }
-  doRebirth();
+  $('rebirth-confirm-modal').classList.add('open');
 }
+$('rebirth-confirm-no').addEventListener('click', () => $('rebirth-confirm-modal').classList.remove('open'));
+$('rebirth-confirm-yes').addEventListener('click', () => {
+  $('rebirth-confirm-modal').classList.remove('open');
+  doRebirth();
+});
 
 // Reset completo: um jogo novo que guarda só os Renasceres, o giro do dia e
 // as Missões Semanais.
@@ -111,7 +105,7 @@ function showRebornWelcome() {
   try { id = localStorage.getItem(REBORN_FLAG_KEY); localStorage.removeItem(REBORN_FLAG_KEY); } catch { /* nada */ }
   if (!id) return;
   const hero = game.heroes.find((h) => String(h.id) === id);
-  if (hero) showHeroPopup(hero, `🌅 Você renasceu! (${game.rebirths}º Renascer)`, 'Seus bônus do Renascer já estão valendo. Este é o seu novo herói inicial.');
+  if (hero) showHeroPopup(hero, `Você renasceu! (${game.rebirths}º Renascer)`, 'Seus bônus do Renascer já estão valendo. Este é o seu novo herói inicial.');
 }
 
 game.applyRebirthGlobals();
