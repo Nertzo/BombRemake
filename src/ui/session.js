@@ -88,8 +88,8 @@ function runOfflineProgress(seconds) {
           <div><span class="coin"></span> <b>+${coins}</b> moedas</div>
           ${r.essence > 0 ? `<div>${essenceIcon()} <b>+${fmtEssence(r.essence)}</b> Essências</div>` : ''}
           <div><b>${r.mapsCleared}</b> mapa(s) limpo(s)</div>
-          ${r.caged > 0 ? `<div><b>+${r.caged}</b> herói(s) em jaula para libertar</div>` : ''}
         </div>
+        ${offlineDetails(r)}
         ${events.length ? `<div class="muted" style="text-align:left">${events.slice(-MAX_EVENTS).map((ev) => `• ${ev.text}`).join('<br>')}
           ${events.length > MAX_EVENTS ? `<br>… e mais ${events.length - MAX_EVENTS} recompensa(s)` : ''}</div>` : ''}
         ${r.capped ? `<p class="muted">O progresso offline vai até ${OFFLINE_MAX_SECONDS / 3600} horas.</p>` : ''}`;
@@ -97,5 +97,40 @@ function runOfflineProgress(seconds) {
       renderPanels();
     });
 }
+
+// Resumo ao voltar (0.9.33): baús quebrados por tier, heróis ganhos, giros,
+// cupons e Perks, com atalhos para a tela de cada um.
+const OFFLINE_CHEST_ORDER = [ObjectType.BAU_TIER05, ObjectType.BAU_TIER04, ObjectType.BAU_TIER03, ObjectType.BAU_TIER02, ObjectType.BAU_TIER01];
+const OFFLINE_MAX_HEROES = 8;
+
+function offlineDetails(r) {
+  const chests = OFFLINE_CHEST_ORDER.filter((t) => r.chests[t])
+    .map((t) => `<span class="offline-chip" title="${CHEST_NAMES[t]}"><img class="offline-sprite" src="${SPRITES[t].toDataURL()}" alt=""> ×${fmtN(r.chests[t])}</span>`).join('');
+  const heroes = [...r.heroes].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity));
+  const heroList = heroes.slice(0, OFFLINE_MAX_HEROES).map((h) => `<span class="offline-chip">${heroPortrait(h, 'mini-portrait')} <span class="rarity" style="color:${rarityColor(h.rarity)}">${h.rarity}</span></span>`).join('')
+    + (heroes.length > OFFLINE_MAX_HEROES ? `<span class="offline-chip">+${heroes.length - OFFLINE_MAX_HEROES}</span>` : '');
+  const coupons = Object.entries(r.coupons).map(([d, n]) => `${n}× ${d}%`).join(' · ');
+  const rows = [];
+  if (chests) rows.push(`<div class="offline-row"><b>Baús quebrados</b><div class="offline-chips">${chests}</div></div>`);
+  if (heroes.length) rows.push(`<div class="offline-row"><b>Heróis ganhos (${heroes.length})</b><div class="offline-chips">${heroList}</div></div>`);
+  if (r.caged > 0) rows.push(`<div class="offline-row"><b>Heróis em jaula</b> +${r.caged} para libertar</div>`);
+  if (r.spins) rows.push(`<div class="offline-row"><b>Giros da Roleta</b> +${r.spins}</div>`);
+  if (coupons) rows.push(`<div class="offline-row"><b>Cupons</b> ${coupons}</div>`);
+  if (r.perks) rows.push(`<div class="offline-row"><b>Perks de Upgrade</b> +${r.perks}</div>`);
+  const go = [];
+  if (heroes.length || r.caged > 0 || r.perks) go.push(['herois', r.caged > 0 ? 'Libertar heróis' : 'Ver heróis']);
+  if (r.spins) go.push(['roleta', 'Girar a Roleta']);
+  if (coupons) go.push(['loja', 'Usar cupons']);
+  return (rows.length ? `<div class="offline-details">${rows.join('')}</div>` : '')
+    + (go.length ? `<div class="offline-go">${go.map(([tab, label]) => `<button class="secondary" data-offline-go="${tab}">${label}</button>`).join('')}</div>` : '');
+}
+
+$('offline-body').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-offline-go]');
+  if (!btn) return;
+  $('offline-modal').classList.remove('open');
+  if (typeof setModeScreen === 'function') setModeScreen(false);
+  showTab(btn.dataset.offlineGo);
+});
 
 $('offline-ok').addEventListener('click', () => $('offline-modal').classList.remove('open'));

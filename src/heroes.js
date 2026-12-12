@@ -78,13 +78,9 @@ const HERO_MAX_LEVEL = 100;
 const HERO_MAX_STARS = 25;
 const STARS_PER_SET = 5;
 const LEVELS_PER_STAR = 50;
-const ELEVATION_COSTS = Object.freeze([
-  1000, 5000, 20000, 50000, 100000,                 // ★ 1–5   (dourado)
-  150000, 200000, 300000, 400000, 500000,           // ★ 6–10  (azul)
-  750000, 1000000, 1250000, 1500000, 2000000,       // ★ 11–15 (verde neon)
-  2500000, 3000000, 4000000, 5000000, 6000000,      // ★ 16–20 (vermelho)
-  7500000, 10000000, 12500000, 15000000, 20000000,  // ★ 21–25 (roxo neon)
-]);
+// Elevação em Essência (0.9.33): 50 na 1ª Estrela e +50 a cada uma (50, 100, 150…).
+const ELEVATION_ESSENCE_STEP = 50;
+const ELEVATION_COSTS = Object.freeze(Array.from({ length: HERO_MAX_STARS }, (_, i) => ELEVATION_ESSENCE_STEP * (i + 1)));
 const STAR_SET_COLORS = Object.freeze(['#f5c542', '#1e90ff', '#39ff14', '#ff2b2b', '#c13bff']);
 const STAR_SET_NAMES = Object.freeze(['Dourado', 'Azul', 'Verde Neon', 'Vermelho', 'Roxo Neon']);
 
@@ -309,6 +305,13 @@ const EVOLUTION_COIN_COST = Object.freeze({
   'Comum': 50, 'Raro': 100, 'Super Raro': 250, 'Épico': 500, 'Lendário': 5000,
   'Super Lendário': 50000, 'Mega': 100000, 'Super Mega': 250000, 'Místico': 500000, 'Super Místico': 1000000,
 });
+
+// Custo extra em Essência (0.9.33) pela raridade de DESTINO da Evolução.
+const EVOLUTION_ESSENCE_COST = Object.freeze({ 'Mega': 5000, 'Super Mega': 10000, 'Místico': 15000, 'Super Místico': 20000 });
+function evolutionEssenceCost(rarity) {
+  const to = Rarity[Rarity.indexOf(rarity) + 1];
+  return (to && EVOLUTION_ESSENCE_COST[to]) || 0;
+}
 
 // Parte do atributo que conta para o limite de Status: base + fusão.
 // O bônus de upgrade (0.9.9d) fica fora e pode passar do limite.

@@ -59,7 +59,9 @@ function updateEvolutionStatus() {
   else if (evolutionCandidates(main).length) setHTML('evolution-list', n ? heroDeck(picked) : '');
   const ok = !!main && game.canEvolve(main, picked);
   const evoCost = main ? EVOLUTION_COIN_COST[main.rarity] : 0;
+  const essCost = main ? evolutionEssenceCost(main.rarity) : 0;
   const enough = game.wallet.coins + 1e-9 >= evoCost;
+  const enoughEss = game.essence.coins + 1e-9 >= essCost;
   let preview = '';
   if (main && nextRarity(main.rarity)) {
     const to = nextRarity(main.rarity);
@@ -68,14 +70,15 @@ function updateEvolutionStatus() {
     preview = `<div><b>${main.rarity}</b> → <b style="color:${rarityColor(to)}">${to}</b> · limite de Status ${RARITY_STAT_LIMITS[main.rarity].toLocaleString('pt-BR')} → <b>${RARITY_STAT_LIMITS[to].toLocaleString('pt-BR')}</b></div>`
       + `<div>Base nova: ${statIcon('poder')}${range('poder')} · ${statIcon('velocidade')}${range('velocidade')} · ${statIcon('estamina')}${range('estamina')} (nunca diminui) · ${statIcon('bombas')}<b>${def.stats.bombas[0]}</b> · ${statIcon('distancia')}<b>${def.stats.distancia[0]}</b> · Habilidades <b>${def.abilityCount}</b></div>`
       + `<div class="muted">Os bônus de Fusão e Upgrade continuam. ${n === EVOLUTION_COST ? `${EVOLUTION_COST} heróis ${main.rarity} serão destruídos.` : ''}</div>`
-      + `<div class="${enough ? '' : 'error-text'}">Custo: <span class="coin"></span> <b>${fmtCost(evoCost)}</b>${enough ? '' : ` · faltam ${fmtCost(evoCost - game.wallet.coins)} moedas`}</div>`;
+      + `<div class="${enough ? '' : 'error-text'}">Custo: <span class="coin"></span> <b>${fmtCost(evoCost)}</b>${enough ? '' : ` · faltam ${fmtCost(evoCost - game.wallet.coins)} moedas`}</div>`
+      + (essCost ? `<div class="${enoughEss ? '' : 'error-text'}">+ ${essenceIcon()} <b>${fmtEssence(essCost)}</b> Essências${enoughEss ? '' : ` · faltam ${fmtEssence(essCost - game.essence.coins)}`}</div>` : '');
   }
   setHTML('evolution-preview', preview);
   setHTML('evolution-result', lastEvolutionText);
   const btn = $('evolution-confirm');
   btn.disabled = !ok;
   btn.className = evolutionConfirming && ok ? 'danger' : 'primary';
-  const evoTxt = main && nextRarity(main.rarity) ? ` · ${fmtCost(evoCost)} moedas` : '';
+  const evoTxt = main && nextRarity(main.rarity) ? ` · ${fmtCost(evoCost)} moedas${essCost ? ` + ${fmtEssence(essCost)} Essências` : ''}` : '';
   btn.textContent = (evolutionConfirming && ok ? 'Confirmar evolução' : 'Evoluir') + evoTxt;
 }
 
@@ -86,7 +89,7 @@ function renderEvolution() {
   const top = fusionCandidates().filter((h) => !nextRarity(h.rarity)).map((h) => h.id);
   $('evolution-main-pick').textContent = main ? 'Trocar herói' : 'Escolher um Herói';
   setHTML('evolution-main-info', main
-    ? selectedHeroSlot(main) + `<div class="muted">Evolui para <b>${nextRarity(main.rarity)}</b> gastando ${EVOLUTION_COST} heróis ${main.rarity} e <span class="coin"></span> ${fmtCost(EVOLUTION_COIN_COST[main.rarity])}.</div>`
+    ? selectedHeroSlot(main) + `<div class="muted">Evolui para <b>${nextRarity(main.rarity)}</b> gastando ${EVOLUTION_COST} heróis ${main.rarity} e <span class="coin"></span> ${fmtCost(EVOLUTION_COIN_COST[main.rarity])}${evolutionEssenceCost(main.rarity) ? ` + ${essenceIcon()} ${fmtEssence(evolutionEssenceCost(main.rarity))}` : ''}.</div>`
     : '<div class="muted">Escolha o herói que vai evoluir.</div>');
   const list = evolutionCandidates(main);
   const valid = new Set(list.map((h) => h.id));

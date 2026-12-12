@@ -258,6 +258,11 @@ function simulateOffline(game, seconds, onProgress, onDone) {
     essence: game.essence.coins,
     maps: game.mapsCompleted,
     caged: game.cagedHeroes.length,
+    heroIds: new Set([...game.heroes, ...game.depot].map((h) => h.id)),
+    spins: game.wheel.extraSpins,
+    perks: game.upgradePerks,
+    coupons: { ...game.shop.coupons },
+    chests: { ...game.chestBreaks },
   };
   let done = 0;
   let cancelled = false;
@@ -288,6 +293,12 @@ function simulateOffline(game, seconds, onProgress, onDone) {
         essence: game.essence.coins - before.essence,
         mapsCleared: game.mapsCompleted - before.maps,
         caged: game.cagedHeroes.length - before.caged,
+        // Resumo ao voltar (0.9.33)
+        heroes: [...game.heroes, ...game.depot].filter((h) => !before.heroIds.has(h.id)),
+        spins: Math.max(0, game.wheel.extraSpins - before.spins),
+        perks: Math.max(0, game.upgradePerks - before.perks),
+        coupons: Object.fromEntries(Object.entries(game.shop.coupons).map(([k, v]) => [k, Math.max(0, v - (before.coupons[k] || 0))]).filter(([, v]) => v > 0)),
+        chests: Object.fromEntries(Object.entries(game.chestBreaks).map(([k, v]) => [k, v - (before.chests[k] || 0)]).filter(([, v]) => v > 0)),
       });
     }
   }

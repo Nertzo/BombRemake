@@ -126,6 +126,7 @@ class Game {
     // esperando o jogador escolher quais excluir.
     this.pendingPurchase = null;
     this.missions = new WeeklyMissions();
+    this.chestBreaks = {};  // baús quebrados por tipo nesta sessão (resumo ao voltar, 0.9.33)
     this.upgradePerks = 0;  // Perks de Upgrade de Herói grátis (a cada 25 mapas)
     this.upgradeQuantity = 1; // Melhorar: 1x, 10x, 50x, 100x, 1000x ou 'max'
     this.events = [];       // avisos para a interface (recompensas, missões)

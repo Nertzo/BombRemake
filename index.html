@@ -496,6 +496,13 @@
       font-size: 15px;
     }
     .offline-summary .coin { display: inline-block; vertical-align: -2px; }
+    .offline-details { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; text-align: left; }
+    .offline-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .offline-chips { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+    .offline-chip { display: inline-flex; align-items: center; gap: 3px; }
+    .offline-sprite { width: 24px; height: 24px; image-rendering: pixelated; }
+    .offline-chip .mini-portrait { width: 24px; height: 24px; image-rendering: pixelated; }
+    .offline-go { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0; }
     #offline-ok[hidden] { display: none; }
     .house-content {
       display: flex;
@@ -1862,7 +1869,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.32</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.33</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1931,6 +1938,7 @@
       <p id="depot-note"></p>
       <div class="depot-list" id="depot-list"></div>
       <div class="modal-actions">
+        <button class="danger" id="depot-bulk-delete">Excluir em lote</button>
         <button class="secondary" id="depot-close">Fechar</button>
       </div>
     </div>
@@ -2113,61 +2121,61 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.32"></script>
-  <script src="src/map.js?v=0.9.32"></script>
-  <script src="src/generator.js?v=0.9.32"></script>
-  <script src="src/heroes.js?v=0.9.32"></script>
-  <script src="src/wallet.js?v=0.9.32"></script>
-  <script src="src/rebirth.js?v=0.9.32"></script>
-  <script src="src/house.js?v=0.9.32"></script>
-  <script src="src/shop.js?v=0.9.32"></script>
-  <script src="src/wheel.js?v=0.9.32"></script>
-  <script src="src/missions.js?v=0.9.32"></script>
-  <script src="src/ai.js?v=0.9.32"></script>
-  <script src="src/game.js?v=0.9.32"></script>
-  <script src="src/game/economy.js?v=0.9.32"></script>
-  <script src="src/game/roster.js?v=0.9.32"></script>
-  <script src="src/game/trainer.js?v=0.9.32"></script>
-  <script src="src/game/lab.js?v=0.9.32"></script>
-  <script src="src/game/house.js?v=0.9.32"></script>
-  <script src="src/game/rewards.js?v=0.9.32"></script>
-  <script src="src/game/combat.js?v=0.9.32"></script>
-  <script src="src/sprites.js?v=0.9.32"></script>
-  <script src="src/sprites/hero-front.js?v=0.9.32"></script>
-  <script src="src/sprites/hero-side-back.js?v=0.9.32"></script>
-  <script src="src/sprites/heroes.js?v=0.9.32"></script>
-  <script src="src/sprites/coins.js?v=0.9.32"></script>
-  <script src="src/menu-icons.js?v=0.9.32"></script>
-  <script src="src/ability-icons.js?v=0.9.32"></script>
-  <script src="src/render.js?v=0.9.32"></script>
-  <script src="src/save.js?v=0.9.32"></script>
+  <script src="src/objects.js?v=0.9.33"></script>
+  <script src="src/map.js?v=0.9.33"></script>
+  <script src="src/generator.js?v=0.9.33"></script>
+  <script src="src/heroes.js?v=0.9.33"></script>
+  <script src="src/wallet.js?v=0.9.33"></script>
+  <script src="src/rebirth.js?v=0.9.33"></script>
+  <script src="src/house.js?v=0.9.33"></script>
+  <script src="src/shop.js?v=0.9.33"></script>
+  <script src="src/wheel.js?v=0.9.33"></script>
+  <script src="src/missions.js?v=0.9.33"></script>
+  <script src="src/ai.js?v=0.9.33"></script>
+  <script src="src/game.js?v=0.9.33"></script>
+  <script src="src/game/economy.js?v=0.9.33"></script>
+  <script src="src/game/roster.js?v=0.9.33"></script>
+  <script src="src/game/trainer.js?v=0.9.33"></script>
+  <script src="src/game/lab.js?v=0.9.33"></script>
+  <script src="src/game/house.js?v=0.9.33"></script>
+  <script src="src/game/rewards.js?v=0.9.33"></script>
+  <script src="src/game/combat.js?v=0.9.33"></script>
+  <script src="src/sprites.js?v=0.9.33"></script>
+  <script src="src/sprites/hero-front.js?v=0.9.33"></script>
+  <script src="src/sprites/hero-side-back.js?v=0.9.33"></script>
+  <script src="src/sprites/heroes.js?v=0.9.33"></script>
+  <script src="src/sprites/coins.js?v=0.9.33"></script>
+  <script src="src/menu-icons.js?v=0.9.33"></script>
+  <script src="src/ability-icons.js?v=0.9.33"></script>
+  <script src="src/render.js?v=0.9.33"></script>
+  <script src="src/save.js?v=0.9.33"></script>
   <!-- Interface (src/ui). Ordem importa: veja docs/ARQUITETURA.md. boot.js sempre por último. -->
-  <script src="src/ui/app.js?v=0.9.32"></script>
-  <script src="src/ui/format.js?v=0.9.32"></script>
-  <script src="src/ui/hero-bank.js?v=0.9.32"></script>
-  <script src="src/ui/panels.js?v=0.9.32"></script>
-  <script src="src/ui/loop.js?v=0.9.32"></script>
-  <script src="src/ui/map-input.js?v=0.9.32"></script>
-  <script src="src/ui/shop-buy.js?v=0.9.32"></script>
-  <script src="src/ui/depot.js?v=0.9.32"></script>
-  <script src="src/ui/lab-fusion.js?v=0.9.32"></script>
-  <script src="src/ui/lab-evolution.js?v=0.9.32"></script>
-  <script src="src/ui/missions-ui.js?v=0.9.32"></script>
-  <script src="src/ui/notices.js?v=0.9.32"></script>
-  <script src="src/ui/settings.js?v=0.9.32"></script>
-  <script src="src/ui/session.js?v=0.9.32"></script>
-  <script src="src/ui/mode-screen.js?v=0.9.32"></script>
-  <script src="src/ui/wheel-ui.js?v=0.9.32"></script>
-  <script src="src/ui/house-art.js?v=0.9.32"></script>
-  <script src="src/ui/house-scenes.js?v=0.9.32"></script>
-  <script src="src/ui/house-ui.js?v=0.9.32"></script>
-  <script src="src/ui/shop-ui.js?v=0.9.32"></script>
-  <script src="src/ui/income-ui.js?v=0.9.32"></script>
-  <script src="src/ui/info-ui.js?v=0.9.32"></script>
-  <script src="src/ui/rebirth-ui.js?v=0.9.32"></script>
-  <script src="src/ui/lab-extra-ui.js?v=0.9.32"></script>
-  <script src="src/ui/card-picker.js?v=0.9.32"></script>
-  <script src="src/ui/backup.js?v=0.9.32"></script>
-  <script src="src/ui/boot.js?v=0.9.32"></script>
+  <script src="src/ui/app.js?v=0.9.33"></script>
+  <script src="src/ui/format.js?v=0.9.33"></script>
+  <script src="src/ui/hero-bank.js?v=0.9.33"></script>
+  <script src="src/ui/panels.js?v=0.9.33"></script>
+  <script src="src/ui/loop.js?v=0.9.33"></script>
+  <script src="src/ui/map-input.js?v=0.9.33"></script>
+  <script src="src/ui/shop-buy.js?v=0.9.33"></script>
+  <script src="src/ui/depot.js?v=0.9.33"></script>
+  <script src="src/ui/lab-fusion.js?v=0.9.33"></script>
+  <script src="src/ui/lab-evolution.js?v=0.9.33"></script>
+  <script src="src/ui/missions-ui.js?v=0.9.33"></script>
+  <script src="src/ui/notices.js?v=0.9.33"></script>
+  <script src="src/ui/settings.js?v=0.9.33"></script>
+  <script src="src/ui/session.js?v=0.9.33"></script>
+  <script src="src/ui/mode-screen.js?v=0.9.33"></script>
+  <script src="src/ui/wheel-ui.js?v=0.9.33"></script>
+  <script src="src/ui/house-art.js?v=0.9.33"></script>
+  <script src="src/ui/house-scenes.js?v=0.9.33"></script>
+  <script src="src/ui/house-ui.js?v=0.9.33"></script>
+  <script src="src/ui/shop-ui.js?v=0.9.33"></script>
+  <script src="src/ui/income-ui.js?v=0.9.33"></script>
+  <script src="src/ui/info-ui.js?v=0.9.33"></script>
+  <script src="src/ui/rebirth-ui.js?v=0.9.33"></script>
+  <script src="src/ui/lab-extra-ui.js?v=0.9.33"></script>
+  <script src="src/ui/card-picker.js?v=0.9.33"></script>
+  <script src="src/ui/backup.js?v=0.9.33"></script>
+  <script src="src/ui/boot.js?v=0.9.33"></script>
 </body>
 </html>

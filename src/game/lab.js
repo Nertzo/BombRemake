@@ -53,12 +53,15 @@ class GameLabPart {
     if (Rarity.indexOf(main.rarity) >= Rarity.length - 1) return false;
     if (sacrifices.length !== EVOLUTION_COST || new Set(sacrifices).size !== EVOLUTION_COST) return false;
     if (this.wallet.coins + 1e-9 < EVOLUTION_COIN_COST[main.rarity]) return false;
+    if (this.essence.coins + 1e-9 < evolutionEssenceCost(main.rarity)) return false;
     return sacrifices.every((h) => h !== main && this.ownsHero(h) && h.rarity === main.rarity);
   }
 
   evolveHero(main, sacrifices) {
     if (!this.canEvolve(main, sacrifices)) return null;
+    const essenceCost = evolutionEssenceCost(main.rarity);
     if (!this.wallet.spend(EVOLUTION_COIN_COST[main.rarity])) return null;
+    if (essenceCost) this.essence.spend(essenceCost);
     for (const h of sacrifices) this.removeOwnedHero(h);
     const from = main.rarity;
     const to = Rarity[Rarity.indexOf(from) + 1];
@@ -84,12 +87,12 @@ class GameLabPart {
   }
 
   // Elevação (0.9.9g): +1 Estrela (até 25 desde a 0.9.10). Cada Estrela dá +50 de nível
-  // máximo. Custa 1.000 / 5.000 / 20.000 / 50.000 / 100.000 moedas.
+  // máximo. Custa Essência desde a 0.9.33: 50, 100, 150… (+50 por Estrela).
   // As Estrelas são do herói: não passam para outro na Fusão ou Evolução.
   elevateHero(hero) {
     if (!this.ownsHero(hero)) return false;
     const cost = heroElevationCost(hero);
-    if (cost === null || !this.wallet.spend(cost)) return false;
+    if (cost === null || !this.essence.spend(cost)) return false;
     hero.stars = (hero.stars || 0) + 1;
     return true;
   }

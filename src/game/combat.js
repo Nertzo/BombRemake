@@ -41,7 +41,10 @@ class GameCombatPart {
           this.pushEvent(`Cupom de desconto encontrado: ${discount}% na compra de heróis (Loja)`);
         }
       }
-      if (def.category === Category.BAU) this.trackMission(MissionCounter.BAUS);
+      if (def.category === Category.BAU) {
+        this.trackMission(MissionCounter.BAUS);
+        this.chestBreaks[result.object.type] = (this.chestBreaks[result.object.type] || 0) + 1;
+      }
       // Jaula: um herói preso fica esperando ser libertado na aba Heróis.
       // A raridade segue a mesma tabela da Loja.
       if (def.category === Category.JAULA) {
