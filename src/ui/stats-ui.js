@@ -71,7 +71,7 @@ function renderStatsPage() {
   </div>`);
 
   const byRarity = Rarity.filter((r) => st.heroesByRarity[r])
-    .map((r) => statsRow(`<span class="rarity" style="color:${rarityColor(r)}">${r}</span>`, statsInt(st.heroesByRarity[r]))).join('');
+    .map((r) => statsRow(`<span class="rarity" style="color:${rarityColor(r)}">${rarityIcon(r)}${r}</span>`, statsInt(st.heroesByRarity[r]))).join('');
   const heroes = statsBox('Heróis', `<div class="stats-grid">
     ${statsRow('Heróis conseguidos', statsInt(st.heroesObtained))}
     ${statsRow('No Banco de Heróis', `${game.heroes.length}/${HERO_LIMIT}`)}
@@ -81,7 +81,7 @@ function renderStatsPage() {
   </div>`);
 
   const bestBox = best ? statsBox('Seu melhor herói', `<div class="stats-best">${heroPortrait(best)}
-    <div><div><b>${best.name}</b> <span class="rarity" style="color:${rarityColor(best.rarity)}">${best.rarity}</span> <span class="badge">Nv. ${best.level}</span> ${starsBadge(best)}</div>
+    <div><div><b>${best.name}</b> <span class="rarity" style="color:${rarityColor(best.rarity)}">${rarityIcon(best.rarity)}${best.rarity}</span> <span class="badge">Nv. ${best.level}</span> ${starsBadge(best)}</div>
     <div class="stats">${statsLine(best)}</div></div></div>`) : '';
 
   const lab = statsBox('Laboratório e melhorias', `<div class="stats-grid">

@@ -143,7 +143,7 @@ function incomeResultHTML(r, single) {
     </div>
     ${single ? '' : `<div class="result-list income-rows">${[...r.rows].sort((a, b) => b.perHour - a.perHour).map((row) => `
       <div class="result-row">${heroPortrait(row.hero)}
-        <span class="rarity-pill" style="background:${rarityColor(row.hero.rarity)}">${row.hero.rarity}</span>
+        <span class="rarity-pill" style="background:${rarityColor(row.hero.rarity)}">${rarityIcon(row.hero.rarity)}${row.hero.rarity}</span>
         <b>${row.hero.name}</b>
         <span class="income-row-value"><span class="coin"></span> ${fmtCoins(row.perHour)}/h · trabalha ${pct(row.work)}</span>
       </div>`).join('')}</div>`}`;
@@ -186,7 +186,7 @@ function fillIncomeSelect() {
 function renderIncomeHero() {
   const h = findOwnedHero(Number($('income-hero-select').value));
   if (!h) { setHTML('income-hero-result', '<div class="muted">Escolha um herói do Banco ou do Depósito de Heróis para ver quanto ele farma sozinho.</div>'); return; }
-  setHTML('income-hero-info', `${heroPortrait(h, 'hero-portrait big')} <b>${h.name}</b> <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span><div class="stats">${statsLine(h)}</div>`);
+  setHTML('income-hero-info', `${heroPortrait(h, 'hero-portrait big')} <b>${h.name}</b> <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span><div class="stats">${statsLine(h)}</div>`);
   startIncome([h], 'income-hero-result', true);
 }
 

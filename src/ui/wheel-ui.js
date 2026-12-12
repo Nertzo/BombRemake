@@ -258,7 +258,7 @@ function finishAutoSpin() {
     <p class="muted">${results.length - empty} prêmio(s) · ${empty} vazio(s) · ${heroes.length} herói(s)</p>
     ${heroes.length ? `<div class="result-list">${heroes.map(({ hero: h, place }) => `
       <div class="result-row">${heroPortrait(h)}
-        <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
+        <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span>
         <b>${h.name}</b>${PLACE_LABELS[place] ? `<span class="badge">${PLACE_LABELS[place]}</span>` : ''}
       </div>`).join('')}</div>` : ''}`;
   $('wheel-result-modal').classList.add('open');

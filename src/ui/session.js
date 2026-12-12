@@ -107,7 +107,7 @@ function offlineDetails(r) {
   const chests = OFFLINE_CHEST_ORDER.filter((t) => r.chests[t])
     .map((t) => `<span class="offline-chip" title="${CHEST_NAMES[t]}"><img class="offline-sprite" src="${SPRITES[t].toDataURL()}" alt=""> ×${fmtN(r.chests[t])}</span>`).join('');
   const heroes = [...r.heroes].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity));
-  const heroList = heroes.slice(0, OFFLINE_MAX_HEROES).map((h) => `<span class="offline-chip">${heroPortrait(h, 'mini-portrait')} <span class="rarity" style="color:${rarityColor(h.rarity)}">${h.rarity}</span></span>`).join('')
+  const heroList = heroes.slice(0, OFFLINE_MAX_HEROES).map((h) => `<span class="offline-chip">${heroPortrait(h, 'mini-portrait')} <span class="rarity" style="color:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span></span>`).join('')
     + (heroes.length > OFFLINE_MAX_HEROES ? `<span class="offline-chip">+${heroes.length - OFFLINE_MAX_HEROES}</span>` : '');
   const coupons = Object.entries(r.coupons).map(([d, n]) => `${n}× ${d}%`).join(' · ');
   const rows = [];

@@ -13,7 +13,7 @@ pasta como está.
 | `src/` (gráficos) | `sprites.js` (mapa, baús, ícones), `src/sprites/` (heróis e moedas), `menu-icons.js`, `ability-icons.js`, `render.js`: pixel art gerada por código e desenho do mapa no canvas. | Só o canvas. |
 | `src/ui/` | **Interface**: telas, botões, pop-ups, avisos, configurações. | Sim. |
 | `tools/` | Verificação, teste no navegador e troca de versão. | — |
-| `assets/` | Fontes (com as licenças). | — |
+| `assets/` | Fontes (com as licenças) e `rarity/` (ícones de raridade desenhados pelo jogador). | — |
 
 Separar regra de interface permite simular o jogo sem navegador (as
 simulações de economia carregam só os arquivos de `src/`) e evita que uma

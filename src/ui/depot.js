@@ -9,7 +9,7 @@ let swapDepotId = null;     // herói do Depósito escolhido para Alocar
 function heroInfoBlock(h, extra = '') {
   return `
     ${heroPortrait(h)}
-    <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
+    <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span>
     <div class="depot-info">
       <div><b>${h.name}</b> <span class="badge">Nv. ${h.level}</span>${extra}</div>
       <div class="stats">${statsLine(h)} ${h.abilities.size ? `<span class="ability-row">${abilityIcons(h)}</span>` : '· sem habilidades'}</div>

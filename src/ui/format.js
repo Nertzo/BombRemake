@@ -61,7 +61,7 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
     <div class="${classes}" data-id="${h.id}">
       <div class="hero-head">
         ${heroPortrait(h)}
-        <b>${h.name}</b> <span class="rarity" style="color:${rarityColor(h.rarity)}">${h.rarity}</span>
+        <b>${h.name}</b> <span class="rarity" style="color:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span>
         <span class="badge" title="Nível máximo: ${heroMaxLevel(h)}">Nv. ${h.level}${h.level >= heroMaxLevel(h) ? ' (máx.)' : `/${heroMaxLevel(h)}`}</span>
         ${starsBadge(h)}
         <span class="status">${heroStatus(h)}</span>
@@ -179,4 +179,15 @@ const emptyBox = (text) => `<div class="empty">${text}</div>`;
 // Recarga de uma casa em % da Bateria por minuto (ex.: "8%").
 function fmtHousePct(def) {
   return `${(def.rechargePct * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
+}
+
+// Ícone de raridade (0.9.35): sigla desenhada pelo jogador (C, R, SR, E, L,
+// SL, M, SM, M, SM), para a raridade não depender só da cor.
+const RARITY_ICON_FILES = {
+  'Comum': 'comum', 'Raro': 'raro', 'Super Raro': 'super-raro', 'Épico': 'epico', 'Lendário': 'lendario',
+  'Super Lendário': 'super-lendario', 'Mega': 'mega', 'Super Mega': 'super-mega', 'Místico': 'mistico', 'Super Místico': 'super-mistico',
+};
+function rarityIcon(rarity, cls = 'rarity-icon') {
+  const file = RARITY_ICON_FILES[rarity];
+  return file ? `<img class="${cls}" src="assets/rarity/${file}.png" alt="" title="${rarity}">` : '';
 }

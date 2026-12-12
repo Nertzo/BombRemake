@@ -15,6 +15,7 @@ function bankCardTile(h) {
   return `<div class="inv-tile${h.id === bankSelectedId ? ' selected' : ''}" data-bank-id="${h.id}" style="--rc:${rarityColor(h.rarity)}" title="${h.name} · ${h.rarity}">
     <span class="inv-where">${where}</span>
     <span class="inv-tile-lv">Nv.${h.level}</span>
+    ${rarityIcon(h.rarity, 'rarity-icon inv-tile-rarity')}
     ${heroPortrait(h)}
     <span class="inv-tile-name">${h.name}</span>
     <div class="inv-energy${pct < LOW_ENERGY_PERCENT ? ' low' : ''}"><div style="width:${step}%"></div></div>
@@ -33,7 +34,7 @@ function bankDetail(h) {
       ${heroPortrait(h)}
       <div>
         <div class="bd-name">${h.name}</div>
-        <div class="bd-rarity" style="color:${rarityColor(h.rarity)}">${h.rarity}</div>
+        <div class="bd-rarity" style="color:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</div>
         <div><span class="badge">Nv. ${h.level}${h.level >= heroMaxLevel(h) ? ' (máx.)' : `/${heroMaxLevel(h)}`}</span> ${starsBadge(h)}</div>
         <div class="muted">${whereLabel}</div>
       </div>
@@ -89,7 +90,7 @@ function bankRow(h) {
       <div class="bank-info">
         <div class="bank-title">
           <b>${h.name}</b>
-          <span class="rarity-tag">${h.rarity}</span>
+          <span class="rarity-tag">${rarityIcon(h.rarity)}${h.rarity}</span>
           <span class="badge" title="Nível máximo: ${heroMaxLevel(h)}">Nv. ${h.level}${h.level >= heroMaxLevel(h) ? ' (máx.)' : `/${heroMaxLevel(h)}`}</span>
           ${starsBadge(h)}
           <span class="where ${where}">${whereLabel}</span>
