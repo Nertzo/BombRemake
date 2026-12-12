@@ -349,7 +349,22 @@ function drawMenuStats() {
   return finishMenuIcon(m);
 }
 
+// Livro aberto (Informações, 0.9.41): capa vermelha, páginas creme com linhas.
+function drawMenuBook() {
+  const m = menuCanvas();
+  const P = '#fff6dc', PS = '#e8d6a8', LN = '#9a8a6a', C = '#c83a2a', CD = '#8a1e14';
+  m.rect(1, 6, 22, 14, C); m.rect(1, 18, 22, 2, CD);           // capa
+  m.rect(2, 4, 9, 14, P); m.rect(13, 4, 9, 14, P);             // páginas
+  m.rect(2, 4, 9, 1, '#ffffff'); m.rect(13, 4, 9, 1, '#ffffff');
+  m.rect(9, 5, 2, 13, PS); m.rect(13, 5, 2, 13, PS);           // dobra
+  m.rect(11, 5, 2, 14, CD);                                    // lombada
+  for (const y of [7, 9, 11, 13, 15]) { m.rect(3, y, 5, 1, LN); m.rect(16, y, 5, 1, LN); }
+  m.rect(4, 2, 2, 5, '#3a7ad8'); m.px(4, 7, '#3a7ad8');        // marcador
+  return finishMenuIcon(m);
+}
+
 const MENU_ICONS = {
+  informacoes: drawMenuBook(),
   herois: drawMenuHero(),
   casa: drawMenuHouse(),
   loja: drawMenuShop(),
@@ -375,6 +390,7 @@ document.querySelectorAll('img[data-icon]').forEach((img) => {
 });
 
 // Ícone de bateria (0.9.21): pilha verde em pixel art, usado no lugar do emoji.
+let BATTERY_ICON_URL = ''; // ícone da Bateria (CSS e Glossário)
 (() => {
   const c = makeSprite((api) => {
     const K = '#1a1020';
@@ -387,5 +403,6 @@ document.querySelectorAll('img[data-icon]').forEach((img) => {
   }, 16);
   const crop = document.createElement('canvas'); crop.width = 12; crop.height = 16;
   crop.getContext('2d').drawImage(c, 0, 0);
-  document.documentElement.style.setProperty('--battery-icon', `url(${crop.toDataURL()})`);
+  BATTERY_ICON_URL = crop.toDataURL();
+  document.documentElement.style.setProperty('--battery-icon', `url(${BATTERY_ICON_URL})`);
 })();

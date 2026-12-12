@@ -22,10 +22,6 @@ function renderPanels() {
       ? describeCell(hover.x, hover.y)
       : 'Passe o mouse sobre uma célula · clique num herói para ver o alvo dele (quadrado vermelho)';
     renderHeroDetail();
-    const onMap = game.mapHeroes;
-    setHTML('map-heroes', onMap.length
-      ? onMap.map((h) => heroCard(h, { full: false, clickable: true })).join('')
-      : emptyBox('Nenhum herói no mapa. Envie heróis da Casa para o mapa.'));
   }
 
   const caged = game.cagedHeroes.length;

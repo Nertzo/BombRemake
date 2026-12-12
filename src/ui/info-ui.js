@@ -47,6 +47,27 @@ function infoSprite(canvas) {
   return `<img class="info-sprite" src="${canvas.toDataURL()}" alt="">`;
 }
 
+// Ícone em pixel art no título de uma seção (0.9.41: no lugar dos emojis).
+function infoIcon(src) {
+  return src ? `<img class="info-title-icon" src="${src}" alt="">` : '';
+}
+const INFO_ICONS = {
+  jogo: () => ICONS.bombas,
+  atributos: () => ICONS.poder,
+  bateria: () => BATTERY_ICON_URL,
+  raridades: () => RARITY_ICONS['Épico'],
+  habilidades: () => ABILITY_ICONS[Ability.RARIDADE_BAU],
+  upgrade: () => MENU_ICONS.rendimento,
+  lab: () => MENU_ICONS.laboratorio,
+  baus: () => SPRITES[ObjectType.BAU_TIER03].toDataURL(),
+  roleta: () => MENU_ICONS.roleta,
+  casas: () => MENU_ICONS.casa,
+  loja: () => MENU_ICONS.loja,
+  renascer: () => MENU_ICONS.renascer,
+  missoes: () => MENU_ICONS.estatisticas,
+};
+const infoTitle = (key, text) => `${infoIcon(INFO_ICONS[key]())}${text}`;
+
 function infoSection(title, body, open = false) {
   return `<details${open ? ' open' : ''}><summary>${title}</summary><div class="info-section">${body}</div></details>`;
 }
@@ -65,7 +86,7 @@ function buildGlossary() {
   const spawnTotal = SPAWN_TABLE.reduce((s, e) => s + e.chance, 0);
   const spawnChance = (type) => (SPAWN_TABLE.find((e) => e.type === type).chance / spawnTotal) * FILL_CHANCE;
 
-  sections.push(infoSection('🎮 Como o jogo funciona', `
+  sections.push(infoSection(infoTitle('jogo', 'Como o jogo funciona'), `
     <p>Os heróis andam sozinhos pelo mapa colocando bombas. Cada bomba explode em <b>${BOMB_FUSE_SECONDS} segundos</b>, em cruz, até o Range do herói.</p>
     <ul>
       <li><b>Baús</b> dão moedas. <b>Jaulas</b> prendem heróis que você liberta em "Libertar" (aba Heróis). <b>Blocos</b> podem soltar cupons de desconto.</li>
@@ -74,14 +95,14 @@ function buildGlossary() {
       <li><b>Banco de Heróis:</b> até ${HERO_LIMIT} heróis, dos quais até ${MAP_ACTIVE_LIMIT} trabalham no mapa ao mesmo tempo.</li>
       <li><b>Depósito de Heróis:</b> até ${fmtN(DEPOT_LIMIT)} heróis guardados, fora do jogo. Quando abre vaga no Banco, o herói de maior raridade do Depósito entra sozinho.</li>
       <li>O jogo continua rendendo com a página fechada: ao voltar, o progresso do tempo fora é calculado.</li>
-      <li><b>🧑‍🏫 Treinador</b> (aba Heróis, ${fmtN(TRAINER_PRICE)} moedas, pagamento único): com vaga no mapa, manda trabalhar quem está descansando com a Bateria 100%; e troca o herói de melhores status do Depósito pelo de piores status do Banco. Ele olha só os status (Poder + Velocidade + Estamina), nunca a Energia. A troca é validada quando o Depósito recebe heróis novos (a cada 1, 5, 10, 25 ou 50, você escolhe; padrão ${TRAINER_DEFAULT_BATCH}). Clicando de novo no Treinador você configura filtros de raridade e de habilidade: no Depósito ele só considera heróis com uma raridade marcada e pelo menos uma habilidade marcada.</li>
+      <li><b>${infoIcon(MENU_ICONS.treinador)}Treinador</b> (aba Heróis, ${fmtN(TRAINER_PRICE)} moedas, pagamento único): com vaga no mapa, manda trabalhar quem está descansando com a Bateria 100%; e troca o herói de melhores status do Depósito pelo de piores status do Banco. Ele olha só os status (Poder + Velocidade + Estamina), nunca a Energia. A troca é validada quando o Depósito recebe heróis novos (a cada 1, 5, 10, 25 ou 50, você escolhe; padrão ${TRAINER_DEFAULT_BATCH}). Clicando de novo no Treinador você configura filtros de raridade e de habilidade: no Depósito ele só considera heróis com uma raridade marcada e pelo menos uma habilidade marcada.</li>
     </ul>`, true));
 
-  sections.push(infoSection('📊 Atributos', Object.keys(ATTRIBUTE_GLOSSARY).map((k) => `
+  sections.push(infoSection(infoTitle('atributos', 'Atributos'), Object.keys(ATTRIBUTE_GLOSSARY).map((k) => `
     <div class="info-row">${statIcon(k)}<div><b>${ATTRIBUTES[k].label}</b><br>${ATTRIBUTE_GLOSSARY[k]}</div></div>`).join('')
-    + `<p class="muted">Nos cartões, o número verde (+N) é o bônus de Fusão e o azul (⬆N) é o bônus de Upgrade.</p>`));
+    + `<p class="muted">Nos cartões, o número verde (+N) é o bônus de Fusão e o azul (▲N) é o bônus de Upgrade.</p>`));
 
-  sections.push(infoSection('🔋 Bateria e Energia', `
+  sections.push(infoSection(infoTitle('bateria', 'Bateria e Energia'), `
     <ul>
       <li>Cada bomba colocada gasta <b>1 de Energia</b> da Bateria (Bateria: 50 de Energia por ponto de Estamina até 30, 5 por ponto de 31 a 50 e 2 por ponto acima de 50, contando base, Fusão, Upgrade e Ascensão).</li>
       <li><b>Trabalhando no mapa</b> o herói não recarrega sozinho; só as habilidades de recarga funcionam.</li>
@@ -91,7 +112,7 @@ function buildGlossary() {
       <li>O botão <b>Trabalho</b> manda o herói de volta antes disso, desde que tenha Energia para 1 bomba e haja vaga no mapa. A barra fica vermelha abaixo de 20%.</li>
     </ul>`));
 
-  sections.push(infoSection('💎 Raridades', infoTable(
+  sections.push(infoSection(infoTitle('raridades', 'Raridades'), infoTable(
     ['Raridade', 'Chance na Loja', 'Atributos base', 'Bombas / Range', 'Habilidades', 'Limite de Status', 'Custo na Fusão', 'Dá na Fusão', 'Evoluir custa'],
     Rarity.map((r) => {
       const def = RARITY_DEFS[r];
@@ -111,12 +132,12 @@ function buildGlossary() {
     }),
   ) + `<p class="muted">Limite de Status: o máximo de Poder, Velocidade e Estamina (base + Fusão) de cada raridade. O bônus de Upgrade pode passar do limite.</p>`));
 
-  sections.push(infoSection('✨ Habilidades', `<p>Cada herói nasce com habilidades sorteadas, no número da raridade dele (Comum 1 … Super Místico 10), sem repetir.</p>`
+  sections.push(infoSection(infoTitle('habilidades', 'Habilidades'), `<p>Cada herói nasce com habilidades sorteadas, no número da raridade dele (Comum 1 … Super Místico 10), sem repetir.</p>`
     + Object.values(Ability).map((a) => `
       <div class="info-row">${abilityIcon(a)}<div><b>${a}</b><br>${ABILITY_GLOSSARY[a] || ''}</div></div>`).join('')));
 
   const upgradeCost = (lv) => fmtN(heroUpgradeCost(lv));
-  sections.push(infoSection('⬆ Upgrade e Elevação', `
+  sections.push(infoSection(infoTitle('upgrade', 'Upgrade e Elevação'), `
     <p><b>Upgrade (botão Melhorar):</b> sobe 1 nível e dá <b>+${HERO_UPGRADE_GAIN} em Poder, Velocidade e Estamina</b>. Esse bônus pode passar do limite de Status.</p>
     <ul>
       <li>Custa ${upgradeCost(1)} moedas no Nv. 1 e +${HERO_UPGRADE_COST_STEP} moedas por nível (Nv. 50 → ${upgradeCost(50)}, Nv. 99 → ${upgradeCost(99)}).</li>
@@ -128,7 +149,7 @@ function buildGlossary() {
     ${infoTable(['Estrela', 'Visual', 'Custo', 'Nível máximo'], ELEVATION_COSTS.map((c, i) => [`${i + 1}`, starsBadge({ stars: i + 1 }), `${fmtN(c)} Essências`, fmtN(HERO_MAX_LEVEL + LEVELS_PER_STAR * (i + 1))]))}
     <p class="muted">As Estrelas são do herói: não passam para outro na Fusão nem na Evolução.</p>`));
 
-  sections.push(infoSection('🧪 Laboratório: Fusão, Evolução, Re-Roll e Ascensão', `
+  sections.push(infoSection(infoTitle('lab', 'Laboratório: Fusão, Evolução, Re-Roll e Ascensão'), `
     <p><b>Fusão:</b> os heróis da direita são destruídos e o da esquerda ganha um valor fixo em Poder, Velocidade e Estamina pela raridade de cada um (Comum +1, Raro +2, Super Raro +3, Épico +5, Lendário +7, Super Lendário +10, Mega +15, Super Mega +20, Místico +30, Super Místico +50), até o limite de Status da raridade; o que passar se perde.</p>
     <ul>
       <li>Cada herói da direita custa moedas pela raridade (tabela "Raridades"), mais o custo de todos os heróis que já foram fundidos nele.</li>
@@ -145,7 +166,7 @@ function buildGlossary() {
     ${infoTable(['Raridade', 'Ascensões máximas'], Rarity.map((r) => [rarityLabel(r), ASCENSION_LIMITS[r]]))}`));
 
   const chestTypes = [ObjectType.BAU_TIER01, ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
-  sections.push(infoSection('📦 Baús, jaulas e blocos', infoTable(
+  sections.push(infoSection(infoTitle('baus', 'Baús, jaulas e blocos'), infoTable(
     ['', 'Objeto', 'Vida', 'Recompensa', 'Chance por célula'],
     [
       ...chestTypes.map((t) => {
@@ -163,19 +184,19 @@ function buildGlossary() {
 
   const total = WHEEL_SLICES.length;
   const prizeName = (s) => (s.type === WheelPrize.HEROI && !s.rarities ? 'Herói aleatório (chances da Loja)' : wheelPrizeLabel(s));
-  sections.push(infoSection('🎡 Roleta da Sorte', `
+  sections.push(infoSection(infoTitle('roleta', 'Roleta da Sorte'), `
     <p>1 giro grátis por dia (reseta à meia-noite) + giros extras (baú de ouro, missão SpeedRun de Mapa e a própria Roleta). ${total} fatias com a mesma chance.</p>
     ${infoTable(['Prêmio', 'Fatias', 'Chance'], [
       ['Vazio', total - WHEEL_PRIZES.reduce((s, p) => s + p.count, 0), pctN((total - WHEEL_PRIZES.reduce((s, p) => s + p.count, 0)) / total, 2)],
       ...WHEEL_PRIZES.map((p) => [prizeName(p.slice), p.count, pctN(p.count / total, 2)]),
     ])}`));
 
-  sections.push(infoSection('🏠 Casas', infoTable(
+  sections.push(infoSection(infoTitle('casas', 'Casas'), infoTable(
     ['Casa', 'Heróis', 'Recarga', 'Preço'],
     HOUSE_TIERS.map((d) => [`Tier ${d.tier} · ${d.name}`, d.capacity, `${fmtHousePct(d)} da Bateria/min`, `${fmtN(d.price)} moedas`]),
   ) + `<p><b>Upgrade da Casa:</b> cada nível corta ${fmtN(HOUSE_UPGRADE_TIME_CUT * 100)}% do tempo de recarga na casa, até ${HOUSE_UPGRADE_MAX} níveis. Custa ${fmtN(houseUpgradeCost(0))} moedas no primeiro nível e depois 1.000, 2.000, 3.000…</p>`));
 
-  sections.push(infoSection('🛒 Loja', `
+  sections.push(infoSection(infoTitle('loja', 'Loja'), `
     <ul>
       <li>Cada herói custa <b>${SHOP_HERO_PRICE} moedas</b>; a raridade é sorteada com as chances da tabela "Raridades". Compre 1, 10 ou 15 de uma vez.</li>
       <li>Um cupom vale para a compra inteira (x1, x10 ou x15) e é gasto na compra.</li>
@@ -183,7 +204,7 @@ function buildGlossary() {
     </ul>`));
 
   const rb = rebirthBonuses(1);
-  sections.push(infoSection('🌅 Renascer', `
+  sections.push(infoSection(infoTitle('renascer', 'Renascer'), `
     <p>Na aba Renascer, ao juntar a meta de moedas (${fmtN(REBIRTH_FIRST_GOAL)} no 1º, +25% a cada Renascer, arredondando para cima), você pode Renascer: a conta é resetada por completo e você ganha bônus permanentes. Você tem <b>${game.rebirths}</b> Renascer(es).</p>
     <p><b>Bônus de cada Renascer</b> (somam a cada vez e nunca são apagados):</p>
     <ul>
@@ -194,7 +215,7 @@ function buildGlossary() {
     <p><b>Debuff de rendimento:</b> só vale enquanto o Renascer está liberado (saldo na meta). A faixa vem das moedas ganhas desde o último Renascer, e todos os ganhos de moedas e Essência caem: ${[...REBIRTH_DEBUFFS].reverse().map((d) => `${pctN(d.at, 0)} da meta: -${pctN(d.cut, 0)}`).join(' · ')}. Se você gastar e o saldo ficar abaixo da meta, o debuff some até poder renascer de novo. Bônus de porcentagem (Mais Ganho e Renascer) não são cortados.</p>
     <p class="muted">Mantidos ao Renascer: os bônus, o giro grátis do dia e as Missões Semanais. O resto (moedas, Essência, heróis, Casa, Perks, cupons, giros extras) recomeça do zero, com 1 herói gratuito.</p>`));
 
-  sections.push(infoSection('🏆 Missões e recompensas de mapa', `
+  sections.push(infoSection(infoTitle('missoes', 'Missões e recompensas de mapa'), `
     <p><b>Missões Semanais</b> (resetam toda segunda-feira). Cada etapa dá uma recompensa; a última etapa dá também a recompensa final.</p>
     ${infoTable(['Missão', 'Etapas', 'Recompensa da etapa', 'Recompensa final'], WEEKLY_MISSIONS.map((m) => [
       `<b>${m.label}</b><br><span class="muted">${m.desc}</span>`,

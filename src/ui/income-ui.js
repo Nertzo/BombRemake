@@ -172,21 +172,19 @@ function renderIncomeTeam(force = false) {
   startIncome(team, 'income-team-result', false);
 }
 
-function fillIncomeSelect() {
-  const sel = $('income-hero-select');
-  const current = sel.value;
-  const opt = (h) => `<option value="${h.id}">${h.name} · ${h.rarity} · Nv. ${h.level} · 🔥${heroStat(h, 'poder')} 👟${heroStat(h, 'velocidade')} ⚡${heroStat(h, 'estamina')}</option>`;
-  const byScore = (list) => [...list].sort((a, b) => heroPowerScore(b) - heroPowerScore(a));
-  sel.innerHTML = '<option value="">Escolha um herói...</option>'
-    + `<optgroup label="Banco de Heróis (${game.heroes.length})">${byScore(game.heroes).map(opt).join('')}</optgroup>`
-    + (game.depot.length ? `<optgroup label="Depósito de Heróis (${game.depot.length})">${byScore(game.depot).map(opt).join('')}</optgroup>` : '');
-  if (current && findOwnedHero(Number(current))) sel.value = current;
-}
+// Herói individual (0.9.41): escolhido nas cartas, como no Laboratório.
+let incomeHeroId = null;
 
 function renderIncomeHero() {
-  const h = findOwnedHero(Number($('income-hero-select').value));
-  if (!h) { setHTML('income-hero-result', '<div class="muted">Escolha um herói do Banco ou do Depósito de Heróis para ver quanto ele farma sozinho.</div>'); return; }
-  setHTML('income-hero-info', `${heroPortrait(h, 'hero-portrait big')} <b>${h.name}</b> <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span><div class="stats">${statsLine(h)}</div>`);
+  const h = findOwnedHero(incomeHeroId);
+  if (!h) incomeHeroId = null;
+  $('income-hero-pick').textContent = h ? 'Trocar herói' : 'Escolher um Herói';
+  if (!h) {
+    setHTML('income-hero-info', '');
+    setHTML('income-hero-result', '<div class="muted">Escolha um herói do Banco ou do Depósito de Heróis para ver quanto ele farma sozinho.</div>');
+    return;
+  }
+  setHTML('income-hero-info', selectedHeroSlot(h));
   startIncome([h], 'income-hero-result', true);
 }
 
@@ -196,13 +194,20 @@ function renderIncomePage() {
   $('income-team').hidden = incomeMode !== 'team';
   $('income-hero').hidden = incomeMode !== 'hero';
   if (incomeMode === 'team') renderIncomeTeam();
-  else { fillIncomeSelect(); renderIncomeHero(); }
+  else renderIncomeHero();
 }
 
 $('income-tab-team').addEventListener('click', () => { incomeMode = 'team'; renderIncomePage(); });
 $('income-tab-hero').addEventListener('click', () => { incomeMode = 'hero'; renderIncomePage(); });
 $('income-recalc').addEventListener('click', () => renderIncomeTeam(true));
-$('income-hero-select').addEventListener('change', renderIncomeHero);
+$('income-hero-pick').addEventListener('click', () => {
+  openCardPicker({
+    title: 'Escolher herói para o Rendimento',
+    candidates: () => [...game.heroes, ...game.depot],
+    selected: incomeHeroId ? [incomeHeroId] : [],
+    onOk: ([id]) => { incomeHeroId = id; renderIncomeHero(); },
+  });
+});
 
 // Abre a página ao entrar na aba (o cálculo só roda aqui, nunca em segundo plano).
 const showTabBeforeIncome = showTab;

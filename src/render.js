@@ -183,6 +183,49 @@ function drawExplosions(ctx, game) {
   }
 }
 
+// Heróis descansando dormem no mapa (0.9.41): deitados, sem aura, com "Z"
+// em pixel subindo. Desenhados antes das bombas, embaixo de tudo.
+function drawSleepingHeroes(ctx, game, selectedId) {
+  const s = TILE_SIZE;
+  ctx.imageSmoothingEnabled = false;
+  for (const h of game.sleepingHeroes) {
+    if (!game.sleepSpot(h)) continue;
+    const cx = (h.x + 0.5) * s;
+    const cy = (h.y + 0.5) * s;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + s * 0.3, s * 0.42, s * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (h.id === selectedId) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(cx, cy + s * 0.12);
+    ctx.rotate(-Math.PI / 2); // deitado
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(heroSprite(h, 'front', -1), -s * 0.4, -s * 0.4, s * 0.8, s * 0.8);
+    ctx.restore();
+    // "Z" subindo: 2 letras em ciclo, cada uma some ao chegar no topo.
+    ctx.font = `${Math.round(s * 0.28)}px "Press Start 2P", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#1a1030';
+    ctx.fillStyle = '#e8f4ff';
+    for (let i = 0; i < 2; i++) {
+      const t = ((game.time * 0.5 + i * 0.5 + h.id * 0.37) % 1);
+      ctx.globalAlpha = t < 0.8 ? 1 : (1 - t) / 0.2;
+      const zx = Math.round(cx + s * (0.22 + t * 0.15));
+      const zy = Math.round(cy - s * (0.1 + t * 0.45));
+      ctx.strokeText('Z', zx, zy);
+      ctx.fillText('Z', zx, zy);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
 function drawHeroes(ctx, game, selectedId, showTargets) {
   const s = TILE_SIZE;
   for (const h of game.mapHeroes) {
@@ -268,6 +311,7 @@ function drawPopups(ctx, game) {
 
 function drawGame(ctx, game, hover, selectedId, showTargets = false) {
   drawMap(ctx, game.map, hover);
+  drawSleepingHeroes(ctx, game, selectedId);
   drawBombs(ctx, game);
   drawExplosions(ctx, game);
   drawHeroes(ctx, game, selectedId, showTargets);

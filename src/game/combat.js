@@ -62,6 +62,31 @@ class GameCombatPart {
 
   // Nasce numa célula vazia: nunca em parede, Objeto_Destrutivo, baú, jaula
   // ou bomba; e, se houver espaço, longe de outro herói.
+  // Heróis do Banco que estão descansando (Descanso ou Casa) dormem no mapa
+  // (0.9.41): só visual, não bloqueiam ninguém. Ficam onde estavam ao sair;
+  // num mapa novo (ou se o lugar não estiver vazio) ganham uma célula vazia.
+  get sleepingHeroes() {
+    return this.heroes.filter((h) => h.location !== HeroLocation.MAPA);
+  }
+
+  sleepSpot(hero) {
+    const ok = (x, y) => Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0
+      && x < this.map.cols && y < this.map.rows && this.map.isEmpty(x, y);
+    if (hero.sleepMap === this.mapNumber && ok(hero.x, hero.y)) return hero;
+    if (!ok(hero.x, hero.y)) {
+      const busy = new Set([...this.heroes].filter((h) => h !== hero).map((h) => `${h.x},${h.y}`));
+      const free = [];
+      for (let y = 0; y < this.map.rows; y++) for (let x = 0; x < this.map.cols; x++) {
+        if (this.map.isEmpty(x, y) && !busy.has(`${x},${y}`)) free.push({ x, y });
+      }
+      if (!free.length) return null;
+      const cell = free[Math.floor(this.rng() * free.length)];
+      hero.x = cell.x; hero.y = cell.y;
+    }
+    hero.sleepMap = this.mapNumber;
+    return hero;
+  }
+
   placeHeroRandomly(hero) {
     const taken = new Set(this.mapHeroes.filter((h) => h !== hero).map((h) => this.map.index(h.x, h.y)));
     const free = [];
