@@ -214,6 +214,66 @@ function drawMenuRebirth() {
   return finishMenuIcon(m);
 }
 
+// ---------- Botões flutuantes do Banco de Heróis (0.9.20c) ----------
+function drawMenuDepot() {
+  // Caixote de madeira com cantos de ferro e travessa em X
+  const m = menuCanvas();
+  m.rect(3, 6, 18, 15, '#c07a3a');
+  for (let y = 6; y < 21; y += 5) m.rect(3, y, 18, 1, '#8a4a1e');
+  m.rect(3, 6, 18, 2, '#e0a060');
+  for (let i = 0; i < 14; i++) { m.px(4 + i, 8 + Math.floor(i * 12 / 14), '#7a3e14'); m.px(19 - i, 8 + Math.floor(i * 12 / 14), '#7a3e14'); }
+  m.rect(3, 6, 18, 1, '#f2c088');
+  m.rect(3, 20, 18, 1, '#6a3410');
+  [[3, 6], [18, 6], [3, 18], [18, 18]].forEach(([x, y]) => { m.rect(x, y, 3, 3, '#9aa4b8'); m.px(x + 1, y + 1, '#e2e8f4'); });
+  m.rect(9, 3, 6, 3, '#d8b26a'); m.rect(10, 3, 4, 1, '#f4dca0'); // etiqueta
+  return finishMenuIcon(m);
+}
+function drawMenuLab() {
+  // Frasco de laboratório com líquido verde borbulhando
+  const m = menuCanvas();
+  m.rect(9, 2, 6, 2, '#c9d6e8'); m.rect(10, 4, 4, 5, '#e6eef8');
+  for (let y = 9; y < 21; y++) {
+    const half = 2 + Math.floor((y - 9) * 0.75);
+    m.rect(12 - half, y, half * 2, 1, y < 12 ? '#e6eef8' : '#4ce060');
+  }
+  for (let y = 12; y < 21; y++) { const half = 2 + Math.floor((y - 9) * 0.75); m.px(12 - half, y, '#2a9a3a'); m.px(11 + half, y, '#2a9a3a'); }
+  m.rect(4, 20, 16, 1, '#2a9a3a');
+  m.rect(10, 13, 2, 2, '#b8ffbe'); m.px(14, 16, '#b8ffbe'); m.px(8, 17, '#b8ffbe'); m.rect(12, 18, 2, 1, '#b8ffbe');
+  m.px(11, 6, '#ffffff'); m.px(11, 7, '#ffffff'); m.px(9, 11, '#ffffff');
+  m.px(16, 1, '#7dff8a'); m.px(18, 3, '#b8ffbe'); m.px(6, 3, '#7dff8a');
+  return finishMenuIcon(m);
+}
+function drawMenuTrainer() {
+  // Apito prateado com cordão vermelho
+  const m = menuCanvas();
+  // cordão: um laço fino saindo da argola
+  for (let t = 0; t < 40; t++) {
+    const ang = (t / 40) * Math.PI * 2;
+    m.px(Math.round(15 + 5 * Math.cos(ang)), Math.round(5 + 3.4 * Math.sin(ang)), t < 20 ? '#e83a3a' : '#b02424');
+  }
+  for (let y = 9; y < 21; y++) for (let x = 3; x < 21; x++) {
+    const d = (x + 0.5 - 13) ** 2 + (y + 0.5 - 15) ** 2;
+    if (d <= 30) m.px(x, y, d < 10 && x < 13 && y < 15 ? '#ffffff' : d < 20 ? '#d6dce8' : '#8e98ac');
+  }
+  m.rect(4, 11, 9, 5, '#c2cada'); m.rect(4, 11, 9, 1, '#f2f5fa'); m.rect(4, 15, 9, 1, '#7a8498');
+  m.rect(13, 13, 3, 3, '#3a4258'); m.px(13, 13, '#5a6478');
+  m.rect(2, 10, 3, 6, '#ffcf4a'); m.rect(2, 10, 3, 1, '#fff0a8'); m.rect(2, 15, 3, 1, '#c88a10');
+  return finishMenuIcon(m);
+}
+function drawMenuRelease() {
+  // Cadeado dourado aberto
+  const m = menuCanvas();
+  for (let y = 2; y < 11; y++) for (let x = 5; x < 15; x++) {
+    const d = Math.sqrt((x + 0.5 - 10) ** 2 + ((y + 0.5 - 8) * 1.1) ** 2);
+    if (d >= 3 && d <= 5 && (y < 8 || x < 10)) m.px(x, y, d < 4 ? '#e2e8f4' : '#9aa4b8');
+  }
+  m.rect(5, 8, 2, 3, '#9aa4b8'); m.rect(6, 8, 1, 3, '#e2e8f4');
+  m.rect(6, 11, 14, 10, '#ffc42a'); m.rect(6, 11, 14, 2, '#fff0a0'); m.rect(6, 19, 14, 2, '#d08a10');
+  m.rect(6, 11, 1, 10, '#ffe27a'); m.rect(19, 11, 1, 10, '#c07a08');
+  m.rect(12, 14, 2, 2, '#5a3008'); m.rect(12, 16, 2, 2, '#3a1e04'); m.px(12, 14, '#7a4410');
+  return finishMenuIcon(m);
+}
+
 const MENU_ICONS = {
   herois: drawMenuHero(),
   casa: drawMenuHouse(),
@@ -221,10 +281,19 @@ const MENU_ICONS = {
   roleta: drawMenuWheel(),
   rendimento: drawMenuStonks(),
   renascer: drawMenuRebirth(),
+  deposito: drawMenuDepot(),
+  laboratorio: drawMenuLab(),
+  treinador: drawMenuTrainer(),
+  libertar: drawMenuRelease(),
 };
 
 // Coloca os ícones nos botões do menu.
 document.querySelectorAll('.menu-tile[data-tab]').forEach((b) => {
   const img = b.querySelector('.menu-icon');
   if (img && MENU_ICONS[b.dataset.tab]) img.src = MENU_ICONS[b.dataset.tab];
+});
+
+// Ícones dos botões flutuantes (data-icon).
+document.querySelectorAll('img[data-icon]').forEach((img) => {
+  if (MENU_ICONS[img.dataset.icon]) img.src = MENU_ICONS[img.dataset.icon];
 });

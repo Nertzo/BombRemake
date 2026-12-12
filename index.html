@@ -1232,6 +1232,187 @@
       body.mobile #map-title { flex: 1 1 auto; }
       body.mobile #toasts { top: 50px; left: auto; right: 8px; width: min(420px, 60vw); }
     }
+
+    /* =====================================================================
+       Tema retrô 8 bits (0.9.20c)
+       - Janelas de informação: "papel" claro com borda pixelada em degraus.
+       - Botões: dois tons coloridos, contorno escuro em degraus, texto
+         branco com contorno.
+       - Barras de informação (carteira, barras, selos): campo marrom com
+         moldura alaranjada.
+       A borda em degraus é feita com 4 sombras deslocadas só em um eixo,
+       que deixam os cantos "mordidos" como num sprite.
+       ===================================================================== */
+    @font-face {
+      font-family: 'Tiny5';
+      src: url('assets/fonts/tiny5-latin.woff2') format('woff2');
+      font-weight: 400; font-display: swap;
+    }
+    :root { --px-ink: #2a1c14; }
+    body { font-family: 'Tiny5', system-ui, sans-serif; font-size: 14px; }
+    header h1 { font-family: 'Press Start 2P', monospace; font-size: 14px; color: #ffcf4a; text-shadow: 2px 2px 0 #7a3a0a; }
+
+    /* ---- Papel (janelas e quadros de informação) ---- */
+    .modal, .pop-scroll, .inv-right, .hero, .toast, .house-preview, #page-mapa .map-info-paper {
+      --bg: #efe9dc; --surface: #fbf9f4; --card: #fbf9f4; --card2: #e9e2d2; --btn: #e2dac8; --btn2: #d3c9b3;
+      --panel: #f4efe4; --deep: #e6dfcf; --deep2: #ddd5c2; --line: #c2b8a2;
+      --text: #2b2430; --text2: #4b4250; --muted-c: #7b7280;
+      color: var(--text); color-scheme: light;
+    }
+    .modal, .hero, .toast {
+      background: #f7f4ec; border: none; border-radius: 0;
+      box-shadow: 0 -4px 0 var(--px-ink), 0 4px 0 var(--px-ink), -4px 0 0 var(--px-ink), 4px 0 0 var(--px-ink),
+        inset 0 4px 0 #ffffff, inset 0 -4px 0 #d8d0bf, 0 10px 0 4px rgba(0,0,0,0.25);
+    }
+    .hero { box-shadow: 0 -3px 0 var(--px-ink), 0 3px 0 var(--px-ink), -3px 0 0 var(--px-ink), 3px 0 0 var(--px-ink), inset 0 3px 0 #fff, inset 0 -3px 0 #d8d0bf; margin: 3px; }
+    .hero.selected { box-shadow: 0 -3px 0 #2fbf4a, 0 3px 0 #2fbf4a, -3px 0 0 #2fbf4a, 3px 0 0 #2fbf4a, inset 0 3px 0 #fff, inset 0 -3px 0 #d8d0bf; }
+    .toast { color: var(--text); }
+    .modal h3 { font-family: 'Press Start 2P', monospace; font-size: 14px; line-height: 1.5; color: #c2410c; text-shadow: 1px 1px 0 #ffd9a8; }
+    .modal p { opacity: 0.85; }
+    .pop-scroll { background: #f7f4ec; border: none; border-radius: 0; color: var(--text);
+      box-shadow: 0 -3px 0 #0d2a4d, 0 3px 0 #0d2a4d, -3px 0 0 #0d2a4d, 3px 0 0 #0d2a4d, inset 0 3px 0 #fff, inset 0 -3px 0 #d8d0bf; }
+    .inv-right { background: #f7f4ec; border: none; border-radius: 0; color: var(--text);
+      box-shadow: 0 -3px 0 #0d2a4d, 0 3px 0 #0d2a4d, -3px 0 0 #0d2a4d, 3px 0 0 #0d2a4d, inset 0 3px 0 #fff; }
+    /* Quadros internos do papel */
+    .bd-head, .bd-box {
+      background: #ffffff; border: none; border-radius: 0;
+      box-shadow: 0 -2px 0 #b9ae96, 0 2px 0 #b9ae96, -2px 0 0 #b9ae96, 2px 0 0 #b9ae96, inset 0 -3px 0 #ece6d8;
+      margin: 2px;
+    }
+    .bd-name { font-size: 16px; }
+    .bd-title { font-family: 'Press Start 2P', monospace; font-size: 9px; opacity: 1; color: #8a5a3a; letter-spacing: 0; }
+
+    /* ---- Moldura das janelas sobre o mapa ---- */
+    .inv-window {
+      border: none; border-radius: 0;
+      background: linear-gradient(#5db2ff 0 50%, #3a92ea 50% 100%);
+      box-shadow: 0 -4px 0 #0b1e3a, 0 4px 0 #0b1e3a, -4px 0 0 #0b1e3a, 4px 0 0 #0b1e3a,
+        inset 0 4px 0 #a8dcff, inset 0 -4px 0 #2569b8, 0 12px 0 4px rgba(0,0,0,0.3);
+    }
+    .inv-left { border: none; border-radius: 0; background: #2d68a8;
+      box-shadow: 0 -3px 0 #0d2a4d, 0 3px 0 #0d2a4d, -3px 0 0 #0d2a4d, 3px 0 0 #0d2a4d, inset 0 3px 0 #1e4f86; }
+    .inv-ribbon { border: none; border-radius: 0;
+      box-shadow: 0 -3px 0 #5a0b16, 0 3px 0 #5a0b16, -3px 0 0 #5a0b16, 3px 0 0 #5a0b16, inset 0 3px 0 #ffb0b8, inset 0 -3px 0 #b02a3c; }
+    .inv-close { border: none; border-radius: 0; background: linear-gradient(#ff8a8a 0 50%, #ec4a4a 50% 100%);
+      font-family: 'Press Start 2P', monospace; font-size: 14px; text-shadow: 2px 2px 0 #5a0b0b;
+      box-shadow: 0 -3px 0 #3a0808, 0 3px 0 #3a0808, -3px 0 0 #3a0808, 3px 0 0 #3a0808, inset 0 3px 0 #ffc4c4, inset 0 -3px 0 #b42a2a; }
+    .inv-tile { border-radius: 0; border: none;
+      box-shadow: 0 -3px 0 color-mix(in srgb, var(--rc) 45%, #000), 0 3px 0 color-mix(in srgb, var(--rc) 45%, #000),
+        -3px 0 0 color-mix(in srgb, var(--rc) 45%, #000), 3px 0 0 color-mix(in srgb, var(--rc) 45%, #000), inset 0 3px 0 rgba(255,255,255,0.45), inset 0 -3px 0 rgba(0,0,0,0.2); }
+    .inv-tile.selected { outline: none; box-shadow: 0 -3px 0 #4cff6a, 0 3px 0 #4cff6a, -3px 0 0 #4cff6a, 3px 0 0 #4cff6a, 0 0 12px #4cff6a, inset 0 3px 0 rgba(255,255,255,0.45); }
+    .inv-grid { gap: 10px !important; padding: 4px; }
+    .inv-free, .inv-free.small { border-radius: 0; }
+    .inv-where { border-radius: 0 !important; background: #3b2014 !important; border: 2px solid #c9772a !important; }
+    .inv-tile-name, .inv-tile-lv { font-family: 'Tiny5', sans-serif; }
+
+    /* ---- Botões (2ª referência) ---- */
+    button.primary, button.secondary, button.danger {
+      --b1: #ffcf6a; --b2: #ff9f1c; --bh: #ffe8ad; --bs: #d8740a; --bo: #4a2208;
+      font-family: 'Tiny5', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.3px;
+      color: #fff; border: none; border-radius: 0; margin: 3px; padding: 6px 14px;
+      background: linear-gradient(var(--b1) 0 50%, var(--b2) 50% 100%);
+      text-shadow: 1px 0 var(--bo), -1px 0 var(--bo), 0 1px var(--bo), 0 -1px var(--bo), 1px 1px var(--bo), -1px 1px var(--bo), 1px -1px var(--bo), -1px -1px var(--bo);
+      box-shadow: 0 -3px 0 var(--bo), 0 3px 0 var(--bo), -3px 0 0 var(--bo), 3px 0 0 var(--bo), inset 0 3px 0 var(--bh), inset 0 -3px 0 var(--bs);
+      image-rendering: pixelated;
+    }
+    button.primary:hover:not(:disabled), button.secondary:hover:not(:disabled), button.danger:hover:not(:disabled) { filter: brightness(1.08); }
+    button.primary:active:not(:disabled), button.secondary:active:not(:disabled), button.danger:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 -3px 0 var(--bo), 0 3px 0 var(--bo), -3px 0 0 var(--bo), 3px 0 0 var(--bo), inset 0 3px 0 var(--bs);
+    }
+    button.secondary { --b1: #7fc8ff; --b2: #3d8ff0; --bh: #c9e9ff; --bs: #2a66c0; --bo: #0f2a55; }
+    button.danger { --b1: #ff8a7a; --b2: #e83a3a; --bh: #ffc8c0; --bs: #a82020; --bo: #4a0a0a; }
+    button.secondary.active, button.secondary.on, .hero-actions button.toggle.on, button.secondary.tier.on {
+      --b1: #8ef08e; --b2: #3cc04f; --bh: #d4ffd4; --bs: #24903a; --bo: #0d3d18; color: #fff;
+    }
+    .hero-actions button.elevate, .inv-right .hero-actions button.secondary.elevate { --b1: #d49cff; --b2: #9a52e6; --bh: #efd8ff; --bs: #6e30b8; --bo: #2c0b55; color: #fff; }
+    .inv-right .hero-actions button.secondary { color: #fff; }
+    button.primary:disabled, button.secondary:disabled, button.danger:disabled {
+      --b1: #c4c4c4; --b2: #9c9c9c; --bh: #e2e2e2; --bs: #7c7c7c; --bo: #3a3a3a; color: #f2f2f2; cursor: not-allowed; opacity: 1;
+    }
+    .hero-actions { gap: 8px; }
+    .modal-actions { gap: 12px; }
+    .wheel-btn { font-size: 16px; }
+
+    /* Listas de seleção no mesmo estilo dos campos */
+    select {
+      font-family: 'Tiny5', sans-serif; font-weight: 700; border: none; border-radius: 0; margin: 3px;
+      background-color: #fff8e6; color: #3b2014;
+      box-shadow: 0 -3px 0 #3b2014, 0 3px 0 #3b2014, -3px 0 0 #3b2014, 3px 0 0 #3b2014, inset 0 -3px 0 #e8d8b4;
+    }
+    .inv-tools select { border: none; border-radius: 0; background: linear-gradient(#ffd77a 0 50%, #ffb43a 50% 100%); color: #4a2412;
+      box-shadow: 0 -3px 0 #4a2208, 0 3px 0 #4a2208, -3px 0 0 #4a2208, 3px 0 0 #4a2208, inset 0 3px 0 #ffeab5; }
+
+    /* ---- Barras de informação (3ª referência) ---- */
+    .wallet {
+      border-radius: 0; background: #3a1f12; color: #fff; padding: 4px 12px 4px 6px; margin: 4px;
+      font-family: 'Tiny5', sans-serif; font-weight: 700; font-size: 16px;
+      text-shadow: 1px 1px 0 #000;
+      box-shadow: 0 -3px 0 #b8692a, 0 3px 0 #b8692a, -3px 0 0 #b8692a, 3px 0 0 #b8692a,
+        0 -6px 0 #2a140a, 0 6px 0 #2a140a, -6px 0 0 #2a140a, 6px 0 0 #2a140a, inset 0 3px 0 #1e0f08;
+    }
+    .wallet.essence-wallet { color: #7fd0ff; }
+    .wallet + .wallet.essence-wallet { margin-left: 14px; }
+    .bar, .inv-energy, .bd-energy .bar {
+      border-radius: 0; background: #3a1f12; box-shadow: 0 0 0 2px #1e0f08;
+    }
+    .bar div, .inv-energy div { box-shadow: inset 0 2px 0 rgba(255,255,255,0.35); }
+    .badge, .tab-badge {
+      border-radius: 0; background: #3a1f12; color: #fff; font-family: 'Tiny5', sans-serif; font-weight: 700;
+      box-shadow: 0 0 0 2px #b8692a;
+    }
+    .tab-badge { background: #e83a3a; box-shadow: 0 0 0 2px #4a0a0a; }
+    .gear { border-radius: 0; background: #3a1f12; box-shadow: 0 0 0 3px #b8692a, 0 0 0 5px #2a140a; opacity: 1; }
+    footer { font-family: 'Tiny5', sans-serif; }
+    .stars { text-shadow: 1px 1px 0 #6b3a05; }
+
+    /* Botões sem classe primary/secondary (Trabalho/Descanso, tema, modo) */
+    .hero-actions button.toggle, button.theme-option, button.mode-option {
+      --b1: #7fc8ff; --b2: #3d8ff0; --bh: #c9e9ff; --bs: #2a66c0; --bo: #0f2a55;
+      font-family: 'Tiny5', sans-serif; font-size: 14px; color: #fff; border: none; border-radius: 0; margin: 3px; padding: 6px 12px;
+      background: linear-gradient(var(--b1) 0 50%, var(--b2) 50% 100%);
+      text-shadow: 1px 0 var(--bo), -1px 0 var(--bo), 0 1px var(--bo), 0 -1px var(--bo), 1px 1px var(--bo), -1px -1px var(--bo);
+      box-shadow: 0 -3px 0 var(--bo), 0 3px 0 var(--bo), -3px 0 0 var(--bo), 3px 0 0 var(--bo), inset 0 3px 0 var(--bh), inset 0 -3px 0 var(--bs);
+    }
+    button.theme-option.active, button.mode-option.active { --b1: #8ef08e; --b2: #3cc04f; --bh: #d4ffd4; --bs: #24903a; --bo: #0d3d18; }
+    .hero-actions button.toggle:disabled { --b1: #c4c4c4; --b2: #9c9c9c; --bh: #e2e2e2; --bs: #7c7c7c; --bo: #3a3a3a; cursor: not-allowed; }
+    .mode-option span { opacity: 0.9; }
+
+    /* Menu, seta e botões flutuantes com cantos em degraus */
+    .dock-panel { border: none; border-radius: 0; background: linear-gradient(#3a5c94 0 50%, #2a4678 50% 100%);
+      box-shadow: 0 -4px 0 #0a1630, 0 4px 0 #0a1630, -4px 0 0 #0a1630, 4px 0 0 #0a1630, inset 0 3px 0 #5a80c0; padding: 8px; gap: 10px; }
+    .menu-tile { border: none; border-radius: 0; font-family: 'Tiny5', sans-serif; font-size: 12px; font-weight: 400;
+      background: linear-gradient(var(--t1) 0 55%, var(--t2) 55% 100%);
+      box-shadow: 0 -3px 0 var(--t3), 0 3px 0 var(--t3), -3px 0 0 var(--t3), 3px 0 0 var(--t3), inset 0 3px 0 rgba(255,255,255,0.45), inset 0 -3px 0 rgba(0,0,0,0.25); }
+    .menu-tile.active { box-shadow: 0 -3px 0 #fff3b0, 0 3px 0 #fff3b0, -3px 0 0 #fff3b0, 3px 0 0 #fff3b0, 0 0 14px #ffd45c, inset 0 3px 0 rgba(255,255,255,0.45); }
+    .dock-toggle { border: none; border-radius: 0; background: linear-gradient(#ffd45c 0 50%, #f0a020 50% 100%);
+      box-shadow: 0 -3px 0 #4a2208, 0 3px 0 #4a2208, -3px 0 0 #4a2208, 3px 0 0 #4a2208, inset 0 3px 0 #fff3b0, inset 0 -3px 0 #c87a10; }
+    .dock-dot { border-radius: 0; box-shadow: 0 0 0 2px #4a0a0a; border: none; }
+    .fab { border: none; border-radius: 0; background: linear-gradient(#d07ae8 0 50%, #a050c8 50% 100%);
+      box-shadow: 0 -3px 0 #2c0b40, 0 3px 0 #2c0b40, -3px 0 0 #2c0b40, 3px 0 0 #2c0b40, inset 0 3px 0 #ecc2ff, inset 0 -3px 0 #7a30a0, 0 6px 0 rgba(0,0,0,0.3); }
+    .fab.release { background: linear-gradient(#ffd45c 0 50%, #f0a020 50% 100%); color: #fff;
+      box-shadow: 0 -3px 0 #4a2208, 0 3px 0 #4a2208, -3px 0 0 #4a2208, 3px 0 0 #4a2208, inset 0 3px 0 #fff3b0, inset 0 -3px 0 #c87a10, 0 6px 0 rgba(0,0,0,0.3); }
+    img.fab-icon { width: 36px; height: 36px; image-rendering: pixelated; }
+    .fab-label { font-family: 'Tiny5', sans-serif; font-size: 10px; font-weight: 400; text-shadow: 1px 0 #2c0b40, -1px 0 #2c0b40, 0 1px #2c0b40, 0 -1px #2c0b40; }
+    .fab.release .fab-label { text-shadow: 1px 0 #4a2208, -1px 0 #4a2208, 0 1px #4a2208, 0 -1px #4a2208; }
+    .empty { opacity: 1; color: var(--muted-c); border-radius: 0; }
+    body.mobile header h1 { font-size: 9px; white-space: nowrap; }
+
+    /* Dentro das janelas: tudo de canto reto (menos as cartas TCG e retratos) */
+    .modal *:not(.hcard):not(.hcard *):not(.hero-portrait):not(canvas),
+    .pop-scroll *:not(.hcard):not(.hcard *):not(.hero-portrait):not(canvas),
+    .inv-right *:not(.hero-portrait) { border-radius: 0 !important; }
+    .buy-group button.secondary { background: linear-gradient(var(--b1) 0 50%, var(--b2) 50% 100%); color: #fff; }
+    .buy-group { gap: 12px; }
+    /* Quadros dentro das janelas: borda pixelada fina */
+    .shop-card, .shop-bar, .income-box, .rebirth-box, .hero-carousel, .result-row, .lab-side, .fusion-side,
+    .depot-row, .pick-card, .mission-row, .info-section, .trainer-box, .house-panel {
+      border: none !important;
+      box-shadow: 0 -2px 0 #b9ae96, 0 2px 0 #b9ae96, -2px 0 0 #b9ae96, 2px 0 0 #b9ae96, inset 0 -3px 0 #ece6d8;
+      margin: 2px;
+    }
+    .rebirth-progress { box-shadow: 0 0 0 2px #1e0f08; background: #3a1f12 !important; }
+    .rarity-pill { box-shadow: 0 0 0 2px rgba(0,0,0,0.35); }
 </style>
   <script>
     // Aplica o tema salvo antes de desenhar a página (evita piscar).
@@ -1360,10 +1541,10 @@
       <div class="inv-backdrop" data-go="mapa"></div>
       <div class="inv-window">
         <div class="inv-fabs">
-          <button class="fab" id="open-depot" title="Depósito de Heróis"><span class="fab-icon">📦</span><span class="fab-label">Depósito</span><span class="tab-badge" id="depot-badge"></span></button>
-          <button class="fab" id="open-lab" title="Laboratório"><span class="fab-icon">🧪</span><span class="fab-label">Laboratório</span></button>
-          <button class="fab" id="open-trainer" title="Treinador"><span class="fab-icon">🧑‍🏫</span><span class="fab-label">Treinador</span><span class="trainer-dot" id="trainer-dot"></span></button>
-          <button class="fab release" id="release-hero" title="Libertar heróis das jaulas"><span class="fab-icon">🔓</span><span class="fab-label" id="release-label">Libertar</span></button>
+          <button class="fab" id="open-depot" title="Depósito de Heróis"><img class="fab-icon" data-icon="deposito" alt=""><span class="fab-label">Depósito</span><span class="tab-badge" id="depot-badge"></span></button>
+          <button class="fab" id="open-lab" title="Laboratório"><img class="fab-icon" data-icon="laboratorio" alt=""><span class="fab-label">Laboratório</span></button>
+          <button class="fab" id="open-trainer" title="Treinador"><img class="fab-icon" data-icon="treinador" alt=""><span class="fab-label">Treinador</span><span class="trainer-dot" id="trainer-dot"></span></button>
+          <button class="fab release" id="release-hero" title="Libertar heróis das jaulas"><img class="fab-icon" data-icon="libertar" alt=""><span class="fab-label" id="release-label">Libertar</span></button>
         </div>
         <div class="inv-ribbon">BANCO DE HERÓIS</div>
         <button class="inv-close" data-go="mapa" aria-label="Fechar">✕</button>
@@ -1731,31 +1912,31 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.20b"></script>
-  <script src="src/map.js?v=0.9.20b"></script>
-  <script src="src/generator.js?v=0.9.20b"></script>
-  <script src="src/heroes.js?v=0.9.20b"></script>
-  <script src="src/wallet.js?v=0.9.20b"></script>
-  <script src="src/rebirth.js?v=0.9.20b"></script>
-  <script src="src/house.js?v=0.9.20b"></script>
-  <script src="src/shop.js?v=0.9.20b"></script>
-  <script src="src/wheel.js?v=0.9.20b"></script>
-  <script src="src/missions.js?v=0.9.20b"></script>
-  <script src="src/ai.js?v=0.9.20b"></script>
-  <script src="src/game.js?v=0.9.20b"></script>
-  <script src="src/sprites.js?v=0.9.20b"></script>
-  <script src="src/menu-icons.js?v=0.9.20b"></script>
-  <script src="src/ability-icons.js?v=0.9.20b"></script>
-  <script src="src/render.js?v=0.9.20b"></script>
-  <script src="src/save.js?v=0.9.20b"></script>
-  <script src="src/main.js?v=0.9.20b"></script>
-  <script src="src/wheel-ui.js?v=0.9.20b"></script>
-  <script src="src/house-ui.js?v=0.9.20b"></script>
-  <script src="src/shop-ui.js?v=0.9.20b"></script>
-  <script src="src/income-ui.js?v=0.9.20b"></script>
-  <script src="src/info-ui.js?v=0.9.20b"></script>
-  <script src="src/rebirth-ui.js?v=0.9.20b"></script>
-  <script src="src/lab-extra-ui.js?v=0.9.20b"></script>
-  <script src="src/card-picker.js?v=0.9.20b"></script>
+  <script src="src/objects.js?v=0.9.20c"></script>
+  <script src="src/map.js?v=0.9.20c"></script>
+  <script src="src/generator.js?v=0.9.20c"></script>
+  <script src="src/heroes.js?v=0.9.20c"></script>
+  <script src="src/wallet.js?v=0.9.20c"></script>
+  <script src="src/rebirth.js?v=0.9.20c"></script>
+  <script src="src/house.js?v=0.9.20c"></script>
+  <script src="src/shop.js?v=0.9.20c"></script>
+  <script src="src/wheel.js?v=0.9.20c"></script>
+  <script src="src/missions.js?v=0.9.20c"></script>
+  <script src="src/ai.js?v=0.9.20c"></script>
+  <script src="src/game.js?v=0.9.20c"></script>
+  <script src="src/sprites.js?v=0.9.20c"></script>
+  <script src="src/menu-icons.js?v=0.9.20c"></script>
+  <script src="src/ability-icons.js?v=0.9.20c"></script>
+  <script src="src/render.js?v=0.9.20c"></script>
+  <script src="src/save.js?v=0.9.20c"></script>
+  <script src="src/main.js?v=0.9.20c"></script>
+  <script src="src/wheel-ui.js?v=0.9.20c"></script>
+  <script src="src/house-ui.js?v=0.9.20c"></script>
+  <script src="src/shop-ui.js?v=0.9.20c"></script>
+  <script src="src/income-ui.js?v=0.9.20c"></script>
+  <script src="src/info-ui.js?v=0.9.20c"></script>
+  <script src="src/rebirth-ui.js?v=0.9.20c"></script>
+  <script src="src/lab-extra-ui.js?v=0.9.20c"></script>
+  <script src="src/card-picker.js?v=0.9.20c"></script>
 </body>
 </html>
