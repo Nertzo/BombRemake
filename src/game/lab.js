@@ -1,0 +1,187 @@
+// Parte da classe Game (src/game.js): Laboratório e melhorias: Fusão, Evolução, Upgrade, Elevação, Re-Roll e Ascensão.
+// Os métodos entram em Game.prototype via mixIntoGame (mesma ordem de carregamento do index.html).
+
+class GameLabPart {
+  canFuse(left, right) {
+    return !!left && !!right && left !== right && this.ownsHero(left) && this.ownsHero(right);
+  }
+
+  // Funde vários heróis da direita no da esquerda, um por um.
+  // Retorna o total ganho, ou null se algum não puder ser fundido.
+  // 0.9.9f: custa a soma de heroFusionCost dos heróis da direita.
+  fusionCost(rights) {
+    return rights.reduce((sum, r) => sum + heroFusionCost(r), 0);
+  }
+
+  fuseMany(left, rights) {
+    if (!rights.length || new Set(rights).size !== rights.length) return null;
+    if (!rights.every((r) => this.canFuse(left, r))) return null;
+    if (!this.wallet.spend(this.fusionCost(rights))) return null;
+    const total = { poder: 0, velocidade: 0, estamina: 0 };
+    for (const r of rights) {
+      const gained = this.fuseHeroes(left, r);
+      for (const k of FUSION_STATS) total[k] += gained[k];
+    }
+    return total;
+  }
+
+  fuseHeroes(left, right) {
+    if (!this.canFuse(left, right)) return null;
+    const gained = {};
+    for (const key of FUSION_STATS) {
+      // Respeita o limite da raridade do herói da esquerda (o resto se perde).
+      // 0.9.19: valor fixo pela raridade do herói da direita.
+      gained[key] = Math.min(FUSION_STAT_GAIN[right.rarity] || 0, heroStatRoom(left, key));
+      const maxBefore = heroMaxEnergy(left);
+      left.fusionBonus[key] += gained[key];
+      // Estamina recebida: a Energia atual sobe junto com a Bateria.
+      if (key === 'estamina') left.energy += heroMaxEnergy(left) - maxBefore;
+    }
+    // O custo de quem foi fundido passa a fazer parte do custo do herói.
+    left.fusionCostExtra = (left.fusionCostExtra || 0) + heroFusionCost(right);
+    this.removeOwnedHero(right);
+    return gained;
+  }
+
+  // ---------- Laboratório · Evolução (0.9.8v) ----------
+  // O herói principal sobe 1 raridade gastando EVOLUTION_COST heróis da mesma
+  // raridade dele. Os atributos base passam a ser os do Tier novo, a
+  // Quantidade de Bombas, o Range e o número de habilidades também; os bônus
+  // de fusão e upgrade continuam (dentro do limite do Tier novo).
+  canEvolve(main, sacrifices) {
+    if (!main || !this.ownsHero(main)) return false;
+    if (Rarity.indexOf(main.rarity) >= Rarity.length - 1) return false;
+    if (sacrifices.length !== EVOLUTION_COST || new Set(sacrifices).size !== EVOLUTION_COST) return false;
+    if (this.wallet.coins + 1e-9 < EVOLUTION_COIN_COST[main.rarity]) return false;
+    return sacrifices.every((h) => h !== main && this.ownsHero(h) && h.rarity === main.rarity);
+  }
+
+  evolveHero(main, sacrifices) {
+    if (!this.canEvolve(main, sacrifices)) return null;
+    if (!this.wallet.spend(EVOLUTION_COIN_COST[main.rarity])) return null;
+    for (const h of sacrifices) this.removeOwnedHero(h);
+    const from = main.rarity;
+    const to = Rarity[Rarity.indexOf(from) + 1];
+    const def = RARITY_DEFS[to];
+    const before = heroMaxEnergy(main);
+    main.rarity = to;
+    for (const key of FUSION_STATS) {
+      const [min, max] = def.stats[key];
+      // O valor base nunca diminui ao evoluir.
+      main.stats[key] = Math.max(main.stats[key], min + Math.floor(this.rng() * (max - min + 1)));
+    }
+    main.stats.bombas = def.stats.bombas[0];
+    main.stats.distancia = def.stats.distancia[0];
+    main.abilities = new Set(fillAbilities([...main.abilities], def.abilityCount, this.rng));
+    clampHeroStats(main);
+    main.energy = Math.min(heroMaxEnergy(main), main.energy + (heroMaxEnergy(main) - before));
+    return { from, to };
+  }
+
+  canUpgradeHero(hero) {
+    if (heroLevelRoom(hero) <= 0) return false;
+    return this.upgradePerks > 0 || this.wallet.coins + 1e-9 >= heroUpgradeCost(hero.level);
+  }
+
+  // Elevação (0.9.9g): +1 Estrela (até 25 desde a 0.9.10). Cada Estrela dá +50 de nível
+  // máximo. Custa 1.000 / 5.000 / 20.000 / 50.000 / 100.000 moedas.
+  // As Estrelas são do herói: não passam para outro na Fusão ou Evolução.
+  elevateHero(hero) {
+    if (!this.ownsHero(hero)) return false;
+    const cost = heroElevationCost(hero);
+    if (cost === null || !this.wallet.spend(cost)) return false;
+    hero.stars = (hero.stars || 0) + 1;
+    return true;
+  }
+
+  // Re-Roll de Habilidade (0.9.12): troca todas as habilidades por outras
+  // sorteadas, no número da raridade. Custa 15 moedas e dobra a cada Re-Roll
+  // do herói. Retorna as habilidades antigas, ou null.
+  rerollAbilities(hero) {
+    if (!this.ownsHero(hero)) return null;
+    if (!this.wallet.spend(heroRerollCost(hero))) return null;
+    const old = [...hero.abilities];
+    hero.abilities = new Set(fillAbilities([], RARITY_DEFS[hero.rarity].abilityCount, this.rng));
+    hero.rerolls = (hero.rerolls || 0) + 1;
+    return old;
+  }
+
+  // Ascensão (0.9.12; +5 desde a 0.9.25) no valor base de Poder, Velocidade e Estamina,
+  // gastando Essência. Limite de Ascensões pela raridade.
+  ascendHero(hero) {
+    if (!this.ownsHero(hero)) return false;
+    const cost = heroAscensionCost(hero);
+    if (cost === null || !this.essence.spend(cost)) return false;
+    const before = heroMaxEnergy(hero);
+    hero.ascensions = (hero.ascensions || 0) + 1;
+    // A Bateria cresce e a Energia atual sobe junto.
+    hero.energy += heroMaxEnergy(hero) - before;
+    return true;
+  }
+
+  // Quantos upgrades ainda cabem no herói até o nível máximo (100 + 50 por Estrela).
+  upgradeRoom(hero) {
+    return heroLevelRoom(hero);
+  }
+
+  // Custo em moedas de `count` upgrades: os Perks cobrem os primeiros níveis.
+  upgradeCoins(hero, count) {
+    const free = Math.min(count, this.upgradePerks);
+    return heroUpgradeCostMany(hero.level + free, count - free);
+  }
+
+  // Quantos upgrades dá para fazer agora: Perks grátis + moedas, até o Nv. 100.
+  maxUpgrades(hero) {
+    const room = heroLevelRoom(hero);
+    const free = Math.min(room, this.upgradePerks);
+    let n = free;
+    let coins = this.wallet.coins + 1e-9;
+    while (n < room) {
+      const cost = heroUpgradeCost(hero.level + n);
+      if (coins < cost) break;
+      coins -= cost;
+      n++;
+    }
+    return n;
+  }
+
+  // Vários upgrades de uma vez (0.9.9c). Usa primeiro os Perks grátis e
+  // depois as moedas; para no nível máximo (o que não foi feito não é
+  // cobrado). Retorna { done, gains, perksUsed, coinsSpent }.
+  upgradeHeroMany(hero, count) {
+    const out = { done: 0, gains: { poder: 0, velocidade: 0, estamina: 0 }, perksUsed: 0, coinsSpent: 0 };
+    for (let i = 0; i < count; i++) {
+      const usePerk = this.upgradePerks > 0;
+      if (!this.upgradeHero(hero, usePerk)) break;
+      out.done++;
+      for (const k of HERO_UPGRADE_STATS) out.gains[k] += HERO_UPGRADE_GAIN;
+      if (usePerk) out.perksUsed++;
+      else out.coinsSpent += heroUpgradeCost(hero.level - 1);
+    }
+    return out;
+  }
+
+  // Upgrade (0.9.9d): até o nível 100. Custa 3 moedas no Nv. 1 e +1 por
+  // nível; sobe 1 nível e dá +2 em Poder, Velocidade e Estamina (0.9.10; antes +1 sorteado em
+  // Estamina), guardado em upgradeBonus, que pode passar do limite de Status.
+  // Retorna o atributo que subiu, ou null.
+  // Bombas já colocadas mantêm o poder antigo; as próximas usam o novo.
+  // usePerk: gasta 1 Perk de Upgrade grátis no lugar das moedas.
+  upgradeHero(hero, usePerk = false) {
+    if (!this.heroes.includes(hero)) return null;
+    if (heroLevelRoom(hero) <= 0) return null; // nível máximo: nada é cobrado
+    if (usePerk) {
+      if (this.upgradePerks <= 0) return null;
+      this.upgradePerks--;
+    } else if (!this.wallet.spend(heroUpgradeCost(hero.level))) return null;
+    // 0.9.10: +2 em Poder, Velocidade e Estamina a cada upgrade.
+    hero.level++;
+    const maxBefore = heroMaxEnergy(hero);
+    for (const k of HERO_UPGRADE_STATS) hero.upgradeBonus[k] += HERO_UPGRADE_GAIN;
+    // Estamina a mais: a Bateria cresce e a Energia atual sobe junto.
+    hero.energy += heroMaxEnergy(hero) - maxBefore;
+    return true;
+  }
+}
+
+mixIntoGame(GameLabPart);
