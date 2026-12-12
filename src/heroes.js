@@ -32,17 +32,18 @@ const RARITY_CHANCES = Object.freeze([
 
 // Limite de Poder, Velocidade e Estamina (valor total: base + fusão +
 // upgrade) por raridade (0.9.8v). Nenhuma forma de ganho passa disso.
+// 0.9.19: limites 50% maiores.
 const RARITY_STAT_LIMITS = Object.freeze({
-  'Comum': 20,
-  'Raro': 50,
-  'Super Raro': 100,
-  'Épico': 200,
-  'Lendário': 500,
-  'Super Lendário': 1000,
-  'Mega': 2000,
-  'Super Mega': 5000,
-  'Místico': 10000,
-  'Super Místico': 50000,
+  'Comum': 30,
+  'Raro': 75,
+  'Super Raro': 150,
+  'Épico': 300,
+  'Lendário': 750,
+  'Super Lendário': 1500,
+  'Mega': 3000,
+  'Super Mega': 7500,
+  'Místico': 15000,
+  'Super Místico': 75000,
 });
 const STAT_LIMIT_MESSAGE = 'Esse herói atingiu o limite máximo de Status.';
 
@@ -67,7 +68,8 @@ function rollRarity(rng = Math.random) {
 // em hero.upgradeBonus, separado do valor base, e PODE passar do limite de
 // Status da raridade. Custo: 3 moedas no Nv. 1 e +1 moeda por nível
 // (Nv. 1 → 2 custa 3, Nv. 2 → 3 custa 4 ... Nv. 99 → 100 custa 101).
-const HERO_UPGRADE_COST = 3;
+const HERO_UPGRADE_COST = 10;      // 0.9.19: 10 moedas no Nv. 1...
+const HERO_UPGRADE_COST_STEP = 2;  // ...e +2 por nível
 const HERO_MAX_LEVEL = 100;
 
 // Elevação (0.9.9g; 25 Estrelas desde a 0.9.10): cada Estrela dá +50 de
@@ -97,13 +99,13 @@ function heroElevationCost(hero) {
 }
 
 function heroUpgradeCost(level) {
-  return HERO_UPGRADE_COST + Math.max(0, level - 1);
+  return HERO_UPGRADE_COST + HERO_UPGRADE_COST_STEP * Math.max(0, level - 1);
 }
 
 // Custo de n upgrades seguidos a partir do nível `level`.
 function heroUpgradeCostMany(level, n) {
   if (n <= 0) return 0;
-  return n * heroUpgradeCost(level) + (n * (n - 1)) / 2;
+  return n * heroUpgradeCost(level) + (HERO_UPGRADE_COST_STEP * n * (n - 1)) / 2;
 }
 
 // Quantos upgrades ainda cabem até o nível máximo.
@@ -289,6 +291,13 @@ const FUSION_COIN_COST = Object.freeze({
 // Custo de fusão de um herói: o da raridade + o de todos que já foram
 // fundidos nele (acumulativo). Ex.: Comum que recebeu 3 Super Místicos custa
 // 5 + 3 × 50.000 = 150.005.
+// 0.9.19: na Fusão, o herói da esquerda ganha um valor fixo pela raridade de
+// cada herói da direita, em Poder, Velocidade e Estamina (até o limite).
+const FUSION_STAT_GAIN = Object.freeze({
+  'Comum': 1, 'Raro': 2, 'Super Raro': 3, 'Épico': 5, 'Lendário': 7,
+  'Super Lendário': 10, 'Mega': 15, 'Super Mega': 20, 'Místico': 30, 'Super Místico': 50,
+});
+
 function heroFusionCost(hero) {
   return (FUSION_COIN_COST[hero.rarity] || 0) + (hero.fusionCostExtra || 0);
 }
@@ -330,11 +339,28 @@ function clampHeroStats(hero) {
 
 // Bateria: Energia que o herói gasta para colocar bombas.
 // 1 ponto de Estamina = 2 pontos de Energia (0.9.12; antes 50).
-const ENERGY_PER_STAMINA = 2;
+// 0.9.19: a Energia por ponto de Estamina cai em faixas (Estamina total:
+// base + fusão + melhoria + Ascensão). 1 a 30: 50 por ponto; 31 a 50: 5 por
+// ponto; 51 em diante: 2 por ponto. Ex.: 30 = 1.500; 31 = 1.505; 50 = 1.600.
+const ENERGY_STAMINA_TIERS = Object.freeze([
+  { upTo: 30, perPoint: 50 },
+  { upTo: 50, perPoint: 5 },
+  { upTo: Infinity, perPoint: 2 },
+]);
+function staminaToEnergy(stamina) {
+  let energy = 0;
+  let from = 0;
+  for (const t of ENERGY_STAMINA_TIERS) {
+    if (stamina <= from) break;
+    energy += (Math.min(stamina, t.upTo) - from) * t.perPoint;
+    from = t.upTo;
+  }
+  return energy;
+}
 const ENERGY_PER_BOMB = 1;
 
 function heroMaxEnergy(hero) {
-  return heroStat(hero, 'estamina') * ENERGY_PER_STAMINA;
+  return staminaToEnergy(heroStat(hero, 'estamina'));
 }
 
 // Energia gasta por bomba (Guardar Energia: 20% a menos).
@@ -399,7 +425,7 @@ function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], l
     // recebem habilidades sorteadas até completar o número da raridade.
     abilities: new Set(fillAbilities(abilities, RARITY_DEFS[rarity].abilityCount)),
     // Bateria começa cheia
-    energy: (s.estamina + ((fusionBonus && fusionBonus.estamina) || 0) + ((upgradeBonus && upgradeBonus.estamina) || 0)) * ENERGY_PER_STAMINA,
+    energy: staminaToEnergy(s.estamina + ((fusionBonus && fusionBonus.estamina) || 0) + ((upgradeBonus && upgradeBonus.estamina) || 0)),
     // Visão através das paredes: o herói sempre sabe onde estão todos os
     // baús e jaulas do mapa (a IA usa isso para escolher o alvo).
     seeThroughWalls: true,

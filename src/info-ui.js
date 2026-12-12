@@ -30,7 +30,7 @@ const ABILITY_GLOSSARY = {
 const ATTRIBUTE_GLOSSARY = {
   poder: 'Dano de cada explosão das bombas do herói em baús, jaulas e blocos.',
   velocidade: 'Rapidez para andar no mapa: 0,8 + 0,2 × Velocidade células por segundo.',
-  estamina: `Tamanho da Bateria: cada ponto de Estamina vale ${ENERGY_PER_STAMINA} de Energia.`,
+  estamina: `Tamanho da Bateria: de 1 a 30 de Estamina, cada ponto vale 50 de Energia; de 31 a 50, 5 por ponto; de 51 em diante, 2 por ponto (ex.: 30 = ${fmtN(staminaToEnergy(30))}, 50 = ${fmtN(staminaToEnergy(50))}, 100 = ${fmtN(staminaToEnergy(100))}).`,
   bombas: 'Quantas bombas o herói pode ter no mapa ao mesmo tempo. Fixa pela raridade.',
   distancia: 'Quantas células a explosão alcança em cada direção. Fixo pela raridade.',
 };
@@ -83,7 +83,7 @@ function buildGlossary() {
 
   sections.push(infoSection('🔋 Bateria e Energia', `
     <ul>
-      <li>Cada bomba colocada gasta <b>1 de Energia</b> da Bateria (Bateria = ${ENERGY_PER_STAMINA} × Estamina).</li>
+      <li>Cada bomba colocada gasta <b>1 de Energia</b> da Bateria (Bateria: 50 de Energia por ponto de Estamina até 30, 5 por ponto de 31 a 50 e 2 por ponto acima de 50, contando base, Fusão, Upgrade e Ascensão).</li>
       <li><b>Trabalhando no mapa</b> o herói não recarrega sozinho; só as habilidades de recarga funcionam.</li>
       <li><b>Descanso:</b> recarrega ${fmtN(REST_ENERGY_PER_MINUTE)} de Energia por minuto (+ habilidades).</li>
       <li><b>Casa:</b> recarrega mais rápido, conforme o tier (veja "Casas").</li>
@@ -92,7 +92,7 @@ function buildGlossary() {
     </ul>`));
 
   sections.push(infoSection('💎 Raridades', infoTable(
-    ['Raridade', 'Chance na Loja', 'Atributos base', 'Bombas / Range', 'Habilidades', 'Limite de Status', 'Custo na Fusão', 'Evoluir custa'],
+    ['Raridade', 'Chance na Loja', 'Atributos base', 'Bombas / Range', 'Habilidades', 'Limite de Status', 'Custo na Fusão', 'Dá na Fusão', 'Evoluir custa'],
     Rarity.map((r) => {
       const def = RARITY_DEFS[r];
       const chance = currentRarityChances().find((c) => c.rarity === r).chance;
@@ -105,6 +105,7 @@ function buildGlossary() {
         def.abilityCount,
         fmtN(RARITY_STAT_LIMITS[r]),
         `${fmtN(FUSION_COIN_COST[r])}`,
+        `+${FUSION_STAT_GAIN[r]} em cada`,
         next ? `${fmtN(EVOLUTION_COIN_COST[r])} → ${next}` : '—',
       ];
     }),
@@ -118,7 +119,7 @@ function buildGlossary() {
   sections.push(infoSection('⬆ Upgrade e Elevação', `
     <p><b>Upgrade (botão Melhorar):</b> sobe 1 nível e dá <b>+${HERO_UPGRADE_GAIN} em Poder, Velocidade e Estamina</b>. Esse bônus pode passar do limite de Status.</p>
     <ul>
-      <li>Custa ${upgradeCost(1)} moedas no Nv. 1 e +1 moeda por nível (Nv. 50 → ${upgradeCost(50)}, Nv. 99 → ${upgradeCost(99)}).</li>
+      <li>Custa ${upgradeCost(1)} moedas no Nv. 1 e +${HERO_UPGRADE_COST_STEP} moedas por nível (Nv. 50 → ${upgradeCost(50)}, Nv. 99 → ${upgradeCost(99)}).</li>
       <li>Nível máximo: ${HERO_MAX_LEVEL}, mais ${LEVELS_PER_STAR} por Estrela de Elevação (até ${HERO_MAX_LEVEL + LEVELS_PER_STAR * HERO_MAX_STARS}).</li>
       <li>O botão ao lado escolhe a quantidade: 1x, 10x, 50x, 100x, 1000x ou Máximo (o que o seu dinheiro pagar).</li>
       <li><b>Perk de Upgrade:</b> um upgrade grátis. Ganho a cada 25 mapas e na Roleta; é usado antes das moedas.</li>
@@ -128,7 +129,7 @@ function buildGlossary() {
     <p class="muted">As Estrelas são do herói: não passam para outro na Fusão nem na Evolução.</p>`));
 
   sections.push(infoSection('🧪 Laboratório: Fusão, Evolução, Re-Roll e Ascensão', `
-    <p><b>Fusão:</b> os heróis da direita são destruídos e o da esquerda recebe o Poder, a Velocidade e a Estamina deles (até o limite de Status da raridade; o que passar se perde).</p>
+    <p><b>Fusão:</b> os heróis da direita são destruídos e o da esquerda ganha um valor fixo em Poder, Velocidade e Estamina pela raridade de cada um (Comum +1, Raro +2, Super Raro +3, Épico +5, Lendário +7, Super Lendário +10, Mega +15, Super Mega +20, Místico +30, Super Místico +50), até o limite de Status da raridade; o que passar se perde.</p>
     <ul>
       <li>Cada herói da direita custa moedas pela raridade (tabela "Raridades"), mais o custo de todos os heróis que já foram fundidos nele.</li>
       <li>Fusões com Épico ou acima na direita pedem confirmação.</li>
