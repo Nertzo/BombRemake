@@ -183,34 +183,40 @@ function drawMenuStonks() {
 
 // ---------- Renascer: par de asas de anjo com auréola ----------
 function drawMenuRebirth() {
+  // 0.9.23: asas abertas em degraus com penas separadas por traços escuros e
+  // auréola dourada em cima, no estilo das referências pixel art.
   const m = menuCanvas();
-  // Auréola dourada: anel em elipse, com o miolo vazado
-  m.rect(8, 1, 8, 1, '#fff2a0');
-  m.rect(6, 2, 2, 1, '#fff2a0'); m.rect(16, 2, 2, 1, '#ffd94a');
-  m.rect(5, 3, 2, 1, '#ffe27a'); m.rect(17, 3, 2, 1, '#ffc42a');
-  m.rect(6, 4, 2, 1, '#ffc42a'); m.rect(16, 4, 2, 1, '#e8a010');
-  m.rect(8, 5, 8, 1, '#e8a010');
-  m.rect(9, 1, 3, 1, '#ffffff');
-  // Asas: penas em camadas, abrindo para os lados (espelhadas)
-  const wing = (side) => {
-    for (let row = 0; row < 4; row++) {
-      const top = 9 + row * 3;
-      const len = 10 - row * 2;
-      for (let i = 0; i < len; i++) {
-        const x = side < 0 ? 10 - i : 13 + i;
-        const sag = Math.floor((i * i) / 18);
-        for (let t = 0; t < 3; t++) {
-          const shade = t === 0 ? '#ffffff' : t === 1 ? '#e6ecff' : '#b8c4e8';
-          m.px(x, top + sag + t - (row === 0 ? Math.floor(i / 3) : 0), shade);
-        }
-      }
-    }
-  };
-  wing(-1);
-  wing(1);
-  // Brilho no centro
-  m.rect(11, 11, 2, 6, '#fff6c8');
-  m.px(11, 10, '#ffffff'); m.px(12, 17, '#ffe27a');
+  const C = { W: '#ffffff', L: '#dde4f4', S: '#9fadd2', K: '#3c3756',
+    a: '#fff4a8', b: '#ffd94a', c: '#e8a010' };
+  const halo = [
+    '..aaaaaa..',
+    '.ab....ba.',
+    'bb......bb',
+    '.cb....bc.',
+    '..cccccc..',
+  ];
+  halo.forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch]) m.px(7 + x, 1 + y, C[ch]); }));
+  // Asa esquerda (x 0..9), com vão no meio; a direita é o espelho.
+  const wing = [
+    'WWWW......',
+    'WWWWWWW...',
+    'KKKKLWWWW.',
+    '.WWWWWWLWW',
+    '.KKKKWWLWW',
+    '..WWWWWLLW',
+    '..KKKKWWLW',
+    '...WWWWWLW',
+    '...KKKWWSW',
+    '....WWWWSW',
+    '....KKWWSW',
+    '.....WWSSW',
+    '......WSS.',
+  ];
+  wing.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (!C[ch]) return;
+    m.px(x, 7 + y, C[ch]);
+    m.px(23 - x, 7 + y, C[ch]);
+  }));
   return finishMenuIcon(m);
 }
 
