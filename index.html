@@ -74,11 +74,12 @@
     }
     /* Aura da raridade nos retratos */
     .hero-portrait, .hcard-img { filter: drop-shadow(0 0 3px var(--aura, transparent)); }
+    .hcard-img { filter: drop-shadow(0 0 2px rgba(255,255,255,0.9)) drop-shadow(0 2px 0 rgba(0,0,0,0.35)); }
 
     /* Cartas da animação de compra */
     .modal.summon-modal { width: min(760px, 96vw); max-width: 96vw; }
     .summon-window {
-      position: relative; overflow: hidden; height: 196px; margin: 10px 0;
+      position: relative; overflow: hidden; height: 236px; margin: 10px 0;
       border-radius: 10px; background: #15161f; box-shadow: inset 0 0 18px rgba(0,0,0,0.8);
     }
     /* Marcadores (triângulos) em cima e embaixo do centro da faixa */
@@ -89,22 +90,70 @@
     .summon-window::before { top: 0; border-top-color: #ffd23f; }
     .summon-window::after { bottom: 0; border-bottom-color: #ffd23f; }
     .summon-track { display: flex; gap: 10px; padding: 14px 0; will-change: transform; }
-    .hcard {
-      flex: none; width: 112px; height: 164px; box-sizing: border-box;
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-      padding: 8px 6px 10px; border-radius: 10px;
-      border: 4px solid var(--pastel); background: linear-gradient(#2c2e40, #1d1e2a);
-      box-shadow: 0 0 0 1px #0d0e14, inset 0 0 14px color-mix(in srgb, var(--rc) 35%, transparent);
+    /* Carta de herói estilo TCG (0.9.9h): nome em fonte 8 bits na cor da
+       raridade, arte com raios na cor da raridade e caixa de habilidades. */
+    @font-face {
+      font-family: 'Press Start 2P';
+      src: url('assets/fonts/press-start-2p-latin.woff2') format('woff2');
+      font-display: swap;
     }
-    .hcard-img { width: 80px; height: 80px; image-rendering: pixelated; margin-bottom: auto; --aura: var(--rc); }
-    .hcard-rarity { font-size: 11px; font-weight: 700; color: var(--pastel); }
-    .hcard-name { font-size: 14px; font-weight: 800; letter-spacing: 0.5px; text-align: center; line-height: 1.1; }
-    .hcard-id { font-size: 10px; opacity: 0.6; }
-    .hcard.win { transform: scale(1.06); box-shadow: 0 0 18px var(--rc), 0 0 0 2px #fff; transition: transform 0.2s, box-shadow 0.2s; }
-    .summon-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-height: 46vh; overflow-y: auto; }
-    .hcard.small { width: 92px; height: 132px; }
-    .hcard.small .hcard-img { width: 60px; height: 60px; }
-    .hcard.small .hcard-name { font-size: 12px; }
+    .hcard {
+      --stud: #8a5a3a;
+      flex: none; width: 120px; height: 200px; box-sizing: border-box; position: relative;
+      display: flex; flex-direction: column; gap: 5px; padding: 7px 6px 6px;
+      border: 3px solid var(--rc); border-radius: 6px;
+      background:
+        radial-gradient(circle at 4px 4px, var(--stud) 2.5px, transparent 3px),
+        radial-gradient(circle at calc(100% - 4px) 4px, var(--stud) 2.5px, transparent 3px),
+        radial-gradient(circle at 4px calc(100% - 4px), var(--stud) 2.5px, transparent 3px),
+        radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), var(--stud) 2.5px, transparent 3px),
+        #f6e6cf;
+      box-shadow: 0 0 0 2px #2a160a, inset 0 0 0 2px #fff6e6, inset 0 0 0 3px #c9a27a;
+      color: #2a160a;
+    }
+    .hcard-name {
+      flex: none; height: 18px; display: flex; align-items: center; justify-content: center;
+      background: color-mix(in srgb, var(--rc) 22%, #fff6ee); border: 2px solid #c9a27a; border-radius: 2px;
+      font-family: 'Press Start 2P', monospace; font-size: 8px; line-height: 1; white-space: nowrap; overflow: hidden;
+      color: var(--rc);
+      text-shadow: 1px 0 #1a0e08, -1px 0 #1a0e08, 0 1px #1a0e08, 0 -1px #1a0e08, 1px 1px #1a0e08;
+    }
+    .hcard-art {
+      flex: none; height: 86px; position: relative; display: grid; place-items: center; overflow: hidden;
+      border: 2px solid #5a3a24; border-radius: 2px;
+      background: repeating-conic-gradient(from 0deg at 50% 55%,
+        var(--rc) 0deg 11.25deg, color-mix(in srgb, var(--rc) 45%, #fff) 11.25deg 22.5deg);
+      box-shadow: inset 0 0 14px rgba(0,0,0,0.25);
+    }
+    .hcard-img { width: 64px; height: 64px; image-rendering: pixelated; --aura: rgba(255,255,255,0.9); }
+    .hcard-rarity {
+      position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 0;
+      background: rgba(20,12,8,0.72); color: #fff; font-size: 9px; font-weight: 800; text-align: center; letter-spacing: 0.3px;
+    }
+    .hcard-id { position: absolute; top: 2px; right: 3px; font-size: 9px; font-weight: 800; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+    .hcard-abilities {
+      flex: 1; min-height: 0; display: flex; flex-wrap: wrap; gap: 2px; align-content: flex-start; justify-content: center;
+      padding: 3px; background: #fffaf2; border: 2px solid #d9bfa0; border-radius: 2px; overflow: hidden;
+    }
+    .hcard-abilities .ability-icon { width: 18px; height: 18px; }
+    .ability-icon { width: 22px; height: 22px; image-rendering: pixelated; vertical-align: middle; }
+    .ability-row { display: inline-flex; flex-wrap: wrap; gap: 3px; vertical-align: middle; }
+    .hcard.win { transform: scale(1.06); box-shadow: 0 0 18px var(--rc), 0 0 0 2px #fff, inset 0 0 0 2px #fff6e6, inset 0 0 0 3px #c9a27a; transition: transform 0.2s, box-shadow 0.2s; }
+    .summon-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-height: 46vh; overflow-y: auto; padding: 4px; }
+    .hcard.small { width: 96px; height: 164px; padding: 6px 5px 5px; gap: 4px; }
+    .hcard.small .hcard-name, .hcard.mini .hcard-name { font-size: 7px; height: 16px; }
+    .hcard.small .hcard-art { height: 66px; }
+    .hcard.small .hcard-img { width: 48px; height: 48px; }
+    .hcard.small .hcard-abilities .ability-icon { width: 14px; height: 14px; }
+    .hcard.mini { width: 92px; height: 150px; padding: 6px 5px 5px; gap: 4px; }
+    .hcard.mini .hcard-art { height: 64px; }
+    .hcard.mini .hcard-img { width: 48px; height: 48px; animation: carousel-bob 0.9s ease-in-out infinite alternate; }
+    .hcard.mini .hcard-abilities .ability-icon { width: 13px; height: 13px; }
+    .hcard.popup { margin: 0 auto 8px; width: 150px; height: 232px; }
+    .hcard.popup .hcard-name { font-size: 9px; height: 20px; }
+    .hcard.popup .hcard-art { height: 104px; }
+    .hcard.popup .hcard-img { width: 80px; height: 80px; }
+    .hcard.popup .hcard-abilities .ability-icon { width: 20px; height: 20px; }
     .hcard.reveal { animation: card-in 0.35s ease-out both; }
     @keyframes card-in { from { opacity: 0; transform: translateY(12px) scale(0.9); } }
 
@@ -1079,7 +1128,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.9g</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.9h</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1264,24 +1313,25 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.9g"></script>
-  <script src="src/map.js?v=0.9.9g"></script>
-  <script src="src/generator.js?v=0.9.9g"></script>
-  <script src="src/heroes.js?v=0.9.9g"></script>
-  <script src="src/wallet.js?v=0.9.9g"></script>
-  <script src="src/house.js?v=0.9.9g"></script>
-  <script src="src/shop.js?v=0.9.9g"></script>
-  <script src="src/wheel.js?v=0.9.9g"></script>
-  <script src="src/missions.js?v=0.9.9g"></script>
-  <script src="src/ai.js?v=0.9.9g"></script>
-  <script src="src/game.js?v=0.9.9g"></script>
-  <script src="src/sprites.js?v=0.9.9g"></script>
-  <script src="src/render.js?v=0.9.9g"></script>
-  <script src="src/save.js?v=0.9.9g"></script>
-  <script src="src/main.js?v=0.9.9g"></script>
-  <script src="src/wheel-ui.js?v=0.9.9g"></script>
-  <script src="src/house-ui.js?v=0.9.9g"></script>
-  <script src="src/shop-ui.js?v=0.9.9g"></script>
-  <script src="src/income-ui.js?v=0.9.9g"></script>
+  <script src="src/objects.js?v=0.9.9h"></script>
+  <script src="src/map.js?v=0.9.9h"></script>
+  <script src="src/generator.js?v=0.9.9h"></script>
+  <script src="src/heroes.js?v=0.9.9h"></script>
+  <script src="src/wallet.js?v=0.9.9h"></script>
+  <script src="src/house.js?v=0.9.9h"></script>
+  <script src="src/shop.js?v=0.9.9h"></script>
+  <script src="src/wheel.js?v=0.9.9h"></script>
+  <script src="src/missions.js?v=0.9.9h"></script>
+  <script src="src/ai.js?v=0.9.9h"></script>
+  <script src="src/game.js?v=0.9.9h"></script>
+  <script src="src/sprites.js?v=0.9.9h"></script>
+  <script src="src/ability-icons.js?v=0.9.9h"></script>
+  <script src="src/render.js?v=0.9.9h"></script>
+  <script src="src/save.js?v=0.9.9h"></script>
+  <script src="src/main.js?v=0.9.9h"></script>
+  <script src="src/wheel-ui.js?v=0.9.9h"></script>
+  <script src="src/house-ui.js?v=0.9.9h"></script>
+  <script src="src/shop-ui.js?v=0.9.9h"></script>
+  <script src="src/income-ui.js?v=0.9.9h"></script>
 </body>
 </html>

@@ -116,7 +116,6 @@ function heroStatus(h) {
 function heroCard(h, { full = true, clickable = false, action = null, actions = null } = {}) {
   const buttons = actions || (action ? [action] : []);
   const s = h.stats;
-  const abilities = h.abilities.size ? [...h.abilities].join(', ') : 'Nenhuma';
   const maxEnergy = heroMaxEnergy(h);
   const energyPct = (100 * h.energy) / maxEnergy;
   const lowEnergy = energyPct < LOW_ENERGY_PERCENT; // barra vermelha abaixo de 20%
@@ -133,7 +132,7 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
       ${full ? `<div class="stats">${statsLine(h)}</div>` : ''}
       <div class="bar energy ${lowEnergy ? 'low' : ''}" title="Energia ${fmt(h.energy)}/${maxEnergy}"><div style="width:${energyPct}%"></div></div>
       <div class="stats">🔋 Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas disponíveis ${s.bombas - h.activeBombs}/${s.bombas}</div>
-      ${full ? `<div class="stats">Habilidades: ${abilities}</div>` : ''}
+      ${full ? `<div class="stats">${h.abilities.size ? `<span class="ability-row">${abilityIcons(h)}</span>` : 'Sem habilidades'}</div>` : ''}
       ${buttons.length ? `<div class="hero-actions">${buttons.map((a) =>
         `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>` : ''}
     </div>`;
@@ -630,18 +629,15 @@ $('add-hero').addEventListener('click', () => {
 function showHeroPopup(h, title, note = 'O herói já foi para o mapa trabalhar.') {
   $('released-title').textContent = title;
   const s = h.stats;
-  const abilities = h.abilities.size ? [...h.abilities].join(', ') : 'Nenhuma';
   $('released-hero').innerHTML = `
-    ${heroPortrait(h, 'hero-portrait huge')}
+    ${heroCardTile(h, { cls: 'popup' })}
     <div><b>${h.name}</b></div>
-    <div class="released-rarity" style="background:${rarityColor(h.rarity)}">${h.rarity}</div>
     <div class="released-stats">
       <span>${statIcon('poder')}${statText(h, 'poder')}</span><span>${statIcon('velocidade')}${statText(h, 'velocidade')}</span>
       <span>${statIcon('estamina')}${statText(h, 'estamina')}</span><span>${statIcon('bombas')}${s.bombas}</span>
       <span>${statIcon('distancia')}${s.distancia}</span>
       <span>🔋 ${heroMaxEnergy(h)}</span>
     </div>
-    <div class="muted">Habilidades: ${abilities}</div>
     <div class="muted" style="margin-top:6px">${note}</div>`;
   $('released-modal').classList.add('open');
 }
@@ -860,7 +856,7 @@ function heroInfoBlock(h, extra = '') {
     <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${h.rarity}</span>
     <div class="depot-info">
       <div><b>${h.name}</b> <span class="badge">Nv. ${h.level}</span>${extra}</div>
-      <div class="stats">${statsLine(h)} · ${h.abilities.size ? [...h.abilities].join(', ') : 'sem habilidades'}</div>
+      <div class="stats">${statsLine(h)} ${h.abilities.size ? `<span class="ability-row">${abilityIcons(h)}</span>` : '· sem habilidades'}</div>
     </div>`;
 }
 
@@ -1477,7 +1473,7 @@ function renderHeroDetail() {
   const s = h.stats;
   const maxEnergy = heroMaxEnergy(h);
   const energyPct = (100 * h.energy) / maxEnergy;
-  const abilities = [...h.abilities].map((a) => `<li><b>${a}</b> <span class="muted">· ${ABILITY_DESCRIPTIONS[a] || ''}</span></li>`).join('');
+  const abilities = [...h.abilities].map((a) => `<li>${abilityIcon(a)} <b>${a}</b> <span class="muted">· ${ABILITY_DESCRIPTIONS[a] || ''}</span></li>`).join('');
   setHTML('hero-detail', `
     <div class="hero-detail-head">
       ${heroPortrait(h, 'hero-portrait big')}
@@ -1554,15 +1550,22 @@ const SUMMON_WIN_INDEX = 38;  // onde fica a carta sorteada
 const SUMMON_SECONDS = 3.4;
 let summonAnim = null;
 
-// Carta: retrato, raridade acima do nome, nome em caixa alta, borda pastel.
+// Carta estilo TCG (0.9.9h): nome em cima (fonte 8 bits, cor da raridade),
+// arte com raios na cor da raridade e a raridade embaixo dela, e a caixa
+// com os ícones das habilidades. Borda da carta na cor da raridade.
 function heroCardTile(h, { extra = '', cls = '', delay = 0 } = {}) {
   return `
-    <div class="hcard ${cls}" style="--pastel:${rarityPastel(h.rarity)};--rc:${rarityColor(h.rarity)};animation-delay:${delay}ms">
-      ${heroPortrait(h, 'hcard-img')}
-      <div class="hcard-rarity">${h.rarity}</div>
+    <div class="hcard ${cls}" style="--rc:${rarityColor(h.rarity)};animation-delay:${delay}ms">
       <div class="hcard-name">${heroBaseName(h).toUpperCase()}</div>
-      ${extra}
+      <div class="hcard-art">${heroPortrait(h, 'hcard-img')}<div class="hcard-rarity">${h.rarity}</div>${extra}</div>
+      <div class="hcard-abilities">${abilityIcons(h)}</div>
     </div>`;
+}
+
+// Herói "de vitrine" (cartas que só rolam na animação e no carrossel):
+// habilidades sorteadas no número da raridade, só para o visual.
+function showcaseHero(name, rarity) {
+  return { name, heroName: name, rarity, abilities: fillAbilities([], RARITY_DEFS[rarity].abilityCount, Math.random) };
 }
 
 function playSummon(results) {
@@ -1571,7 +1574,7 @@ function playSummon(results) {
   const cards = [];
   for (let i = 0; i < SUMMON_CARDS; i++) {
     if (i === SUMMON_WIN_INDEX) cards.push(heroCardTile(winner));
-    else cards.push(heroCardTile({ name: randomHeroName(), rarity: rollRarity() }));
+    else cards.push(heroCardTile(showcaseHero(randomHeroName(), rollRarity())));
   }
   const track = $('summon-track');
   track.innerHTML = cards.join('');

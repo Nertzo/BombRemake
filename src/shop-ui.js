@@ -20,11 +20,8 @@ function buildHeroCarousel() {
   // Cada skin aparece uma vez, em ordem aleatória, com uma raridade aleatória (só a cor da aura).
   const cards = shuffled(HERO_NAMES).map((name) => {
     const rarity = rarities[Math.floor(Math.random() * rarities.length)];
-    const fake = { heroName: name, name, rarity };
-    return `<div class="carousel-card" style="--rc:${rarityColor(rarity)}">
-      ${heroPortrait(fake, 'hero-portrait carousel-img')}
-      <span>${name.toUpperCase()}</span>
-    </div>`;
+    // Carta TCG pequena (0.9.9h), com habilidades sorteadas só para o visual.
+    return heroCardTile(showcaseHero(name, rarity), { cls: 'mini' });
   }).join('');
   // A lista vai duplicada: quando a primeira metade sai da tela, a animação
   // volta ao início sem emenda (looping).
