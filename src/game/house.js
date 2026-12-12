@@ -63,7 +63,7 @@ class GameHousePart {
   energyPerMinute(hero, location = hero.location) {
     let base = 0;
     if (location === HeroLocation.CASA) base = this.house.rechargePct * heroMaxEnergy(hero);
-    else if (location === HeroLocation.RESERVA) base = REST_ENERGY_PER_MINUTE;
+    else if (location === HeroLocation.RESERVA) base = REST_RECHARGE_PCT * heroMaxEnergy(hero);
     const a = hero.abilities;
     const extra = (a.has(Ability.RESTAURACAO) ? ABILITY_VALUES.restauracaoPorMinuto : 0)
       + (a.has(Ability.REGEN_APRIMORADA) ? ABILITY_VALUES.regenAprimoradaPorMinuto : 0)

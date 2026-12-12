@@ -85,7 +85,7 @@ function buildGlossary() {
     <ul>
       <li>Cada bomba colocada gasta <b>1 de Energia</b> da Bateria (Bateria: 50 de Energia por ponto de Estamina até 30, 5 por ponto de 31 a 50 e 2 por ponto acima de 50, contando base, Fusão, Upgrade e Ascensão).</li>
       <li><b>Trabalhando no mapa</b> o herói não recarrega sozinho; só as habilidades de recarga funcionam.</li>
-      <li><b>Descanso:</b> recarrega ${fmtN(REST_ENERGY_PER_MINUTE)} de Energia por minuto (+ habilidades).</li>
+      <li><b>Descanso:</b> recarrega ${pctN(REST_RECHARGE_PCT, 1)} da Bateria máxima por minuto, cerca de 3h20 do zero ao cheio (+ habilidades).</li>
       <li><b>Casa:</b> recarrega uma porcentagem da Bateria máxima do herói por minuto, conforme o tier (veja "Casas"), + habilidades. Assim, heróis com Bateria grande não demoram mais para encher.</li>
       <li>Quando a Energia acaba, o herói vai descansar sozinho (na Casa, se você tiver e houver vaga). Ele volta sozinho ao mapa com a Bateria 100% cheia.</li>
       <li>O botão <b>Trabalho</b> manda o herói de volta antes disso, desde que tenha Energia para 1 bomba e haja vaga no mapa. A barra fica vermelha abaixo de 20%.</li>
@@ -104,7 +104,7 @@ function buildGlossary() {
         `${def.stats.bombas[0]} / ${def.stats.distancia[0]}`,
         def.abilityCount,
         fmtN(RARITY_STAT_LIMITS[r]),
-        `${fmtN(FUSION_COIN_COST[r])}`,
+        `${fmtN(FUSION_COIN_COST[r])}${FUSION_ESSENCE_COST[r] ? ` + ${fmtN(FUSION_ESSENCE_COST[r])} Essências` : ''}`,
         `+${FUSION_STAT_GAIN[r]} em cada`,
         next ? `${fmtN(EVOLUTION_COIN_COST[r])}${evolutionEssenceCost(r) ? ` + ${fmtN(evolutionEssenceCost(r))} Essências` : ''} → ${next}` : '—',
       ];
@@ -141,7 +141,7 @@ function buildGlossary() {
       <li>Os bônus de Fusão e Upgrade e as Estrelas continuam. Mega, Super Mega, Místico e Super Místico não saem na Loja.</li>
     </ul>
     <p><b>Re-Roll de Habilidade:</b> troca todas as habilidades do herói por outras sorteadas, no número da raridade. Custa ${fmtN(REROLL_BASE_COST)} moedas e dobra a cada Re-Roll do mesmo herói.</p>
-    <p><b>Ascensão:</b> gasta Essência para dar <b>+${ASCENSION_STAT_GAIN} no valor base</b> de Poder, Velocidade e Estamina (fica fora do limite de Status). Custa 50 Essências da 1ª à 9ª, 500 da 10ª à 19ª e 5.000 da 20ª em diante. Ao lado do nível do herói aparece ✦N (Ascensões feitas).</p>
+    <p><b>Ascensão:</b> gasta Essência e soma ao <b>valor base</b> de Poder, Velocidade e Estamina (fica fora do limite de Status). O ganho cresce junto com o custo: ${[...ASCENSION_TIERS].reverse().map((t, i, a) => `${t.from}ª${a[i + 1] ? ` à ${a[i + 1].from - 1}ª` : ' em diante'}: <b>+${t.gain}</b> por ${fmtN(t.cost)} Essências`).join(' · ')}. Ao lado do nível do herói aparece ✦N (Ascensões feitas).</p>
     ${infoTable(['Raridade', 'Ascensões máximas'], Rarity.map((r) => [rarityLabel(r), ASCENSION_LIMITS[r]]))}`));
 
   const chestTypes = [ObjectType.BAU_TIER01, ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
@@ -191,7 +191,7 @@ function buildGlossary() {
       <li>+${fmtN(rb.rareHero)} pontos percentuais em Super Raro, Épico, Lendário e Super Lendário (sai do Comum).</li>
       <li>+${fmtN(rb.spinTicket * 100)} ponto percentual de giro da Roleta no baú de ouro e +${fmtN(rb.coupon * 100)} de cupom nos blocos.</li>
     </ul>
-    <p><b>Debuff de rendimento:</b> com o saldo de moedas acima da meta, todos os ganhos de moedas e Essência caem: ${[...REBIRTH_DEBUFFS].reverse().map((d) => `${pctN(d.at, 0)} da meta: -${pctN(d.cut, 0)}`).join(' · ')}. Bônus de porcentagem (Mais Ganho e Renascer) não são cortados.</p>
+    <p><b>Debuff de rendimento:</b> só vale enquanto o Renascer está liberado (saldo na meta). A faixa vem das moedas ganhas desde o último Renascer, e todos os ganhos de moedas e Essência caem: ${[...REBIRTH_DEBUFFS].reverse().map((d) => `${pctN(d.at, 0)} da meta: -${pctN(d.cut, 0)}`).join(' · ')}. Se você gastar e o saldo ficar abaixo da meta, o debuff some até poder renascer de novo. Bônus de porcentagem (Mais Ganho e Renascer) não são cortados.</p>
     <p class="muted">Mantidos ao Renascer: os bônus, o giro grátis do dia e as Missões Semanais. O resto (moedas, Essência, heróis, Casa, Perks, cupons, giros extras) recomeça do zero, com 1 herói gratuito.</p>`));
 
   sections.push(infoSection('🏆 Missões e recompensas de mapa', `

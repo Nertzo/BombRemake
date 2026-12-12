@@ -88,6 +88,7 @@ function serializeGame(game) {
     wallet: game.wallet.cents,
     essence: game.essence.cents,
     rebirths: game.rebirths,
+    coinsSinceRebirth: game.coinsSinceRebirth,
     houseTier: game.house.tier,
     houseUpgrade: game.house.upgradeLevel,
     wheelLastSpinDay: game.wheel.lastSpinDay,
@@ -127,6 +128,8 @@ function restoreGame(data) {
   game.wallet.cents = data.wallet;
   game.essence.cents = Number.isFinite(data.essence) ? data.essence : 0;
   game.rebirths = Math.max(0, Math.floor(Number(data.rebirths) || 0)); // Renascer (0.9.11)
+  // 0.9.38: saves antigos começam com o saldo atual (nunca menos que ele).
+  game.coinsSinceRebirth = Math.max(Number(data.coinsSinceRebirth) || 0, game.wallet.coins);
   if (data.trainer) {
     const d = data.trainer;
     const f = d.filters || {};
