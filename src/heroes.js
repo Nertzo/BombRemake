@@ -239,8 +239,39 @@ function emptyFusionBonus() {
 }
 
 // Valor efetivo de um atributo: base + bônus de fusão + bônus de upgrade.
+// Ascensão (0.9.12): cada Ascensão dobra o valor base de Poder, Velocidade
+// e Estamina. hero.stats guarda o valor base sorteado; o dobro fica por fora
+// do limite de Status (como o bônus de Upgrade).
+const ASCENSION_LIMITS = Object.freeze({
+  Comum: 1, Raro: 3, 'Super Raro': 5, 'Épico': 7, 'Lendário': 10,
+  'Super Lendário': 13, Mega: 17, 'Super Mega': 20, 'Místico': 25, 'Super Místico': 30,
+});
+const ASCENSION_STATS = Object.freeze(['poder', 'velocidade', 'estamina']);
+
+function heroAscensionLimit(hero) {
+  return ASCENSION_LIMITS[hero.rarity] || 0;
+}
+// Custo em Essência da próxima Ascensão: 50 da 1ª à 9ª, 500 da 10ª à 19ª,
+// 5.000 da 20ª em diante. null no limite da raridade.
+function heroAscensionCost(hero) {
+  const next = (hero.ascensions || 0) + 1;
+  if (next > heroAscensionLimit(hero)) return null;
+  return next >= 20 ? 5000 : next >= 10 ? 500 : 50;
+}
+// Valor base com as Ascensões (x2 por Ascensão).
+function heroBaseStat(hero, key) {
+  const mult = ASCENSION_STATS.includes(key) ? 2 ** (hero.ascensions || 0) : 1;
+  return hero.stats[key] * mult;
+}
+
+// Re-Roll de Habilidade (0.9.12): 15 moedas, dobrando a cada Re-Roll do herói.
+const REROLL_BASE_COST = 15;
+function heroRerollCost(hero) {
+  return REROLL_BASE_COST * 2 ** (hero.rerolls || 0);
+}
+
 function heroStat(hero, key) {
-  return hero.stats[key] + ((hero.fusionBonus && hero.fusionBonus[key]) || 0)
+  return heroBaseStat(hero, key) + ((hero.fusionBonus && hero.fusionBonus[key]) || 0)
     + ((hero.upgradeBonus && hero.upgradeBonus[key]) || 0);
 }
 
@@ -250,13 +281,14 @@ function heroStatLimit(hero) {
 
 // Custo em moedas para descartar um herói na Fusão (lado direito, 0.9.9f).
 const FUSION_COIN_COST = Object.freeze({
-  'Comum': 1, 'Raro': 3, 'Super Raro': 5, 'Épico': 10, 'Lendário': 15,
-  'Super Lendário': 20, 'Mega': 30, 'Super Mega': 50, 'Místico': 100, 'Super Místico': 150,
+  // 0.9.13
+  'Comum': 5, 'Raro': 25, 'Super Raro': 50, 'Épico': 150, 'Lendário': 500,
+  'Super Lendário': 1000, 'Mega': 5000, 'Super Mega': 10000, 'Místico': 25000, 'Super Místico': 50000,
 });
 
 // Custo de fusão de um herói: o da raridade + o de todos que já foram
 // fundidos nele (acumulativo). Ex.: Comum que recebeu 3 Super Místicos custa
-// 1 + 3 × 150 = 451; Super Místico que recebeu 100 Comuns custa 150 + 100 = 250.
+// 5 + 3 × 50.000 = 150.005.
 function heroFusionCost(hero) {
   return (FUSION_COIN_COST[hero.rarity] || 0) + (hero.fusionCostExtra || 0);
 }
@@ -297,8 +329,8 @@ function clampHeroStats(hero) {
 }
 
 // Bateria: Energia que o herói gasta para colocar bombas.
-// 1 ponto de Estamina (base + bônus de fusão) = 50 pontos de Energia.
-const ENERGY_PER_STAMINA = 50;
+// 1 ponto de Estamina = 2 pontos de Energia (0.9.12; antes 50).
+const ENERGY_PER_STAMINA = 2;
 const ENERGY_PER_BOMB = 1;
 
 function heroMaxEnergy(hero) {
@@ -361,6 +393,8 @@ function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], l
     // fundidos neste. Fica junto do custo da raridade (heroFusionCost).
     fusionCostExtra: 0,
     stars: 0, // Elevação (0.9.9g)
+    ascensions: 0, // Ascensão (0.9.12)
+    rerolls: 0,    // Re-Rolls de habilidade feitos (0.9.12)
     // Heróis antigos (de antes da 0.8.2v), de jaulas e de compras pendentes
     // recebem habilidades sorteadas até completar o número da raridade.
     abilities: new Set(fillAbilities(abilities, RARITY_DEFS[rarity].abilityCount)),

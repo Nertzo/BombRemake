@@ -35,6 +35,8 @@ function serializeHero(h) {
     upgradeBonus: h.upgradeBonus,
     fusionCostExtra: h.fusionCostExtra || 0,
     stars: h.stars || 0,
+    ascensions: h.ascensions || 0,
+    rerolls: h.rerolls || 0,
     abilities: [...h.abilities],
     energy: h.energy,
     location: h.location,
@@ -55,8 +57,12 @@ function restoreHero(d) {
   // Energia na mesma proporção da Bateria (x50).
   const energy = d.energy ?? (d.stamina ?? 0) * ENERGY_PER_STAMINA;
   // 0.8v: Quantidade de Bombas e Range da Bomba vêm da raridade (createHero).
-  Object.assign(h, { id: d.id, energy: Math.min(energy, heroMaxEnergy(h)), location: d.location, state: d.state, autoRest: !!d.autoRest, x: d.x, y: d.y, fusionCostExtra: Math.max(0, Number(d.fusionCostExtra) || 0),
-    stars: Math.max(0, Math.min(HERO_MAX_STARS, Math.floor(Number(d.stars) || 0))) });
+  Object.assign(h, { id: d.id, energy, location: d.location, state: d.state, autoRest: !!d.autoRest, x: d.x, y: d.y, fusionCostExtra: Math.max(0, Number(d.fusionCostExtra) || 0),
+    stars: Math.max(0, Math.min(HERO_MAX_STARS, Math.floor(Number(d.stars) || 0))),
+    ascensions: Math.max(0, Math.floor(Number(d.ascensions) || 0)),
+    rerolls: Math.max(0, Math.floor(Number(d.rerolls) || 0)) });
+  // Bateria pela Ascensão (a Estamina base dobra) e pela troca para 2 de Energia por Estamina.
+  h.energy = Math.min(h.energy, heroMaxEnergy(h));
   // 0.9.8v: atributos acima do limite da raridade são cortados para o limite.
   clampHeroStats(h);
   return h;

@@ -1,4 +1,4 @@
-// Aba Renascer (0.9.11): progresso até a meta, bônus, debuff e o botão.
+// Aba Renascer (0.9.11): progresso até a meta, bônus e o botão (o debuff fica só no Glossário).
 // Usa `game`, `$`, `showToast`, `saveGame`, `fmtEssence`, `essenceIcon` e
 // `autosaveBlocked` do main.js.
 
@@ -44,7 +44,6 @@ function renderRebirthStatic() {
       <button class="${confirming ? 'danger' : 'primary'} rebirth-btn" id="rebirth-btn" ${can ? '' : 'disabled'}>
         ${confirming ? '⚠️ Confirmar Renascer: todo o progresso será apagado' : can ? '🌅 Renascer' : '🌅 Renascer (alcance a meta)'}
       </button>
-      ${debuff > 0 ? `<div class="rebirth-debuff">⚠️ Debuff de rendimento ativo: <b>-${fmtPct(debuff, 0)}</b> em todos os ganhos de moedas e Essência.</div>` : ''}
     </div>
 
     <div class="rebirth-box">
@@ -55,16 +54,6 @@ function renderRebirthStatic() {
         <tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="rebirth-next">${r[2]}</td></tr>`).join('')}</tbody>
       </table></div>
       <div class="muted">"p.p." = pontos percentuais na chance. As chances extras dos baús saem do Baú Tier 1, e as dos heróis saem do Comum.</div>
-    </div>
-
-    <div class="rebirth-box">
-      <b>Debuff de rendimento</b>
-      <div class="muted">Guardar muitas moedas sem Renascer diminui todos os ganhos de moedas e Essência:</div>
-      <div class="table-wrap"><table class="rebirth-table">
-        <thead><tr><th>Saldo de moedas</th><th>Ganhos</th></tr></thead>
-        <tbody>${[...REBIRTH_DEBUFFS].reverse().map((d) => `<tr class="${debuff === d.cut ? 'rebirth-active' : ''}"><td>${fmtPct(d.at, 0)} da meta (${fmtMoney(goal * d.at)})</td><td>-${fmtPct(d.cut, 0)}</td></tr>`).join('')}</tbody>
-      </table></div>
-      <div class="muted">Bônus de porcentagem (habilidade Mais Ganho e os bônus do Renascer) não são cortados: eles somam por fora e diminuem o efeito do debuff.</div>
     </div>
 
     <div class="rebirth-box">
