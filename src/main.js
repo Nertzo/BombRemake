@@ -1075,7 +1075,7 @@ function fusionRightCounts(rights) {
 // Status da raridade dele (o que passar do limite se perde).
 function sumGains(rights, left = null) {
   const total = { poder: 0, velocidade: 0, estamina: 0 };
-  for (const r of rights) for (const k of FUSION_STATS) total[k] += heroStat(r, k);
+  for (const r of rights) for (const k of FUSION_STATS) total[k] += FUSION_STAT_GAIN[r.rarity] || 0;
   if (left) for (const k of FUSION_STATS) total[k] = Math.min(total[k], heroStatRoom(left, k));
   return total;
 }
@@ -1145,7 +1145,7 @@ $('lab-close').addEventListener('click', () => $('lab-modal').classList.remove('
 $('fusion-left-pick').addEventListener('click', () => {
   openCardPicker({
     title: 'Escolher herói da esquerda',
-    note: 'Este herói recebe o Poder, a Velocidade e a Estamina dos heróis da direita.',
+    note: 'Este herói ganha Poder, Velocidade e Estamina pela raridade de cada herói da direita.',
     candidates: fusionCandidates,
     selected: fusionLeftId ? [fusionLeftId] : [],
     onOk: ([id]) => {
@@ -1223,7 +1223,7 @@ $('fusion-right-pick').addEventListener('click', () => {
     candidates: () => fusionCandidates().filter((h) => h.id !== fusionLeftId),
     multi: true,
     selected: fusionRightIds,
-    extra: (h) => `<span class="fusion-cost" title="Custo para fundir este herói"><span class="coin"></span> ${fmtCost(heroFusionCost(h))}</span>`,
+    extra: (h) => `<span class="fusion-cost" title="Custo para fundir este herói"><span class="coin"></span> ${fmtCost(heroFusionCost(h))} · dá +${FUSION_STAT_GAIN[h.rarity]} em cada</span>`,
     tools: rarityMarkTools(),
     summary: (picked) => {
       if (!picked.length) return 'Nenhum herói marcado';

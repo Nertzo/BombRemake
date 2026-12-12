@@ -47,6 +47,9 @@ function serializeHero(h) {
   };
 }
 
+const ENERGY_MODEL = 3; // 0.9.19: Energia por Estamina em faixas
+let restoringOldEnergyModel = false;
+
 function restoreHero(d) {
   // level: saves antigos (antes do upgrade existir) não têm nível -> 1
   const h = createHero({
@@ -55,7 +58,14 @@ function restoreHero(d) {
   });
   // Saves antes da versão 0.7 guardavam a estamina atual (0 a Estamina): vira
   // Energia na mesma proporção da Bateria (x50).
-  const energy = d.energy ?? (d.stamina ?? 0) * ENERGY_PER_STAMINA;
+  let energy = d.energy ?? (d.stamina ?? 0) * 50;
+  // 0.9.19: a Bateria mudou de 2 de Energia por Estamina para as faixas
+  // (50/5/2). Saves anteriores mantêm a mesma porcentagem da Bateria.
+  if (restoringOldEnergyModel) {
+    const st = (d.stats?.estamina || 0) * 2 ** Math.max(0, Math.floor(Number(d.ascensions) || 0))
+      + (d.fusionBonus?.estamina || 0) + (d.upgradeBonus?.estamina || 0);
+    if (st > 0) energy = (energy / (st * 2)) * staminaToEnergy(st);
+  }
   // 0.8v: Quantidade de Bombas e Range da Bomba vêm da raridade (createHero).
   Object.assign(h, { id: d.id, energy, location: d.location, state: d.state, autoRest: !!d.autoRest, x: d.x, y: d.y, fusionCostExtra: Math.max(0, Number(d.fusionCostExtra) || 0),
     stars: Math.max(0, Math.min(HERO_MAX_STARS, Math.floor(Number(d.stars) || 0))),
@@ -71,6 +81,7 @@ function restoreHero(d) {
 function serializeGame(game) {
   return {
     version: SAVE_VERSION,
+    energyModel: ENERGY_MODEL,
     savedAt: Date.now(),
     time: game.time,
     nextHeroId,
@@ -110,6 +121,7 @@ function restoreGame(data) {
   if (!data || !SUPPORTED_SAVE_VERSIONS.includes(data.version)) throw new Error('Formato de save desconhecido');
 
   const game = new Game();
+  restoringOldEnergyModel = (data.energyModel || 0) < ENERGY_MODEL;
   game.time = data.time || 0;
   game.wallet.cents = data.wallet;
   game.essence.cents = Number.isFinite(data.essence) ? data.essence : 0;

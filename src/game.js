@@ -6,7 +6,7 @@ const KICK_TILES_PER_SECOND = 8;    // velocidade da bomba arremessada (provisó
 // Recuperação passiva de Energia: só para quem está descansando (0,5/min no
 // Descanso; na Casa, a taxa do tier). Trabalhando no mapa não há recarga
 // passiva (0.9.2v), só a das habilidades.
-// A Bateria e o custo da bomba ficam em heroes.js (ENERGY_PER_STAMINA, ENERGY_PER_BOMB).
+// A Bateria e o custo da bomba ficam em heroes.js (staminaToEnergy, ENERGY_PER_BOMB).
 const REST_ENERGY_PER_MINUTE = 0.5;
 
 function hasEnergyForBomb(hero) {
@@ -481,10 +481,12 @@ class Game {
     const gained = {};
     for (const key of FUSION_STATS) {
       // Respeita o limite da raridade do herói da esquerda (o resto se perde).
-      gained[key] = Math.min(heroStat(right, key), heroStatRoom(left, key));
+      // 0.9.19: valor fixo pela raridade do herói da direita.
+      gained[key] = Math.min(FUSION_STAT_GAIN[right.rarity] || 0, heroStatRoom(left, key));
+      const maxBefore = heroMaxEnergy(left);
       left.fusionBonus[key] += gained[key];
       // Estamina recebida: a Energia atual sobe junto com a Bateria.
-      if (key === 'estamina') left.energy += gained[key] * ENERGY_PER_STAMINA;
+      if (key === 'estamina') left.energy += heroMaxEnergy(left) - maxBefore;
     }
     // O custo de quem foi fundido passa a fazer parte do custo do herói.
     left.fusionCostExtra = (left.fusionCostExtra || 0) + heroFusionCost(right);
@@ -601,10 +603,10 @@ class Game {
     if (!this.ownsHero(hero)) return false;
     const cost = heroAscensionCost(hero);
     if (cost === null || !this.essence.spend(cost)) return false;
-    const before = heroStat(hero, 'estamina');
+    const before = heroMaxEnergy(hero);
     hero.ascensions = (hero.ascensions || 0) + 1;
     // A Bateria cresce e a Energia atual sobe junto.
-    hero.energy += (heroStat(hero, 'estamina') - before) * ENERGY_PER_STAMINA;
+    hero.energy += heroMaxEnergy(hero) - before;
     return true;
   }
 
@@ -665,9 +667,10 @@ class Game {
     } else if (!this.wallet.spend(heroUpgradeCost(hero.level))) return null;
     // 0.9.10: +2 em Poder, Velocidade e Estamina a cada upgrade.
     hero.level++;
+    const maxBefore = heroMaxEnergy(hero);
     for (const k of HERO_UPGRADE_STATS) hero.upgradeBonus[k] += HERO_UPGRADE_GAIN;
     // Estamina a mais: a Bateria cresce e a Energia atual sobe junto.
-    hero.energy += ENERGY_PER_STAMINA * HERO_UPGRADE_GAIN;
+    hero.energy += heroMaxEnergy(hero) - maxBefore;
     return true;
   }
 
