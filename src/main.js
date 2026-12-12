@@ -1113,7 +1113,25 @@ function pickerCandidates() {
   return { team: sort(game.heroes), depot: sort(game.depot) };
 }
 
+// Botões de marcar (0.9.9e): "Marcar todos", um por raridade (com quantos
+// heróis existem dela) e "Limpar". Clicar num Tier já todo marcado desmarca.
+function renderPickerTools() {
+  const { team, depot } = pickerCandidates();
+  const all = [...team, ...depot];
+  const allOn = all.length > 0 && all.every((h) => pickerSelection.has(h.id));
+  const tiers = Rarity.map((r) => {
+    const list = all.filter((h) => h.rarity === r);
+    const on = list.length > 0 && list.every((h) => pickerSelection.has(h.id));
+    return `<button class="secondary tier${on ? ' on' : ''}" data-pick-rarity="${r}" style="--tier:${rarityColor(r)}"${list.length ? '' : ' disabled'}>${r} (${list.length})</button>`;
+  }).join('');
+  $('fusion-picker-tools').innerHTML = `
+    <button class="secondary${allOn ? ' on' : ''}" data-pick-rarity="*"${all.length ? '' : ' disabled'}>${allOn ? 'Desmarcar todos' : 'Marcar todos'} (${all.length})</button>
+    ${tiers}
+    <button class="secondary" data-pick-rarity="clear">Limpar</button>`;
+}
+
 function updatePickerCount() {
+  renderPickerTools();
   const picked = [...pickerSelection].map(findOwnedHero).filter(Boolean);
   const g = sumGains(picked, findOwnedHero(fusionLeftId));
   $('fusion-picker-count').innerHTML = picked.length
@@ -1158,15 +1176,20 @@ $('fusion-picker-list').addEventListener('change', (e) => {
   else pickerSelection.delete(id);
   updatePickerCount();
 });
-document.querySelector('.picker-tools').addEventListener('click', (e) => {
+$('fusion-picker-tools').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-pick-rarity]');
-  if (!btn) return;
-  const { team, depot } = pickerCandidates();
-  for (const h of [...team, ...depot]) if (h.rarity === btn.dataset.pickRarity) pickerSelection.add(h.id);
-  updatePickerCount();
-});
-$('fusion-picker-clear').addEventListener('click', () => {
-  pickerSelection.clear();
+  if (!btn || btn.disabled) return;
+  const key = btn.dataset.pickRarity;
+  if (key === 'clear') pickerSelection.clear();
+  else {
+    const { team, depot } = pickerCandidates();
+    const list = [...team, ...depot].filter((h) => key === '*' || h.rarity === key);
+    const allOn = list.every((h) => pickerSelection.has(h.id));
+    for (const h of list) {
+      if (allOn) pickerSelection.delete(h.id);
+      else pickerSelection.add(h.id);
+    }
+  }
   updatePickerCount();
 });
 $('fusion-picker-cancel').addEventListener('click', () => $('fusion-picker-modal').classList.remove('open'));

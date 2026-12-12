@@ -594,6 +594,9 @@
     #fusion-picker-modal { z-index: 22; } /* por cima do Laboratório */
     .picker-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
     .picker-tools button { padding: 4px 10px; font-size: 12px; }
+    .picker-tools button.tier { border: 2px solid var(--tier, #888); }
+    .picker-tools button.tier.on { background: var(--tier, #888); color: #111; }
+    .picker-tools button:disabled { opacity: 0.35; }
     .picker-group { margin: 6px 0 2px; font-size: 12px; font-weight: 700; opacity: 0.7; text-align: left; }
     .depot-row.picked { outline: 2px solid #ff5252; }
     .fusion-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
@@ -1079,7 +1082,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.9d</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.9e</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -1227,13 +1230,7 @@
       <h3>Escolher heróis para fundir</h3>
       <p id="fusion-picker-note"></p>
       <div class="overflow-status ok" id="fusion-picker-count"></div>
-      <div class="picker-tools">
-        <span class="muted">Marcar todos:</span>
-        <button class="secondary" data-pick-rarity="Comum">Comuns</button>
-        <button class="secondary" data-pick-rarity="Raro">Raros</button>
-        <button class="secondary" data-pick-rarity="Super Raro">Super Raros</button>
-        <button class="secondary" id="fusion-picker-clear">Limpar</button>
-      </div>
+      <div class="picker-tools" id="fusion-picker-tools"></div>
       <div class="depot-list" id="fusion-picker-list"></div>
       <div class="modal-actions">
         <button class="secondary" id="fusion-picker-cancel">Cancelar</button>
@@ -1270,24 +1267,24 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.9d"></script>
-  <script src="src/map.js?v=0.9.9d"></script>
-  <script src="src/generator.js?v=0.9.9d"></script>
-  <script src="src/heroes.js?v=0.9.9d"></script>
-  <script src="src/wallet.js?v=0.9.9d"></script>
-  <script src="src/house.js?v=0.9.9d"></script>
-  <script src="src/shop.js?v=0.9.9d"></script>
-  <script src="src/wheel.js?v=0.9.9d"></script>
-  <script src="src/missions.js?v=0.9.9d"></script>
-  <script src="src/ai.js?v=0.9.9d"></script>
-  <script src="src/game.js?v=0.9.9d"></script>
-  <script src="src/sprites.js?v=0.9.9d"></script>
-  <script src="src/render.js?v=0.9.9d"></script>
-  <script src="src/save.js?v=0.9.9d"></script>
-  <script src="src/main.js?v=0.9.9d"></script>
-  <script src="src/wheel-ui.js?v=0.9.9d"></script>
-  <script src="src/house-ui.js?v=0.9.9d"></script>
-  <script src="src/shop-ui.js?v=0.9.9d"></script>
-  <script src="src/income-ui.js?v=0.9.9d"></script>
+  <script src="src/objects.js?v=0.9.9e"></script>
+  <script src="src/map.js?v=0.9.9e"></script>
+  <script src="src/generator.js?v=0.9.9e"></script>
+  <script src="src/heroes.js?v=0.9.9e"></script>
+  <script src="src/wallet.js?v=0.9.9e"></script>
+  <script src="src/house.js?v=0.9.9e"></script>
+  <script src="src/shop.js?v=0.9.9e"></script>
+  <script src="src/wheel.js?v=0.9.9e"></script>
+  <script src="src/missions.js?v=0.9.9e"></script>
+  <script src="src/ai.js?v=0.9.9e"></script>
+  <script src="src/game.js?v=0.9.9e"></script>
+  <script src="src/sprites.js?v=0.9.9e"></script>
+  <script src="src/render.js?v=0.9.9e"></script>
+  <script src="src/save.js?v=0.9.9e"></script>
+  <script src="src/main.js?v=0.9.9e"></script>
+  <script src="src/wheel-ui.js?v=0.9.9e"></script>
+  <script src="src/house-ui.js?v=0.9.9e"></script>
+  <script src="src/shop-ui.js?v=0.9.9e"></script>
+  <script src="src/income-ui.js?v=0.9.9e"></script>
 </body>
 </html>
