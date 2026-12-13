@@ -9,6 +9,8 @@ const COLORS = {
 
 // Tema Dungeon (0.9.53): coluna de pedra no lugar da parede e, nos blocos,
 // caixa ou vaso (escolhido pela posição, sempre o mesmo na mesma célula).
+const THEMED_OBJECT_INSET = 2; // px de folga de cada lado
+
 function themedSprite(obj, theme, cx, cy) {
   if (theme === MapTheme.SANTUARIO) {
     if (obj.type === ObjectType.PAREDE) return SANTUARIO_SPRITES.pillar;
@@ -33,6 +35,10 @@ function drawObject(ctx, obj, px, py, theme = MapTheme.PADRAO) {
       ? legendaryChestFrame(performance.now() / 1000) // brilho passando, animado
       : SPRITES[obj.type]);
   if (sprite && sprite.width === CHEST_SPRITE_W) drawChestSprite(ctx, sprite, px, py, s);
+  // 0.9.59: barril (Armazém) e vaso (Santuário) 2 px menores de cada lado.
+  else if (sprite && (sprite === ARMAZEM_SPRITES.barrel || sprite === SANTUARIO_SPRITES.vase)) {
+    ctx.drawImage(sprite, px + THEMED_OBJECT_INSET, py + THEMED_OBJECT_INSET, s - THEMED_OBJECT_INSET * 2, s - THEMED_OBJECT_INSET * 2);
+  }
   else if (sprite) ctx.drawImage(sprite, px, py, s, s);
   if (obj.type === ObjectType.PAREDE || obj.type === ObjectType.DESTRUTIVO) return;
 
