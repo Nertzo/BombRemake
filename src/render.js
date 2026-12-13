@@ -9,20 +9,36 @@ const COLORS = {
 
 // Tema Dungeon (0.9.53): coluna de pedra no lugar da parede e, nos blocos,
 // caixa ou vaso (escolhido pela posição, sempre o mesmo na mesma célula).
+const THEMED_OBJECT_INSET = 2; // px de folga de cada lado
+
 function themedSprite(obj, theme, cx, cy) {
+  if (theme === MapTheme.SANTUARIO) {
+    if (obj.type === ObjectType.PAREDE) return SANTUARIO_SPRITES.pillar;
+    if (obj.type === ObjectType.DESTRUTIVO) return SANTUARIO_SPRITES.vase;
+    return null;
+  }
+  if (theme === MapTheme.ARMAZEM) {
+    if (obj.type === ObjectType.PAREDE) return ARMAZEM_SPRITES.altar;
+    if (obj.type === ObjectType.DESTRUTIVO) return ARMAZEM_SPRITES.barrel;
+    return null;
+  }
   if (theme !== MapTheme.DUNGEON) return null;
   if (obj.type === ObjectType.PAREDE) return DUNGEON_SPRITES.wall;
   if (obj.type === ObjectType.DESTRUTIVO) return ((cx * 7 + cy * 13) % 5 === 0) ? DUNGEON_SPRITES.pot : DUNGEON_SPRITES.block;
   return null;
 }
 
-function drawObject(ctx, obj, px, py, theme = MapTheme.PADRAO) {
+function drawObject(ctx, obj, px, py, theme = MapTheme.DUNGEON) {
   const s = TILE_SIZE;
   const sprite = themedSprite(obj, theme, px / s, py / s)
     || (obj.type === ObjectType.BAU_TIER05
       ? legendaryChestFrame(performance.now() / 1000) // brilho passando, animado
       : SPRITES[obj.type]);
   if (sprite && sprite.width === CHEST_SPRITE_W) drawChestSprite(ctx, sprite, px, py, s);
+  // 0.9.59: barril (Armazém) e vaso (Santuário) 2 px menores de cada lado.
+  else if (sprite && (sprite === ARMAZEM_SPRITES.barrel || sprite === SANTUARIO_SPRITES.vase)) {
+    ctx.drawImage(sprite, px + THEMED_OBJECT_INSET, py + THEMED_OBJECT_INSET, s - THEMED_OBJECT_INSET * 2, s - THEMED_OBJECT_INSET * 2);
+  }
   else if (sprite) ctx.drawImage(sprite, px, py, s, s);
   if (obj.type === ObjectType.PAREDE || obj.type === ObjectType.DESTRUTIVO) return;
 
@@ -45,7 +61,9 @@ function floorLayer(map) {
   if (floorCache && floorCache.width === w && floorCache.height === h && floorCache.theme === map.theme) return floorCache;
   floorCache = document.createElement('canvas');
   floorCache.theme = map.theme;
-  const tile = map.theme === MapTheme.DUNGEON ? DUNGEON_SPRITES.floor : SPRITES.floor;
+  const tile = map.theme === MapTheme.DUNGEON ? DUNGEON_SPRITES.floor
+    : map.theme === MapTheme.ARMAZEM ? ARMAZEM_SPRITES.floor
+    : map.theme === MapTheme.SANTUARIO ? SANTUARIO_SPRITES.floor : SPRITES.floor;
   floorCache.width = w;
   floorCache.height = h;
   const g = floorCache.getContext('2d');

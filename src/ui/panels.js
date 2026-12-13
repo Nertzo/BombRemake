@@ -15,9 +15,12 @@ function renderPanels() {
     const pct = (v) => `+${fmt(Math.round(v * 1000) / 10)}%`;
     const bonusText = [b.chanceBau ? `Baús ${pct(b.chanceBau)}` : '', b.chanceJaula ? `Jaulas ${pct(b.chanceJaula)}` : '',
       b.raridadeBau ? `Baús raros ${pct(b.raridadeBau)}` : ''].filter(Boolean).join(', ');
-    const dungeon = game.map.theme === MapTheme.DUNGEON;
-    document.querySelector('.map-wrap').classList.toggle('dungeon', dungeon);
-    $('map-title').textContent = `Mapa nº ${game.mapNumber}${dungeon ? ' · Dungeon' : ''} · ${game.mapsCompleted} mapa(s) concluído(s)`
+    const theme = game.map.theme;
+    const wrap = document.querySelector('.map-wrap');
+    wrap.classList.toggle('dungeon', theme === MapTheme.DUNGEON);
+    wrap.classList.toggle('armazem', theme === MapTheme.ARMAZEM);
+    wrap.classList.toggle('santuario', theme === MapTheme.SANTUARIO);
+    $('map-title').textContent = `Mapa nº ${game.mapNumber} · ${MAP_THEME_NAMES[theme]} · ${game.mapsCompleted} mapa(s) concluído(s)`
       + (bonusText ? ` · habilidades neste mapa: ${bonusText}` : '');
     $('info').textContent = Object.values(ObjectType).map((t) => `${t}: ${counts[t] || 0}`).join(' · ');
     $('cell-info').textContent = hover
@@ -197,7 +200,14 @@ function showStatTip(tipEl) {
     document.body.appendChild(tip);
   }
   const r = tipEl.getBoundingClientRect();
-  tip.textContent = tipEl.dataset.tip;
+  // Habilidades (0.9.61): nome em negrito e a descrição embaixo.
+  const desc = tipEl.dataset.desc;
+  tip.classList.toggle('with-desc', !!desc);
+  if (desc) {
+    tip.innerHTML = '<b></b><span class="tip-desc"></span>';
+    tip.firstChild.textContent = tipEl.dataset.tip;
+    tip.lastChild.textContent = desc;
+  } else tip.textContent = tipEl.dataset.tip;
   tip.hidden = false;
   const half = tip.offsetWidth / 2 + 4;
   const z = uiZoom;

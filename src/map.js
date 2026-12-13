@@ -7,19 +7,25 @@ const MAP_COLS = 35;
 const MAP_ROWS = 17;
 
 // Tema visual do mapa (0.9.53). Só muda o desenho: as regras são as mesmas.
+// 0.9.60: o tema Padrão (chão verde, blocos laranja) saiu do jogo.
 const MapTheme = Object.freeze({
-  PADRAO: 'padrao',
   DUNGEON: 'dungeon',
+  ARMAZEM: 'armazem', // 0.9.57: armazém de castelo
+  SANTUARIO: 'santuario', // 0.9.58
 });
-const MAP_THEME_NAMES = Object.freeze({ padrao: 'Padrão', dungeon: 'Dungeon' });
-const DUNGEON_THEME_CHANCE = 0.5; // cada mapa novo: 50% de ser Dungeon
+const MAP_THEME_NAMES = Object.freeze({ dungeon: 'Dungeon', armazem: 'Armazém', santuario: 'Santuário' });
+// Cada mapa novo sorteia um dos temas, todos com a mesma chance (1/3).
+const MAP_THEME_LIST = Object.freeze(Object.values(MapTheme));
+function randomMapTheme() {
+  return MAP_THEME_LIST[Math.floor(Math.random() * MAP_THEME_LIST.length)];
+}
 
 class GameMap {
   constructor(cols = MAP_COLS, rows = MAP_ROWS) {
     this.cols = cols;
     this.rows = rows;
     this.cells = new Array(cols * rows).fill(null);
-    this.theme = MapTheme.PADRAO;
+    this.theme = MapTheme.DUNGEON;
     this.placeWalls();
   }
 

@@ -45,7 +45,7 @@ function bankDetail(h) {
         <span class="stat-pair">${statIcon('distancia')} ${heroBombRange(h)}</span></div></div>
     <div class="bd-box"><div class="bd-title">Habilidades (${abilities.length})</div>
       <div class="bank-abilities">${abilities.length
-        ? abilities.map((a) => `<span class="ab-item">${abilityIcon(a)}<span>${a}</span></span>`).join('')
+        ? abilities.map((a) => `<span class="ab-item stat-tip" data-tip="${a}" data-desc="${ABILITY_DESCRIPTIONS[a] || ''}">${abilityIcon(a)}<span>${a}</span></span>`).join('')
         : '<span class="muted">Sem habilidades</span>'}</div></div>
     <div class="bd-box"><div class="hero-actions">${heroTabActions(h).map((a) =>
       `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div></div>
@@ -97,7 +97,7 @@ function bankRow(h) {
         </div>
         <div class="stats">${statsLine(h)}</div>
         <div class="bank-abilities">${abilities.length
-          ? abilities.map((a) => `<span class="ab-item">${abilityIcon(a)}<span>${a}</span></span>`).join('')
+          ? abilities.map((a) => `<span class="ab-item stat-tip" data-tip="${a}" data-desc="${ABILITY_DESCRIPTIONS[a] || ''}">${abilityIcon(a)}<span>${a}</span></span>`).join('')
           : '<span class="muted">Sem habilidades</span>'}</div>
         <div class="hero-actions">${heroTabActions(h).map((a) =>
           `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>

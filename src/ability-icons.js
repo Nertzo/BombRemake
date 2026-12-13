@@ -417,12 +417,33 @@ for (const [name, draw] of Object.entries(ABILITY_ICON_DRAW)) {
   ABILITY_ICONS[name] = canvas.toDataURL();
 }
 
-// Ícone de uma habilidade com o nome num balão (mouse ou toque), como os
-// ícones de atributo.
+// Descrição curta de cada habilidade: no menu do herói no mapa e, desde a
+// 0.9.61, no balão que aparece ao passar o mouse (ou tocar) no ícone.
+const ABILITY_DESCRIPTIONS = {
+  [Ability.DANO_BAU]: '+5% de dano em baús.',
+  [Ability.DANO_JAULA]: '+10% de dano em jaulas.',
+  [Ability.EXPLOSAO_ATRAVESSAVEL]: 'A explosão atravessa blocos, baús e jaulas até o fim do Range.',
+  [Ability.GUARDAR_ENERGIA]: 'Cada bomba custa 20% menos Energia.',
+  [Ability.RESTAURACAO]: '+0,5 de Energia por minuto, em qualquer lugar.',
+  [Ability.ARREMESSAR_BOMBA]: 'Chuta as bombas, que deslizam até bater em algo.',
+  [Ability.ATRAVESSAR_BLOCO]: 'Anda através de blocos, baús, jaulas e bombas.',
+  [Ability.REGEN_ACELERADA]: 'Toda recarga da Bateria fica 50% mais rápida.',
+  [Ability.REGEN_APRIMORADA]: '+1,5 de Energia por minuto, em qualquer lugar.',
+  [Ability.REGEN_MASTER]: '+5 de Energia por minuto, em qualquer lugar.',
+  [Ability.REGEN_EXPLOSIVA]: 'Devolve 0,2 de Energia a cada bomba colocada.',
+  [Ability.RARIDADE_BAU]: '+50% de chance de baús raros no próximo mapa (soma por herói).',
+  [Ability.CHANCE_BAU]: '+5% de baús no próximo mapa.',
+  [Ability.CHANCE_JAULA]: '+5% de jaulas no próximo mapa.',
+  [Ability.MAIS_GANHO]: '+10% de moedas nos baús que este herói destrói.',
+  [Ability.BOMBA_FANTASMA]: 'Coloca bomba onde já tem bomba; todos atravessam e ela não pode ser chutada.',
+};
+
+// Ícone de uma habilidade com o nome e a descrição num balão (mouse ou
+// toque), como os ícones de atributo.
 function abilityIcon(name, cls = 'ability-icon') {
   const src = ABILITY_ICONS[name];
   if (!src) return '';
-  return `<span class="stat-tip" data-tip="${name}" tabindex="0" role="img" aria-label="${name}">`
+  return `<span class="stat-tip" data-tip="${name}" data-desc="${ABILITY_DESCRIPTIONS[name] || ''}" tabindex="0" role="img" aria-label="${name}">`
     + `<img class="${cls}" src="${src}" alt=""></span>`;
 }
 
