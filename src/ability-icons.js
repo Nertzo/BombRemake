@@ -7,7 +7,7 @@
 // abilityIcon(nome) -> <img> com balão do nome (mouse ou toque)
 // abilityIcons(hero) -> todos os ícones das habilidades do herói
 //
-// Usa makeSprite, SPRITES (baús), drawCage, drawCoinIcon,
+// Usa makeSprite, SPRITES (baús e jaula), drawCoinIcon,
 // rainbowChestFrame e SPRITE_PX do sprites.js.
 
 const ABILITY_ICON_PX = 24;
@@ -251,7 +251,7 @@ const ABILITY_ICON_DRAW = {
   // Jaula com rachadura, espada e brilhos verdes (fundo azul).
   [Ability.DANO_JAULA](api) {
     drawIconBackground(api, '#e0f2ff', '#3a78c8');
-    drawAt(api, 2, 6, drawCage);
+    blitAt(api, SPRITES[ObjectType.JAULA], 1, 6);
     drawBolt(api, 6, 11);
     drawSword(api, 8, 3);
     drawGem(api, 4, 4);
@@ -387,7 +387,7 @@ const ABILITY_ICON_DRAW = {
   // Jaula com "+" verde.
   [Ability.CHANCE_JAULA](api) {
     drawIconBackground(api, '#e4eefa', '#4e6894');
-    drawAt(api, 3, 3, drawCage);
+    blitAt(api, SPRITES[ObjectType.JAULA], 2, 3);
     drawPlusBadge(api);
   },
   // Moeda do jogo com seta verde para cima.

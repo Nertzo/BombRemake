@@ -103,34 +103,6 @@ function drawBlockTile({ rect, px }) {
   px(2, 12, D); px(3, 11, D); px(13, 12, S); px(12, 11, S);
 }
 
-// ---------- Jaula ----------
-
-function drawCage({ rect, px }) {
-  const K = '#151a26';
-  const T = '#aab6c8';   // travessas
-  const TL = '#dbe3ef';
-  const TD = '#6e7a8e';
-  const IN = '#1c2738';  // fundo escuro
-  const B = '#c3ccda';   // grades
-  const BD = '#7d899c';
-  rect(1, 1, 14, 14, K);
-  rect(2, 5, 12, 8, IN);
-  // travessa de cima
-  rect(2, 2, 12, 3, T);
-  rect(2, 2, 12, 1, TL);
-  rect(2, 4, 12, 1, TD);
-  // travessa de baixo
-  rect(2, 12, 12, 2, T);
-  rect(2, 12, 12, 1, TL);
-  // grades
-  for (const x of [3, 6, 9, 12]) {
-    rect(x, 5, 1, 7, B);
-    px(x, 11, BD);
-  }
-  for (const x of [4, 7, 10]) rect(x, 5, 1, 7, BD);
-  // rebites
-  px(3, 3, '#ffffff'); px(12, 3, '#ffffff');
-}
 
 // ---------- Bomba ----------
 
@@ -257,7 +229,6 @@ const SPRITES = {
   floor: makeSprite(drawFloorTile),
   [ObjectType.PAREDE]: makeSprite(drawWallTile),
   [ObjectType.DESTRUTIVO]: makeSprite(drawBlockTile),
-  [ObjectType.JAULA]: makeSprite(drawCage),
   bomb: makeSprite((api) => drawBomb(api, false)),
   bombSpark: makeSprite((api) => drawBomb(api, true)),
 };
