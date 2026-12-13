@@ -1,11 +1,9 @@
-// Aba Roleta: desenho da roda, giro animado e resultado.
+// Aba Roleta: rolo de jackpot, giro animado e resultado.
 // Usa `game`, `$`, `renderPanels` e `showHeroPopup` da interface (src/ui).
 
 const wheelCanvas = $('wheel');
 const wheelCtx = wheelCanvas.getContext('2d');
 const WHEEL_SPIN_SECONDS = 4.5;
-const WHEEL_EXTRA_TURNS = 5;
-const SLICE_ANGLE = (Math.PI * 2) / WHEEL_SLICES.length;
 
 const SLICE_COLORS = {
   vazio: ['#2f3245', '#383b52'],
@@ -23,7 +21,6 @@ const SLICE_COLORS = {
   heroiAleatorio: '#a8e05f',
 };
 
-let wheelRotation = 0;   // rotação atual da roda (radianos, sentido horário)
 let wheelSpinning = false;
 let autoSpin = null;      // Girar tudo em andamento: { results: [], stop }
 
@@ -44,105 +41,112 @@ function sliceColor(slice, i) {
   return rarityColor(slice.rarities[0]);
 }
 
-// Legenda (0.9.9g): cada prêmio com a cor e a chance (fatias / total).
-function renderWheelLegend() {
-  const groups = new Map();
-  for (const s of WHEEL_SLICES) {
-    const g = groups.get(s.label) || { slice: s, count: 0 };
-    g.count++;
-    groups.set(s.label, g);
-  }
-  const total = WHEEL_SLICES.length;
-  const pct = (n) => `${((n / total) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
-  $('wheel-legend').innerHTML = [...groups.values()]
-    .sort((a, b) => a.count - b.count)
-    .map(({ slice, count }) => `<span><i style="background:${sliceColor(slice, 1)}"></i>${slice.label} · ${count}/${total} (${pct(count)})</span>`)
-    .join('');
+// Rolo de jackpot (0.9.51): os prêmios descem numa coluna, de cima para
+// baixo, e o prêmio sorteado para na faixa do meio, entre as setas.
+const REEL_ROW = 60;          // altura de cada prêmio no rolo (px do canvas)
+const REEL_VISIBLE = 5;       // prêmios visíveis (o do meio é o sorteado)
+const REEL_MIN_ROWS = 150;    // giro normal: desce pelo menos isso de prêmios
+const REEL_AUTO_ROWS = 24;    // Girar tudo: giro curto
+
+let reelPos = 0;              // prêmio na faixa do meio (fracionado durante o giro)
+
+// Cor do texto: escuro em fundos claros, branco nos outros.
+function reelTextColor(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return lum > 0.72 ? '#1d1b2c' : '#ffffff';
 }
 
 function drawWheel() {
-  const size = wheelCanvas.width;
-  const c = size / 2;
-  const r = c - 12;
   const ctx = wheelCtx;
-  ctx.clearRect(0, 0, size, size);
+  const W = wheelCanvas.width, H = wheelCanvas.height;
+  const N = WHEEL_SLICES.length;
+  const cy = H / 2;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#1b1d2c';
+  ctx.fillRect(0, 0, W, H);
 
-  // Fatias: a fatia i começa em i * SLICE_ANGLE a partir do topo (sentido horário)
-  WHEEL_SLICES.forEach((slice, i) => {
-    const start = wheelRotation + i * SLICE_ANGLE - Math.PI / 2;
-    ctx.beginPath();
-    ctx.moveTo(c, c);
-    ctx.arc(c, c, r, start, start + SLICE_ANGLE);
-    ctx.closePath();
-    // Fatias finas: sem texto; a cor diz o prêmio (legenda).
-    ctx.fillStyle = sliceColor(slice, Math.floor(i / 3));
-    ctx.fill();
-  });
-  // Marcadores na borda para os prêmios raros (heróis e 10.000 moedas).
-  WHEEL_SLICES.forEach((slice, i) => {
-    const rare = (slice.type === WheelPrize.HEROI && slice.rarities)
-      || (slice.type === WheelPrize.MOEDAS && slice.amount >= 10000)
-      || (slice.type === WheelPrize.CUPOM && slice.discount >= 50);
-    if (!rare) return;
-    const mid = wheelRotation + (i + 0.5) * SLICE_ANGLE - Math.PI / 2;
-    ctx.beginPath();
-    ctx.arc(c + Math.cos(mid) * (r - 9), c + Math.sin(mid) * (r - 9), 5, 0, Math.PI * 2);
-    ctx.fillStyle = sliceColor(slice, i);
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = '#fff';
-    ctx.stroke();
-  });
+  // O prêmio k fica em y = meio - (k - reelPos) * altura: quando reelPos
+  // sobe, os prêmios descem.
+  const base = Math.floor(reelPos);
+  const half = Math.ceil(REEL_VISIBLE / 2) + 1;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '30px "Jersey 15", system-ui, sans-serif';
+  for (let k = base - half; k <= base + half; k++) {
+    const i = ((k % N) + N) % N;
+    const slice = WHEEL_SLICES[i];
+    const y = cy - (k - reelPos) * REEL_ROW - REEL_ROW / 2;
+    const color = sliceColor(slice, i);
+    ctx.fillStyle = color;
+    ctx.fillRect(34, y + 3, W - 68, REEL_ROW - 6);
+    // Luz em cima e sombra embaixo (estilo pixel)
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(34, y + 3, W - 68, 4);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillRect(34, y + REEL_ROW - 7, W - 68, 4);
+    const text = reelTextColor(color);
+    if (text === '#ffffff') {
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillText(slice.label, W / 2 + 2, y + REEL_ROW / 2 + 2);
+    }
+    ctx.fillStyle = text;
+    ctx.fillText(slice.label, W / 2, y + REEL_ROW / 2);
+  }
 
-  // Borda e centro
-  ctx.beginPath();
-  ctx.arc(c, c, r, 0, Math.PI * 2);
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = '#e8b923';
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(c, c, 26, 0, Math.PI * 2);
-  ctx.fillStyle = '#262838';
-  ctx.fill();
+  // Sombra em cima e embaixo: o rolo parece um cilindro
+  const fade = ctx.createLinearGradient(0, 0, 0, H);
+  fade.addColorStop(0, 'rgba(10,10,20,0.85)');
+  fade.addColorStop(0.32, 'rgba(10,10,20,0)');
+  fade.addColorStop(0.68, 'rgba(10,10,20,0)');
+  fade.addColorStop(1, 'rgba(10,10,20,0.85)');
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, W, H);
+
+  // Faixa do meio (prêmio sorteado) com moldura dourada
+  ctx.strokeStyle = '#ffd84a';
   ctx.lineWidth = 4;
-  ctx.stroke();
-
-  // Ponteiro no topo
-  ctx.beginPath();
-  ctx.moveTo(c - 14, 2);
-  ctx.lineTo(c + 14, 2);
-  ctx.lineTo(c, 30);
-  ctx.closePath();
+  ctx.strokeRect(30, cy - REEL_ROW / 2, W - 60, REEL_ROW);
+  // Setas dos dois lados
   ctx.fillStyle = '#ff5252';
-  ctx.fill();
-  ctx.strokeStyle = '#fff';
+  ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 2;
-  ctx.stroke();
+  for (const [x0, x1] of [[4, 28], [W - 4, W - 28]]) {
+    ctx.beginPath();
+    ctx.moveTo(x0, cy - 14);
+    ctx.lineTo(x1, cy);
+    ctx.lineTo(x0, cy + 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  // Moldura do rolo
+  ctx.strokeStyle = '#e8b923';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, W - 6, H - 6);
 }
 
-// Rotação que deixa o centro da fatia `index` embaixo do ponteiro.
-function targetRotationFor(index, turns = WHEEL_EXTRA_TURNS) {
-  const twoPi = Math.PI * 2;
-  const base = -(index + 0.5) * SLICE_ANGLE;
-  // Pequena variação para não parar sempre no meio exato da fatia
-  const jitter = (Math.random() - 0.5) * SLICE_ANGLE * 0.6;
-  let target = base + jitter;
-  // Sempre gira para frente, com voltas extras
-  while (target < wheelRotation) target += twoPi;
-  return target + turns * twoPi;
+// Posição do rolo que deixa o prêmio `index` na faixa do meio, sempre
+// descendo pelo menos `minRows` prêmios.
+function targetReelFor(index, minRows = REEL_MIN_ROWS) {
+  const N = WHEEL_SLICES.length;
+  let target = Math.floor(reelPos) + minRows;
+  target += (((index - target) % N) + N) % N;
+  return target;
 }
 
 function animateSpin(target, onDone, seconds = WHEEL_SPIN_SECONDS) {
-  const from = wheelRotation;
+  const from = reelPos;
   const start = performance.now();
   function step(now) {
     const t = Math.min(1, (now - start) / (seconds * 1000));
     const ease = 1 - Math.pow(1 - t, 4); // desacelera no final
-    wheelRotation = from + (target - from) * ease;
+    reelPos = from + (target - from) * ease;
     drawWheel();
     if (t < 1) requestAnimationFrame(step);
     else {
-      wheelRotation %= Math.PI * 2;
+      reelPos = target % WHEEL_SLICES.length;
+      drawWheel();
       onDone();
     }
   }
@@ -161,7 +165,7 @@ function showWheelResult(result) {
   }
   const won = result.slice.type !== WheelPrize.VAZIO;
   $('wheel-result-title').textContent = won ? 'Você ganhou!' : 'Não foi dessa vez...';
-  let body = '<p>A roleta parou no vazio. Tente de novo no próximo giro!</p>';
+  let body = '<p>Ganhou nada. Tente de novo no próximo giro!</p>';
   if (result.coins > 0) body = `<div class="price"><span class="coin"></span> +${result.coins.toLocaleString('pt-BR')} moedas</div>`;
   else if (result.coupon) body = `<div class="price">🎟️ Cupom de ${result.coupon}%</div><p class="muted">Desconto na compra de heróis (Loja).</p>`;
   else if (result.perks) body = `<div class="price">⬆ +${result.perks} Perks de Upgrade</div><p class="muted">Upgrades grátis no Banco de Heróis.</p>`;
@@ -206,7 +210,7 @@ $('wheel-spin').addEventListener('click', () => {
   saveGame(game); // salva na hora: recarregar a página não dá outro giro
   wheelSpinning = true;
   renderWheelPanel();
-  animateSpin(targetRotationFor(result.index), () => {
+  animateSpin(targetReelFor(result.index), () => {
     wheelSpinning = false;
     renderPanels();
     showWheelResult(result);
@@ -226,7 +230,7 @@ function autoSpinNext() {
   autoSpin.results.push(result);
   wheelSpinning = true;
   renderWheelPanel();
-  animateSpin(targetRotationFor(result.index, 1), () => {
+  animateSpin(targetReelFor(result.index, REEL_AUTO_ROWS), () => {
     wheelSpinning = false;
     renderPanels();
     autoSpinNext();
@@ -255,7 +259,7 @@ function finishAutoSpin() {
   $('wheel-result-body').innerHTML = `
     <div class="price"><span class="coin"></span> +${coins.toLocaleString('pt-BR')} moedas</div>
     ${extras.length ? `<p>${extras.join(' · ')}</p>` : ''}
-    <p class="muted">${results.length - empty} prêmio(s) · ${empty} vazio(s) · ${heroes.length} herói(s)</p>
+    <p class="muted">${results.length - empty} prêmio(s) · ${empty}x Ganhou Nada · ${heroes.length} herói(s)</p>
     ${heroes.length ? `<div class="result-list">${heroes.map(({ hero: h, place }) => `
       <div class="result-row">${heroPortrait(h)}
         <span class="rarity-pill" style="background:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span>
@@ -278,5 +282,4 @@ $('wheel-reset').addEventListener('click', () => {
   renderPanels();
 });
 
-renderWheelLegend();
 drawWheel();

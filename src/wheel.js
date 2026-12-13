@@ -51,7 +51,7 @@ function wheelPrizeLabel(slice) {
     case WheelPrize.PERK: return slice.amount === 1 ? '1 Perk de Upgrade' : `${slice.amount} Perks de Upgrade`;
     case WheelPrize.ESSENCIA: return `${slice.amount} Essências`;
     case WheelPrize.GIROS: return `+${slice.amount} giros`;
-    default: return 'Vazio';
+    default: return 'Ganhou Nada';
   }
 }
 
@@ -67,7 +67,7 @@ function buildWheelSlices() {
     [prizes[i], prizes[j]] = [prizes[j], prizes[i]];
   }
   const total = Math.ceil(prizes.length / (1 - WHEEL_EMPTY_SHARE));
-  const empty = Object.freeze({ type: WheelPrize.VAZIO, label: 'Vazio' });
+  const empty = Object.freeze({ type: WheelPrize.VAZIO, label: 'Ganhou Nada' });
   const slices = new Array(total).fill(empty);
   prizes.forEach((p, k) => { slices[Math.floor((k * total) / prizes.length)] = p; });
   return Object.freeze(slices);
