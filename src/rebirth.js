@@ -16,7 +16,7 @@ const REBIRTH_GOAL_GROWTH = 1.25;
 const REBIRTH_BONUS = Object.freeze({
   coins: 0.01,        // +1% de ganho de moedas
   essence: 0.01,      // +1% de ganho de Essência
-  rareHero: 2,        // +2 pontos percentuais em Super Raro, Épico, Lendário e Super Lendário (sai do Comum)
+  rareHero: 0.2,      // 0.9.43: +0,2 ponto percentual em Super Raro, Épico, Lendário e Super Lendário (sai do Comum)
   spinTicket: 0.005,  // +0,5 ponto percentual de giro da Roleta no baú de ouro
   coupon: 0.005,      // +0,5 ponto percentual de cupom nos blocos
 });

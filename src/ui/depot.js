@@ -5,6 +5,7 @@
 
 let pendingDeleteId = null; // herói esperando o clique de confirmação da exclusão
 let swapDepotId = null;     // herói do Depósito escolhido para Alocar
+let swapOrder = 'worst';    // 0.9.43: ordem da lista do Alocar (piores status primeiro)
 
 function heroInfoBlock(h, extra = '') {
   return `
@@ -37,9 +38,13 @@ function renderDepot() {
       <div class="depot-row marked-swap">${heroInfoBlock(swapHero, ' <span class="badge">Depósito de Heróis</span>')}
         <button class="secondary" data-depot-act="swap-cancel" data-id="${swapHero.id}">Cancelar</button>
       </div>
-      <div class="muted" style="margin:4px 0">Alocar em:</div>
+      <div class="depot-order"><span class="muted">Alocar em:</span>
+        <select id="depot-swap-order">
+          <option value="worst"${swapOrder === 'worst' ? ' selected' : ''}>Piores status primeiro</option>
+          <option value="best"${swapOrder === 'best' ? ' selected' : ''}>Melhores status primeiro</option>
+        </select></div>
       ${emptySlot}
-      ${game.heroes.map((h) => `
+      ${[...game.heroes].sort((a, b) => (swapOrder === 'worst' ? 1 : -1) * (heroPowerScore(a) - heroPowerScore(b))).map((h) => `
         <div class="depot-row">${heroInfoBlock(h, ` ${where(h)}`)}
           <button class="primary" data-depot-act="swap-with" data-id="${h.id}">Trocar</button>
         </div>`).join('')}`);
@@ -161,3 +166,10 @@ $('depot-bulk-delete').addEventListener('click', () => {
 });
 
 $('buy-result-ok').addEventListener('click', () => $('buy-result-modal').classList.remove('open'));
+
+// Ordem da lista do Alocar (0.9.43): piores ou melhores status (Poder + Velocidade + Estamina) primeiro.
+$('depot-list').addEventListener('change', (e) => {
+  if (e.target.id !== 'depot-swap-order') return;
+  swapOrder = e.target.value;
+  renderDepot();
+});
