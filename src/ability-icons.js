@@ -431,7 +431,7 @@ const ABILITY_DESCRIPTIONS = {
   [Ability.REGEN_APRIMORADA]: '+1,5 de Energia por minuto, em qualquer lugar.',
   [Ability.REGEN_MASTER]: '+5 de Energia por minuto, em qualquer lugar.',
   [Ability.REGEN_EXPLOSIVA]: 'Devolve 0,2 de Energia a cada bomba colocada.',
-  [Ability.RARIDADE_BAU]: '+50% de chance de baús raros no próximo mapa (soma por herói).',
+  [Ability.RARIDADE_BAU]: '+5% de chance de baús raros no próximo mapa (soma por herói).',
   [Ability.CHANCE_BAU]: '+5% de baús no próximo mapa.',
   [Ability.CHANCE_JAULA]: '+5% de jaulas no próximo mapa.',
   [Ability.MAIS_GANHO]: '+10% de moedas nos baús que este herói destrói.',
