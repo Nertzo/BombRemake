@@ -296,12 +296,15 @@ function makeChestSprite({ palette, rows }) {
 }
 for (const [type, grid] of Object.entries(CHEST_GRIDS)) SPRITES[type] = makeChestSprite(grid);
 
-// Desenha um baú (18x16) numa célula: 2x maior e centralizado, saindo 2 px
-// de cada lado para o pixel continuar inteiro (sem distorcer).
+// Desenha um baú (18x16) numa célula (0.9.54): 1,5x o desenho (27x24),
+// centralizado, com folga de 2,5 px dos lados e 4 px em cima e embaixo, para
+// não encostar nas paredes e blocos vizinhos.
+const CHEST_DRAW_SCALE = 1.5;
 function drawChestSprite(ctx, sprite, px, py, size) {
-  const scale = size / CHEST_SPRITE_H;
-  const w = CHEST_SPRITE_W * scale;
-  ctx.drawImage(sprite, px - (w - size) / 2, py, w, size);
+  const k = (size / TILE_SIZE) * CHEST_DRAW_SCALE;
+  const w = CHEST_SPRITE_W * k;
+  const h = CHEST_SPRITE_H * k;
+  ctx.drawImage(sprite, px + (size - w) / 2, py + (size - h) / 2, w, h);
 }
 
 const ICON_SPRITES = { bombas: SPRITES.bombSpark };
