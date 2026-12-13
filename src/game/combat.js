@@ -39,7 +39,7 @@ class GameCombatPart {
         this.popups.push({ x, y, text: '🎡 +1 Giro!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
         this.pushEvent('🎡 Um baú de ouro deu +1 giro na Roleta da Sorte!');
       }
-      // Artefato (0.9.48): chance de 1 Perk de Upgrade em baú de diamante ou arco-íris.
+      // Artefato (0.9.48): chance de 1 Perk de Upgrade em baú de Diamante ou Lendário.
       if ((result.object.type === ObjectType.BAU_TIER04 || result.object.type === ObjectType.BAU_TIER05)
         && art(ArtifactPower.PERK) > 0 && this.rng() < art(ArtifactPower.PERK)) {
         this.upgradePerks++;

@@ -7,8 +7,30 @@ const ObjectType = Object.freeze({
   BAU_TIER02: 'BauTier02', // antigo Objeto_BauDeFerro
   BAU_TIER03: 'BauTier03', // antigo Objeto_BauDeOuro
   BAU_TIER04: 'BauTier04', // antigo Objeto_BauDeDiamante
-  BAU_TIER05: 'BauTier05', // antigo Objeto_BauArco-Íris
+  BAU_TIER05: 'BauTier05', // Baú Lendário (antigo Objeto_BauArco-Íris)
   JAULA: 'Objeto_Jaula',
+});
+
+// Baús do modo Aventura (0.9.52): já têm sprite e nome, mas ainda não têm
+// regras (vida, prêmio) nem aparecem no mapa. Ficam fora de ObjectType para
+// o gerador e as contagens do modo Tesouro não os verem.
+const AdventureChestType = Object.freeze({
+  VERMELHO: 'BauVermelho',
+  AZUL: 'BauAzul',
+  VERDE: 'BauVerde',
+  CHEFAO: 'BauChefao',
+});
+
+const CHEST_NAMES_SHORT = Object.freeze({
+  BauTier01: 'Baú de Madeira',
+  BauTier02: 'Baú de Ferro',
+  BauTier03: 'Baú de Ouro',
+  BauTier04: 'Baú de Diamante',
+  BauTier05: 'Baú Lendário',
+  BauVermelho: 'Baú Vermelho',
+  BauAzul: 'Baú Azul',
+  BauVerde: 'Baú Verde',
+  BauChefao: 'Baú de Chefão',
 });
 
 // Como um personagem pode passar por um objeto.

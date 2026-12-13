@@ -41,7 +41,7 @@ const CHEST_NAMES = {
   [ObjectType.BAU_TIER02]: 'Baú Tier 2 · Ferro',
   [ObjectType.BAU_TIER03]: 'Baú Tier 3 · Ouro',
   [ObjectType.BAU_TIER04]: 'Baú Tier 4 · Diamante',
-  [ObjectType.BAU_TIER05]: 'Baú Tier 5 · Arco-Íris',
+  [ObjectType.BAU_TIER05]: 'Baú Tier 5 · Lendário',
 };
 
 function infoSprite(canvas) {
@@ -178,7 +178,7 @@ function buildGlossary() {
       ARTIFACT_POWER_TEXT[p].replace('{v}', 'X').replace('+X', '+X'),
       ...ARTIFACT_POWER_VALUES[p].map((v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 3 })),
     ]))}
-    <p class="muted">Dano em Criaturas, Dano em Chefões e Chaves de Rubi e Safira ainda não têm efeito: são para o modo Aventura.</p>`));
+    <p class="muted">Dano em Criaturas, Dano em Chefões e Chaves de Baús Vermelhos e Azuis ainda não têm efeito: são para o modo Aventura.</p>`));
 
   const chestTypes = [ObjectType.BAU_TIER01, ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
   sections.push(infoSection(infoTitle('baus', 'Baús, jaulas e blocos'), infoTable(
