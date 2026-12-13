@@ -12,7 +12,11 @@ class GameCombatPart {
     const result = this.map.damage(x, y, amount);
     if (result.destroyed) {
       const def = getObjectDef(result.object.type);
-      const bonus = def.category === Category.BAU && bomb ? bomb.coinBonus || 0 : 0;
+      // Artefatos (0.9.48) do herói dono da bomba.
+      const owner = bomb ? bomb.owner : null;
+      const art = (p) => heroArtifactValue(owner, p) / 100;
+      const bonus = def.category === Category.BAU && bomb
+        ? (bomb.coinBonus || 0) + art(ArtifactPower.MOEDA) + art(ArtifactPower.MOEDA_BAU) : 0;
       // Renascer (0.9.11): debuff corta a base; Mais Ganho e o bônus do
       // Renascer somam por fora.
       const coins = Math.round((def.coins || 0) * this.gainMultiplier(bonus + this.rebirthBonus.coins) * 100) / 100;
@@ -26,22 +30,30 @@ class GameCombatPart {
       }
       // Essência (0.9.10): todo baú dá entre 0,01 e 1,00.
       if (def.category === Category.BAU) {
-        const essence = this.earnEssence((1 + Math.floor(this.rng() * 100)) / 100);
+        const essence = this.earnEssence((1 + Math.floor(this.rng() * 100)) / 100, art(ArtifactPower.ESSENCIA) + art(ArtifactPower.ESSENCIA_BAU));
         this.popups.push({ x, y: y - 0.35, text: `+${essence.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, color: ESSENCE_COLOR, timer: COIN_POPUP_SECONDS });
       }
       // Só o baú de ouro (BauTier03) tem chance de dar um giro extra da Roleta.
-      if (result.object.type === WHEEL_SPIN_DROP_TYPE && this.rng() < WHEEL_SPIN_DROP_CHANCE + this.rebirthBonus.spinTicket) {
+      if (result.object.type === WHEEL_SPIN_DROP_TYPE && this.rng() < WHEEL_SPIN_DROP_CHANCE + this.rebirthBonus.spinTicket + art(ArtifactPower.GIRO_OURO)) {
         this.wheel.extraSpins++;
         this.popups.push({ x, y, text: '🎡 +1 Giro!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
         this.pushEvent('🎡 Um baú de ouro deu +1 giro na Roleta da Sorte!');
+      }
+      // Artefato (0.9.48): chance de 1 Perk de Upgrade em baú de diamante ou arco-íris.
+      if ((result.object.type === ObjectType.BAU_TIER04 || result.object.type === ObjectType.BAU_TIER05)
+        && art(ArtifactPower.PERK) > 0 && this.rng() < art(ArtifactPower.PERK)) {
+        this.upgradePerks++;
+        this.stats.perks++;
+        this.popups.push({ x, y: y - 0.7, text: '+1 Perk!', color: '#9cffb0', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
+        this.pushEvent(`Artefato de ${owner.name}: +1 Perk de Upgrade grátis!`);
       }
       if (def.category === Category.DESTRUTIVO) {
         this.trackMission(MissionCounter.BLOCOS);
         this.stats.blocks++;
         // 0.9.43: 1% de chance de soltar 0,01 moeda e 0,01 Essência.
         if (this.rng() < BLOCK_DROP_CHANCE) {
-          this.earnCoins(BLOCK_DROP_AMOUNT);
-          this.earnEssence(BLOCK_DROP_AMOUNT);
+          this.earnCoins(BLOCK_DROP_AMOUNT, art(ArtifactPower.MOEDA) + art(ArtifactPower.MOEDA_BLOCO));
+          this.earnEssence(BLOCK_DROP_AMOUNT, art(ArtifactPower.ESSENCIA) + art(ArtifactPower.ESSENCIA_BLOCO));
           this.popups.push({ x, y, text: '+0,01', color: '#ffd84a', timer: COIN_POPUP_SECONDS, duration: COIN_POPUP_SECONDS });
         }
         // 0,1% de chance de cair um cupom de desconto para a Loja de heróis.
@@ -63,7 +75,9 @@ class GameCombatPart {
       if (def.category === Category.JAULA) {
         this.trackMission(MissionCounter.JAULAS);
         this.stats.cages++;
-        this.cagedHeroes.push(randomHeroData(this.rng));
+        // Artefato (0.9.48): +p.p. em Raro, Lendário, Imortal e Arcano nesta jaula.
+        const rareBoost = heroArtifactValue(owner, ArtifactPower.JAULA_RARIDADE);
+        this.cagedHeroes.push(randomHeroData(this.rng, rollRarity(this.rng, rareBoost)));
         this.popups.push({ x, y, text: '+1 Herói!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 1.5, duration: COIN_POPUP_SECONDS * 1.5 });
       }
     }
@@ -189,7 +203,7 @@ class GameCombatPart {
   canPlaceBomb(hero) {
     return hero.moveTo === null
       && hasEnergyForBomb(hero)
-      && hero.activeBombs < hero.stats.bombas
+      && hero.activeBombs < heroBombCount(hero)
       && this.canBombCell(hero, hero.x, hero.y);
   }
 
@@ -212,10 +226,10 @@ class GameCombatPart {
       timer: BOMB_FUSE_SECONDS,
       // Atributos do dono no momento em que a bomba foi colocada
       power: heroStat(hero, 'poder'),
-      range: hero.stats.distancia,
+      range: heroBombRange(hero),
       pierce: hero.abilities.has(Ability.EXPLOSAO_ATRAVESSAVEL),
-      bauBonus: hero.abilities.has(Ability.DANO_BAU) ? ABILITY_VALUES.danoBauBonus : 0,
-      jaulaBonus: hero.abilities.has(Ability.DANO_JAULA) ? ABILITY_VALUES.danoJaulaBonus : 0,
+      bauBonus: (hero.abilities.has(Ability.DANO_BAU) ? ABILITY_VALUES.danoBauBonus : 0) + heroArtifactValue(hero, ArtifactPower.DANO_BAU) / 100,
+      jaulaBonus: (hero.abilities.has(Ability.DANO_JAULA) ? ABILITY_VALUES.danoJaulaBonus : 0) + heroArtifactValue(hero, ArtifactPower.DANO_JAULA) / 100,
       coinBonus: hero.abilities.has(Ability.MAIS_GANHO) ? ABILITY_VALUES.maisGanhoBonus : 0,
       ghost: hero.abilities.has(Ability.BOMBA_FANTASMA),
       slide: null,

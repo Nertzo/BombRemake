@@ -85,7 +85,9 @@ class GameLabPart {
     }
     main.stats.bombas = def.stats.bombas[0];
     main.stats.distancia = def.stats.distancia[0];
+    stripArtifactAbilities(main);
     main.abilities = new Set(fillAbilities([...main.abilities], def.abilityCount, this.rng));
+    syncArtifactAbilities(main, this.rng);
     clampHeroStats(main);
     main.energy = Math.min(heroMaxEnergy(main), main.energy + (heroMaxEnergy(main) - before));
     return { from, to };
@@ -115,7 +117,9 @@ class GameLabPart {
     if (!this.ownsHero(hero)) return null;
     if (!this.wallet.spend(heroRerollCost(hero))) return null;
     const old = [...hero.abilities];
+    stripArtifactAbilities(hero); // as extras dos Artefatos são sorteadas de novo depois
     hero.abilities = new Set(fillAbilities([], RARITY_DEFS[hero.rarity].abilityCount, this.rng));
+    syncArtifactAbilities(hero, this.rng);
     hero.rerolls = (hero.rerolls || 0) + 1;
     this.stats.rerolls++;
     return old;

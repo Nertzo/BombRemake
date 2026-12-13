@@ -168,11 +168,17 @@ function buildGlossary() {
     ${infoTable(['Raridade', 'Ascensões máximas'], Rarity.map((r) => [rarityLabel(r), ASCENSION_LIMITS[r]]))}`));
 
   sections.push(infoSection(infoTitle('equipamentos', 'Equipamentos e Inventário'), `
-    <p>Cada herói tem <b>4 slots de Equipamento</b> (Chapéu, Camisa, Luva e Bota) e <b>4 slots de Artefato</b>. Cada item só entra no slot do tipo dele; Artefatos chegam numa próxima atualização. Abra pelo botão <b>Equipamento</b> no Banco de Heróis ou no Depósito.</p>
+    <p>Cada herói tem <b>4 slots de Equipamento</b> (Chapéu, Camisa, Luva e Bota) e <b>4 slots de Artefato</b>. Cada Equipamento só entra no slot do tipo dele; Artefatos entram em qualquer slot de Artefato. Abra pelo botão <b>Equipamento</b> no Banco de Heróis ou no Depósito.</p>
     <p>O bônus dos equipamentos soma aos atributos do herói e fica fora do limite de Status. Chapéu: Estamina · Luva: Poder · Bota: Velocidade · Camisa: os três, com valor menor.</p>
     ${infoTable(['Raridade', 'Chapéu / Luva / Bota', 'Camisa (cada)', 'Reciclar'], Rarity.map((r, i) => [rarityLabel(r), `+${EQUIP_MAIN_VALUES[i]}`, `+${EQUIP_SHIRT_VALUES[i]}`, `${fmtN(ITEM_RECYCLE_ESSENCE[i])} Essências`]))}
     <p><b>Inventário:</b> cada Box é uma grade ${INVENTORY_COLS}x${INVENTORY_ROWS} (${INVENTORY_BOX_SIZE} itens). Começa com ${INVENTORY_START_BOXES} Box; cada Box nova custa ${fmtN(INVENTORY_BOX_PRICE)} moedas. "Organizar" ordena da maior raridade para a menor. "Reciclar" desfaz os itens marcados em Essência (Shift+Click marca tudo entre dois itens).</p>
-    <p class="muted">Quando um herói sai do jogo (Fusão, Evolução ou exclusão), os itens dele voltam para o Inventário; sem espaço, são reciclados em Essência. O Renascer zera Inventário, itens e Box.</p>`));
+    <p class="muted">Quando um herói sai do jogo (Fusão, Evolução ou exclusão), os itens dele voltam para o Inventário; sem espaço, são reciclados em Essência. O Renascer zera Inventário, itens e Box.</p>
+    <p><b>Artefatos:</b> nascem com poderes sorteados, sem repetir: ${Rarity.map((r, i) => `${r} ${ARTIFACT_POWER_COUNT[i]}`).join(' · ')}. O valor de cada poder vem da raridade do Artefato, e vários Artefatos no mesmo herói somam. Os ganhos de moeda e Essência valem para o que esse herói quebra e somam por fora do debuff do Renascer. "Slot de Habilidade" dá habilidades extras sorteadas enquanto o Artefato estiver equipado.</p>
+    ${infoTable(['Poder', ...Rarity.map((r) => rarityIcon(r))], Object.values(ArtifactPower).map((p) => [
+      ARTIFACT_POWER_TEXT[p].replace('{v}', 'X').replace('+X', '+X'),
+      ...ARTIFACT_POWER_VALUES[p].map((v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 3 })),
+    ]))}
+    <p class="muted">Dano em Criaturas, Dano em Chefões e Chaves de Rubi e Safira ainda não têm efeito: são para o modo Aventura.</p>`));
 
   const chestTypes = [ObjectType.BAU_TIER01, ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
   sections.push(infoSection(infoTitle('baus', 'Baús, jaulas e blocos'), infoTable(

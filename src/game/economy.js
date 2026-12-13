@@ -32,14 +32,15 @@ class GameEconomyPart {
 
   // Ganho de moedas (baús usam damageAt; aqui: recompensas e Roleta).
   // Retorna o valor que entrou na carteira.
-  earnCoins(base) {
-    const coins = Math.round(base * this.gainMultiplier(this.rebirthBonus.coins) * 100) / 100;
+  // extra: bônus em fração (Artefatos), soma por fora do debuff como as habilidades.
+  earnCoins(base, extra = 0) {
+    const coins = Math.round(base * this.gainMultiplier(this.rebirthBonus.coins + extra) * 100) / 100;
     this.wallet.add(coins);
     return coins;
   }
 
-  earnEssence(base) {
-    const amount = Math.round(base * this.gainMultiplier(this.rebirthBonus.essence) * 100) / 100;
+  earnEssence(base, extra = 0) {
+    const amount = Math.round(base * this.gainMultiplier(this.rebirthBonus.essence + extra) * 100) / 100;
     this.essence.add(amount);
     return amount;
   }

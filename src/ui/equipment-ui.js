@@ -25,6 +25,23 @@ function equipSlotHTML(hero, slot) {
   </button>`;
 }
 
+// Lista dos poderes de um Artefato, com os valores da raridade dele.
+function artifactPowersHTML(item) {
+  return `<ul class="artifact-powers">${item.powers.map((p) =>
+    `<li class="${ARTIFACT_FUTURE_POWERS.includes(p) ? 'future' : ''}">${artifactPowerText(p, item.rarity)}</li>`).join('')}</ul>`;
+}
+
+// Soma dos poderes de todos os Artefatos do herói.
+function artifactSummaryHTML(hero) {
+  const powers = Object.values(ArtifactPower).filter((p) => heroArtifactValue(hero, p) > 0);
+  if (!powers.length) return '';
+  const fmtV = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+  const extra = (hero.artifactAbilities || []).length
+    ? `<div>Habilidades extras: ${hero.artifactAbilities.map((a) => `<span class="ab-item">${abilityIcon(a)}<span>${a}</span></span>`).join(' ')}</div>` : '';
+  return `<div class="artifact-summary"><b>Total dos Artefatos:</b> ${powers.map((p) =>
+    ARTIFACT_POWER_TEXT[p].replace('{v}', fmtV(heroArtifactValue(hero, p)))).join(' · ')}${extra}</div>`;
+}
+
 function renderEquipment() {
   const hero = equipHero();
   if (!hero) { $('equip-modal').classList.remove('open'); return; }
@@ -32,11 +49,28 @@ function renderEquipment() {
     const eq = heroEquipStat(hero, k);
     return `<span class="stat-pair">${statIcon(k)} ${fmtN(heroStat(hero, k))}${eq ? ` <span class="equip-plus">(+${fmtN(eq)})</span>` : ''}</span>`;
   }).join('');
-  const artifacts = hero.artifacts.map((a, i) => `<div class="equip-slot artifact" title="Artefatos chegam numa próxima atualização">
-      <span class="equip-slot-name">Artefato ${i + 1}</span>${a ? itemCellHTML(a) : '<span class="muted">Em breve</span>'}</div>`).join('');
+  const artifacts = hero.artifacts.map((a, i) => {
+    const key = `art${i}`;
+    return `<button class="equip-slot artifact${a ? ' filled' : ''}${equipPickSlot === key ? ' active' : ''}" data-equip-slot="${key}">
+      <span class="equip-slot-name">Artefato ${i + 1}</span>${a ? `${itemCellHTML(a)}<span class="equip-slot-bonus">${a.powers.length} poder(es)</span>` : '<span class="muted">Vazio</span>'}</button>`;
+  }).join('');
 
   let picker = '';
-  if (equipPickSlot) {
+  if (equipPickSlot && equipPickSlot.startsWith('art')) {
+    const slot = Number(equipPickSlot.slice(3));
+    const current = hero.artifacts[slot];
+    const options = [];
+    game.inventory.slots.forEach((it, i) => { if (it && it.kind === ItemKind.ARTEFATO) options.push({ it, i }); });
+    options.sort((a, b) => compareItems(a.it, b.it));
+    picker = `<div class="equip-picker">
+      ${current ? `<div class="artifact-current"><b>Artefato ${slot + 1}:</b> ${artifactPowersHTML(current)}</div>` : ''}
+      <div class="equip-picker-head"><b>Artefatos</b> no Inventário (${options.length})
+        ${current ? '<button class="secondary" data-equip-act="unequip-art">Tirar Artefato</button>' : ''}</div>
+      <div class="equip-options">${options.length
+        ? options.map(({ it, i }) => `<button class="equip-option artifact-option" data-equip-act="equip-art" data-inv="${i}">${itemCellHTML(it)}${artifactPowersHTML(it)}</button>`).join('')
+        : '<span class="muted">Nenhum Artefato no Inventário.</span>'}</div>
+    </div>`;
+  } else if (equipPickSlot) {
     const current = hero.equipment[equipPickSlot];
     const options = [];
     game.inventory.slots.forEach((it, i) => {
@@ -58,7 +92,8 @@ function renderEquipment() {
       <div class="equip-center">${heroCardTile(hero)}<div class="equip-totals">${totals}</div></div>
       <div class="equip-col">${artifacts}</div>
     </div>
-    ${picker || '<div class="muted equip-hint">Clique num slot de Equipamento para escolher um item do Inventário. Cada item só entra no slot do tipo dele.</div>'}`);
+    ${artifactSummaryHTML(hero)}
+    ${picker || '<div class="muted equip-hint">Clique num slot para escolher um item do Inventário. Equipamentos só entram no slot do tipo deles; Artefatos, em qualquer slot de Artefato.</div>'}`);
 }
 
 $('equip-body').addEventListener('click', (e) => {
@@ -76,6 +111,11 @@ $('equip-body').addEventListener('click', (e) => {
   if (act.dataset.equipAct === 'equip') {
     const item = game.inventory.slots[Number(act.dataset.inv)];
     if (game.equipItem(hero, Number(act.dataset.inv))) showToast(`${hero.name} equipou ${itemName(item)}.`);
+  } else if (act.dataset.equipAct === 'equip-art') {
+    const item = game.inventory.slots[Number(act.dataset.inv)];
+    if (game.equipArtifact(hero, Number(act.dataset.inv), Number(equipPickSlot.slice(3)))) showToast(`${hero.name} equipou ${itemName(item)}.`);
+  } else if (act.dataset.equipAct === 'unequip-art') {
+    if (!game.unequipArtifact(hero, Number(equipPickSlot.slice(3)))) showToast('Inventário cheio: libere um espaço para tirar o Artefato.');
   } else if (act.dataset.equipAct === 'unequip') {
     if (!game.unequipItem(hero, equipPickSlot)) showToast('Inventário cheio: libere um espaço para tirar o item.');
   }

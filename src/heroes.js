@@ -49,12 +49,14 @@ const RARITY_STAT_LIMITS = Object.freeze({
 const STAT_LIMIT_MESSAGE = 'Esse herói atingiu o limite máximo de Status.';
 
 // Chances com o bônus do Renascer (rebirth.js), quando houver.
-function currentRarityChances() {
-  return typeof effectiveRarityChances === 'function' ? effectiveRarityChances() : RARITY_CHANCES;
+// extraPP: pontos percentuais a mais em Raro, Lendário, Imortal e Arcano
+// (Artefato nas jaulas, 0.9.48), somados ao bônus do Renascer.
+function currentRarityChances(extraPP = 0) {
+  return typeof effectiveRarityChances === 'function' ? effectiveRarityChances(extraPP) : RARITY_CHANCES;
 }
 
-function rollRarity(rng = Math.random) {
-  const chances = currentRarityChances();
+function rollRarity(rng = Math.random, extraPP = 0) {
+  const chances = currentRarityChances(extraPP);
   const total = chances.reduce((sum, r) => sum + r.chance, 0);
   let roll = rng() * total;
   for (const r of chances) {
@@ -400,8 +402,9 @@ function heroMaxEnergy(hero) {
 
 // Energia gasta por bomba (Guardar Energia: 20% a menos).
 function heroBombCost(hero) {
-  const discount = hero.abilities.has(Ability.GUARDAR_ENERGIA) ? ABILITY_VALUES.guardarEnergiaDesconto : 0;
-  return ENERGY_PER_BOMB * (1 - discount);
+  const discount = (hero.abilities.has(Ability.GUARDAR_ENERGIA) ? ABILITY_VALUES.guardarEnergiaDesconto : 0)
+    + (typeof heroArtifactValue === 'function' ? heroArtifactValue(hero, 'custoBomba') / 100 : 0); // Artefatos (0.9.48)
+  return ENERGY_PER_BOMB * Math.max(0, 1 - discount);
 }
 
 // Nomes que um herói pode receber, todos com a mesma chance. Só visual:
@@ -459,6 +462,7 @@ function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], l
     // Equipamentos e Artefatos (0.9.46): itens do Inventário acoplados ao herói.
     equipment: emptyEquipment(),
     artifacts: new Array(ARTIFACT_SLOT_COUNT).fill(null),
+    artifactAbilities: [], // habilidades extras dos slots de Artefato (0.9.48)
     // Heróis antigos (de antes da 0.8.2v), de jaulas e de compras pendentes
     // recebem habilidades sorteadas até completar o número da raridade.
     abilities: new Set(fillAbilities(abilities, RARITY_DEFS[rarity].abilityCount)),

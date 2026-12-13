@@ -61,9 +61,9 @@ function renderHeroDetail() {
       <span>${statIcon('poder')}<b>${statText(h, 'poder')}</b></span>
       <span>${statIcon('velocidade')}<b>${statText(h, 'velocidade')}</b></span>
       <span>${statIcon('estamina')}<b>${statText(h, 'estamina')}</b></span>
-      <span>${statIcon('bombas')}<b>${s.bombas}</b></span>
-      <span>${statIcon('distancia')}<b>${s.distancia}</b></span>
-      <span>Bombas disponíveis <b>${s.bombas - h.activeBombs}/${s.bombas}</b></span>
+      <span>${statIcon('bombas')}<b>${heroBombCount(h)}</b></span>
+      <span>${statIcon('distancia')}<b>${heroBombRange(h)}</b></span>
+      <span>Bombas disponíveis <b>${heroBombCount(h) - h.activeBombs}/${heroBombCount(h)}</b></span>
     </div>
     <div class="bar energy ${energyPct < LOW_ENERGY_PERCENT ? 'low' : ''}"><div style="width:${energyPct}%"></div></div>
     <div class="stats"><span class="ico-battery"></span>Bateria ${fmt(h.energy)}/${maxEnergy}</div>

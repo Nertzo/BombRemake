@@ -54,14 +54,15 @@ function rebirthDebuff(coins, goal) {
 // percentuais, tirados do Comum, que não fica negativo). Usado por toda
 // fonte que sorteia raridade (Loja, jaulas, Roleta, recompensas).
 let rebirthRareHeroBonus = 0;
-function effectiveRarityChances() {
-  if (!rebirthRareHeroBonus) return RARITY_CHANCES;
+function effectiveRarityChances(extraPP = 0) {
+  const add = rebirthRareHeroBonus + extraPP;
+  if (!add) return RARITY_CHANCES;
   const list = RARITY_CHANCES.map((r) => ({ ...r }));
   let moved = 0;
   for (const r of list) {
     if (REBIRTH_RARE_HERO_RARITIES.includes(r.rarity)) {
-      r.chance += rebirthRareHeroBonus;
-      moved += rebirthRareHeroBonus;
+      r.chance += add;
+      moved += add;
     }
   }
   const comum = list.find((r) => r.rarity === 'Comum');

@@ -70,7 +70,10 @@ $('add-coins').addEventListener('click', () => { game.wallet.add(1000); renderPa
 // Teste (0.9.46): ainda não há como ganhar itens no jogo.
 $('add-items').addEventListener('click', () => {
   let added = 0;
-  for (let i = 0; i < 10; i++) if (game.addItem(randomEquipment(Math.random, Rarity[Math.floor(Math.random() * Rarity.length)]))) added++;
+  for (let i = 0; i < 10; i++) {
+    const rarity = Rarity[Math.floor(Math.random() * Rarity.length)];
+    if (game.addItem(i % 2 ? randomArtifact(Math.random, rarity) : randomEquipment(Math.random, rarity))) added++;
+  }
   showToast(added ? `+${added} itens no Inventário` : 'Inventário cheio');
   renderPanels();
 });

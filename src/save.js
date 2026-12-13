@@ -59,6 +59,7 @@ function serializeHero(h) {
     rerolls: h.rerolls || 0,
     equipment: h.equipment || null,
     artifacts: h.artifacts || null,
+    artifactAbilities: h.artifactAbilities || [],
     abilities: [...h.abilities],
     energy: h.energy,
     location: h.location,
@@ -106,6 +107,9 @@ function restoreHero(d) {
       if (item && item.kind === ItemKind.ARTEFATO) h.artifacts[i] = item;
     });
   }
+  // Habilidades extras dos slots de Artefato (já estão em d.abilities).
+  h.artifactAbilities = (Array.isArray(d.artifactAbilities) ? d.artifactAbilities : []).filter((a) => h.abilities.has(a));
+  syncArtifactAbilities(h);
   // Bateria pela Ascensão (a Estamina base dobra) e pela troca para 2 de Energia por Estamina.
   h.energy = Math.min(h.energy, heroMaxEnergy(h));
   // 0.9.8v: atributos acima do limite da raridade são cortados para o limite.

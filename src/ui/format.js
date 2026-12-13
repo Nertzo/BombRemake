@@ -34,7 +34,7 @@ function statText(h, key) {
 function statsLine(h) {
   return `<span class="stat-pair">${statIcon('poder')}${statText(h, 'poder')}</span> <span class="stat-pair">${statIcon('velocidade')}${statText(h, 'velocidade')}</span>`
     + ` <span class="stat-pair">${statIcon('estamina')}${statText(h, 'estamina')}</span>`
-    + ` <span class="stat-pair">${statIcon('bombas')}${h.stats.bombas}</span> <span class="stat-pair">${statIcon('distancia')}${h.stats.distancia}</span>`;
+    + ` <span class="stat-pair">${statIcon('bombas')}${heroBombCount(h)}</span> <span class="stat-pair">${statIcon('distancia')}${heroBombRange(h)}</span>`;
 }
 
 function heroStatus(h) {
@@ -70,7 +70,7 @@ function heroCard(h, { full = true, clickable = false, action = null, actions = 
       </div>
       ${full ? `<div class="stats">${statsLine(h)}</div>` : ''}
       <div class="bar energy ${lowEnergy ? 'low' : ''}" title="Energia ${fmt(h.energy)}/${maxEnergy}"><div style="width:${energyPct}%"></div></div>
-      <div class="stats"><span class="ico-battery"></span>Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas disponíveis ${s.bombas - h.activeBombs}/${s.bombas}</div>
+      <div class="stats"><span class="ico-battery"></span>Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas disponíveis ${heroBombCount(h) - h.activeBombs}/${heroBombCount(h)}</div>
       ${full ? `<div class="stats">${h.abilities.size ? `<span class="ability-row">${abilityIcons(h)}</span>` : 'Sem habilidades'}</div>` : ''}
       ${buttons.length ? `<div class="hero-actions">${buttons.map((a) =>
         `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>` : ''}

@@ -46,7 +46,7 @@ function needsDamage(obj) {
 // Objetos que uma bomba do herói em (x, y) atingiria e que ainda precisam de dano.
 function usefulHits(game, hero, x, y) {
   const pierce = hero.abilities.has(Ability.EXPLOSAO_ATRAVESSAVEL);
-  const { hits } = game.computeBlast(x, y, hero.stats.distancia, pierce);
+  const { hits } = game.computeBlast(x, y, heroBombRange(hero), pierce);
   return hits.filter(({ obj }) => needsDamage(obj));
 }
 
@@ -80,7 +80,7 @@ function setFocus(hero, target, shared = false) {
   if (!hero.claims) hero.claims = [];
   if (!hero.claims.some((c) => c.obj === target.obj)) hero.claims.push({ x: target.x, y: target.y, obj: target.obj });
   target.obj.claimedBy = hero;
-  const max = Math.max(1, hero.stats.bombas);
+  const max = Math.max(1, heroBombCount(hero));
   while (hero.claims.length > max) dropClaim(hero, hero.claims.findIndex((c) => c.obj !== target.obj));
 }
 
@@ -108,7 +108,7 @@ function releaseFocus(hero) {
 
 // O herói tem bomba sobrando (e Energia para ela)?
 function hasSpareBomb(hero) {
-  return hero.activeBombs < hero.stats.bombas && hasEnergyForBomb(hero);
+  return hero.activeBombs < heroBombCount(hero) && hasEnergyForBomb(hero);
 }
 
 // Baús e jaulas que o herói conhece e que ainda precisam de dano.
@@ -159,7 +159,7 @@ function goalCells(game, hero, targets, bombs) {
   const { map } = game;
   const pierce = hero.abilities.has(Ability.EXPLOSAO_ATRAVESSAVEL);
   const passBlocks = hero.abilities.has(Ability.ATRAVESSAR_BLOCO);
-  const range = hero.stats.distancia;
+  const range = heroBombRange(hero);
   const goals = new Map();
   for (const t of targets) {
     for (const [dx, dy] of DIRS) {
@@ -432,7 +432,7 @@ function heroThink(game, hero, dt) {
       if (!detour(game, hero)) waitABit(hero); // bloco já vai explodir
     } else if (game.canPlaceBomb(hero)) {
       game.placeBomb(hero);
-    } else if (hero.activeBombs < hero.stats.bombas && !game.canBombCell(hero, hero.x, hero.y)) {
+    } else if (hero.activeBombs < heroBombCount(hero) && !game.canBombCell(hero, hero.x, hero.y)) {
       // Já tem bomba nesta célula (só cabe 1): procura outra célula livre de
       // onde uma bomba também atinja o bloco, em vez de ficar na fila.
       // Só vale a pena se chegar lá for mais rápido que esperar a bomba daqui explodir.
