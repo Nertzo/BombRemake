@@ -195,6 +195,8 @@ const Ability = Object.freeze({
   CHANCE_BAU: 'Chance de Baú',                // +5% de baús no próximo mapa
   CHANCE_JAULA: 'Chance de Jaula',            // +5% de jaulas no próximo mapa
   MAIS_GANHO: 'Mais Ganho',                   // +10% de moedas nos baús que a bomba dele destrói
+  // 0.9.44
+  BOMBA_FANTASMA: 'Bomba Fantasma',           // bomba em célula que já tem bomba; todos atravessam; não pode ser chutada
 });
 
 const ABILITY_VALUES = Object.freeze({

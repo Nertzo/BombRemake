@@ -148,7 +148,7 @@ function knownBlocks(game, hero) {
 // Índices das células com bomba (para não procurar na lista a cada passo).
 function bombCells(game) {
   const set = new Set();
-  for (const b of game.bombs) set.add(game.map.index(b.x, b.y));
+  for (const b of game.bombs) if (!b.ghost) set.add(game.map.index(b.x, b.y));
   return set;
 }
 
@@ -387,7 +387,7 @@ function heroThink(game, hero, dt) {
   // Chegou na célula da bomba: bomba o alvo (baú/jaula, ou o bloco do caminho).
   if (!hero.path.length) {
     const target = hero.plan.target.obj;
-    const hits = game.isFreeForBomb(hero.x, hero.y) ? usefulHits(game, hero, hero.x, hero.y) : [];
+    const hits = game.canBombCell(hero, hero.x, hero.y) ? usefulHits(game, hero, hero.x, hero.y) : [];
     if (!hits.some((h) => h.obj === target || isPriorityObject(h.obj))) {
       hero.plan = null; // célula ocupada ou alvo já resolvido: procura outro
       return;
@@ -415,7 +415,7 @@ function heroThink(game, hero, dt) {
   const dy = next.y - hero.y;
 
   // Bomba no caminho: chuta (Arremessar Bomba) ou espera ela explodir.
-  const bomb = game.bombAt(next.x, next.y);
+  const bomb = game.solidBombAt(next.x, next.y);
   if (bomb && game.map.isEmpty(next.x, next.y)) {
     if (hero.abilities.has(Ability.ARREMESSAR_BOMBA) && (bomb.slide || game.kick(bomb, dx, dy))) {
       hero.thinkCooldown = 0.1; // espera a bomba sair da frente
@@ -432,7 +432,7 @@ function heroThink(game, hero, dt) {
       if (!detour(game, hero)) waitABit(hero); // bloco já vai explodir
     } else if (game.canPlaceBomb(hero)) {
       game.placeBomb(hero);
-    } else if (hero.activeBombs < hero.stats.bombas && !game.isFreeForBomb(hero.x, hero.y)) {
+    } else if (hero.activeBombs < hero.stats.bombas && !game.canBombCell(hero, hero.x, hero.y)) {
       // Já tem bomba nesta célula (só cabe 1): procura outra célula livre de
       // onde uma bomba também atinja o bloco, em vez de ficar na fila.
       // Só vale a pena se chegar lá for mais rápido que esperar a bomba daqui explodir.
