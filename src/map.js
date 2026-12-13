@@ -11,9 +11,10 @@ const MapTheme = Object.freeze({
   PADRAO: 'padrao',
   DUNGEON: 'dungeon',
   ARMAZEM: 'armazem', // 0.9.57: armazém de castelo
+  SANTUARIO: 'santuario', // 0.9.58
 });
-const MAP_THEME_NAMES = Object.freeze({ padrao: 'Padrão', dungeon: 'Dungeon', armazem: 'Armazém' });
-// Cada mapa novo sorteia um dos temas, todos com a mesma chance (1/3).
+const MAP_THEME_NAMES = Object.freeze({ padrao: 'Padrão', dungeon: 'Dungeon', armazem: 'Armazém', santuario: 'Santuário' });
+// Cada mapa novo sorteia um dos temas, todos com a mesma chance (1/4).
 const MAP_THEME_LIST = Object.freeze(Object.values(MapTheme));
 
 class GameMap {

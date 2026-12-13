@@ -179,14 +179,15 @@ DUNGEON_SPRITES.wall = makeSprite(({ g }) => {
 // Moldura do mapa (border-image 9 fatias): o canto, o lado de cima e o lado
 // esquerdo; os outros lados são os mesmos, espelhados. A parede de cima tem
 // 16 px e a do lado só 9 px (como na referência do Dungeon). Também usada
-// pelo tema Armazém (0.9.57).
+// pelos temas Armazém (0.9.57) e Santuário (0.9.58, mais grossa: 16 e 24 px).
 const MAP_FRAME_SIDE = 9;
-function buildMapFrame({ frameCorner: C, frameTop: T, frameLeft: L }) {
-  const S = MAP_FRAME_SIDE;
+function buildMapFrame({ frameCorner: C, frameTop: T, frameLeft: L }, side = MAP_FRAME_SIDE, top = 16) {
+  const S = side;
+  const TH = top;
   const TW = T.width; // largura do pedaço do meio (16 ou 32)
   const c = document.createElement('canvas');
   c.width = S * 2 + TW;
-  c.height = 48;
+  c.height = TH * 2 + 16;
   const g = c.getContext('2d');
   // Recorte (sx, sy, w, h) de `img` em (x, y), espelhado se preciso.
   const put = (img, sx, sy, w, h, x, y, flipX, flipY) => {
@@ -197,9 +198,10 @@ function buildMapFrame({ frameCorner: C, frameTop: T, frameLeft: L }) {
     g.restore();
   };
   const R = S + TW; // x do lado direito
-  put(C, 0, 0, S, 16, 0, 0, false, false); put(T, 0, 0, TW, 16, S, 0, false, false); put(C, 0, 0, S, 16, R, 0, true, false);
-  put(L, 0, 0, S, 16, 0, 16, false, false); put(L, 0, 0, S, 16, R, 16, true, false);
-  put(C, 0, 0, S, 16, 0, 32, false, true); put(T, 0, 0, TW, 16, S, 32, false, true); put(C, 0, 0, S, 16, R, 32, true, true);
+  const B = TH + 16; // y de baixo
+  put(C, 0, 0, S, TH, 0, 0, false, false); put(T, 0, 0, TW, TH, S, 0, false, false); put(C, 0, 0, S, TH, R, 0, true, false);
+  put(L, 0, 0, S, 16, 0, TH, false, false); put(L, 0, 0, S, 16, R, TH, true, false);
+  put(C, 0, 0, S, TH, 0, B, false, true); put(T, 0, 0, TW, TH, S, B, false, true); put(C, 0, 0, S, TH, R, B, true, true);
   return c.toDataURL();
 }
 document.documentElement.style.setProperty('--dungeon-frame', `url(${buildMapFrame(DUNGEON_SPRITES)})`);
