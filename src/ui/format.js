@@ -112,18 +112,19 @@ function starsBadge(h) {
   let html = '';
   for (let i = 0; i < STARS_PER_SET; i++) {
     const layer = n > i ? Math.floor((n - 1 - i) / STARS_PER_SET) : -1;
-    html += layer < 0 ? '<i class="star-empty">★</i>'
-      : `<i class="star-set${layer}" style="color:${STAR_SET_COLORS[layer]}">★</i>`;
+    // 0.9.64: estrela em pixel art; o 1º conjunto é a dourada da referência.
+    html += layer < 0 ? pixelStar('vazia', 'px-star star-empty')
+      : pixelStar(layer === 0 ? 'dourada' : STAR_SET_COLORS[layer], `px-star star-set${layer}`);
   }
-  const asc = h.ascensions ? ` <span class="asc-badge" title="Ascensão: ${h.ascensions}/${heroAscensionLimit(h)}">✦${h.ascensions}</span>` : '';
+  const asc = h.ascensions ? ` <span class="asc-badge" title="Ascensão: ${h.ascensions}/${heroAscensionLimit(h)}">${pixelStar('ascensao')}${h.ascensions}</span>` : '';
   return `<span class="stars" title="Elevação: ${n}/${HERO_MAX_STARS} Estrelas">${html}</span>${asc}`;
 }
 
 function elevationAction(h) {
   const cost = heroElevationCost(h);
-  if (cost === null) return { label: `Elevação ★${HERO_MAX_STARS}/${HERO_MAX_STARS} · máxima`, act: 'elevate', cls: 'secondary elevate', disabled: true };
+  if (cost === null) return { label: `Elevação ${pixelStar()}${HERO_MAX_STARS}/${HERO_MAX_STARS} · máxima`, act: 'elevate', cls: 'secondary elevate', disabled: true };
   return {
-    label: `Elevação ★${(h.stars || 0) + 1} · ${cost.toLocaleString('pt-BR')} Essências`,
+    label: `Elevação ${pixelStar()}${(h.stars || 0) + 1} · ${cost.toLocaleString('pt-BR')} Essências`,
     act: 'elevate', cls: 'secondary elevate', disabled: game.essence.coins + 1e-9 < cost,
   };
 }
@@ -131,7 +132,7 @@ function elevationAction(h) {
 function doElevate(hero) {
   const cost = heroElevationCost(hero);
   if (cost === null || !game.elevateHero(hero)) return;
-  showToast(`★ ${hero.name} recebeu a ${hero.stars}ª Estrela! Nível máximo: ${heroMaxLevel(hero)} · -${cost.toLocaleString('pt-BR')} Essências`);
+  showToast(`${hero.name} recebeu a ${hero.stars}ª Estrela! Nível máximo: ${heroMaxLevel(hero)} · -${cost.toLocaleString('pt-BR')} Essências`);
   saveGame(game);
 }
 

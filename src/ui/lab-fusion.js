@@ -33,7 +33,7 @@ function fusionRights() {
 function fusionSlotInfo(h) {
   if (!h) return '<div class="muted">Nenhum herói escolhido.</div>';
   const where = h.location === HeroLocation.DEPOSITO ? ' · <span class="badge">Depósito de Heróis</span>' : '';
-  const asc = h.ascensions ? ` · <span class="asc-badge">✦${h.ascensions}</span>` : '';
+  const asc = h.ascensions ? ` · <span class="asc-badge">${pixelStar('ascensao')}${h.ascensions}</span>` : '';
   return `<div><b>${h.name}</b> · <span class="rarity">${rarityIcon(h.rarity)}${h.rarity}</span> · Nv. ${h.level}${asc}${where}</div><div class="stats">${statsLine(h)}</div>`;
 }
 

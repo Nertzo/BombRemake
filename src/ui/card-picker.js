@@ -39,7 +39,7 @@ function bestHero(list) {
 // Carta com os status embaixo (nível, Poder, Velocidade, Estamina, onde está).
 function pickCard(h, { picked = false, extra = '' } = {}) {
   const where = h.location === HeroLocation.DEPOSITO ? '<span class="pick-where">Depósito</span>' : '<span class="pick-where bank">Banco</span>';
-  const asc = h.ascensions ? ` <span class="asc-badge">✦${h.ascensions}</span>` : '';
+  const asc = h.ascensions ? ` <span class="asc-badge">${pixelStar('ascensao')}${h.ascensions}</span>` : '';
   return `
     <div class="pick-card${picked ? ' picked' : ''}" role="button" tabindex="0" data-pick-id="${h.id}" style="--rc:${rarityColor(h.rarity)}">
       ${heroCardTile(h, { cls: 'small' })}
