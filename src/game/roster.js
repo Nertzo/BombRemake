@@ -34,6 +34,11 @@ class GameRosterPart {
   // jogador manda descansar pelo botão fica descansando até clicar em Trabalho.
   // Descanso automático (Bateria esgotada): Casa se houver, senão Descanso.
   restAutomatically(hero) {
+    // Favorito (0.9.62): entra na casa mesmo cheia, tirando um não favorito.
+    if (hero.houseFavorite && this.sendFavoriteToHouse(hero)) {
+      hero.state = 'trabalhando';
+      return;
+    }
     if (this.hasHouseRoom) {
       this.sendToHouse(hero, true);
       hero.state = 'trabalhando';

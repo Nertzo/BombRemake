@@ -11,17 +11,21 @@ class GameEconomyPart {
     return rebirthGoal(this.rebirths);
   }
 
-  // Corte atual de rendimento (0, 0,2, 0,5 ou 0,8). 0.9.38: a faixa vem das
-  // moedas ganhas desde o último Renascer, mas o debuff só vale enquanto o
-  // Renascer está liberado (saldo na meta). Quem gastou e ficou abaixo da
-  // meta volta a ganhar 100% até poder renascer de novo.
+  // Corte atual de rendimento (0, 0,2, 0,5 ou 0,8). 0.9.63: pela faixa do
+  // total de moedas ganhas na run (desde o último Renascer), a partir de 125%
+  // da meta.
   get incomeDebuff() {
-    if (!this.canRebirth) return 0;
-    return rebirthDebuff(Math.max(this.coinsSinceRebirth, this.wallet.coins), this.rebirthGoal);
+    return rebirthDebuff(this.coinsSinceRebirth, this.rebirthGoal);
   }
 
+  // 0.9.63: pontos que o Renascer daria agora (0 = ainda não pode).
+  get rebirthPointsNow() {
+    return rebirthPoints(this.coinsSinceRebirth, this.rebirths);
+  }
+
+  // Renascer liberado: o total da run chegou na meta (não custa moedas).
   get canRebirth() {
-    return this.wallet.coins + 1e-9 >= this.rebirthGoal;
+    return this.coinsSinceRebirth + 1e-9 >= this.rebirthGoal;
   }
 
   // Multiplicador de um ganho: o debuff corta só a base; os bônus de

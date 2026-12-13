@@ -64,6 +64,7 @@ function serializeHero(h) {
     energy: h.energy,
     location: h.location,
     autoRest: !!h.autoRest,
+    houseFavorite: !!h.houseFavorite,
     state: h.state,
     x: h.x,
     y: h.y,
@@ -90,7 +91,7 @@ function restoreHero(d) {
     if (st > 0) energy = (energy / (st * 2)) * staminaToEnergy(st);
   }
   // 0.8v: Quantidade de Bombas e Range da Bomba vêm da raridade (createHero).
-  Object.assign(h, { id: d.id, energy, location: d.location, state: d.state, autoRest: !!d.autoRest, x: d.x, y: d.y, fusionCostExtra: Math.max(0, Number(d.fusionCostExtra) || 0),
+  Object.assign(h, { id: d.id, energy, location: d.location, state: d.state, autoRest: !!d.autoRest, houseFavorite: !!d.houseFavorite, x: d.x, y: d.y, fusionCostExtra: Math.max(0, Number(d.fusionCostExtra) || 0),
     stars: Math.max(0, Math.min(HERO_MAX_STARS, Math.floor(Number(d.stars) || 0))),
     ascensions: Math.max(0, Math.floor(Number(d.ascensions) || 0)),
     rerolls: Math.max(0, Math.floor(Number(d.rerolls) || 0)) });
@@ -244,6 +245,7 @@ function restoreGame(data) {
   }
   // 0.9.8a: cada casa tem limite de heróis; o excesso vai para o Descanso.
   game.fitHouseCapacity();
+  game.fitHouseFavorites();
   game.depot = (data.depot || []).map((d) => Object.assign(restoreHero(d), { location: HeroLocation.DEPOSITO }));
   game.pendingPurchase = data.pendingPurchase || null;
   // Heróis ainda não criados (jaulas, compra pendente): nomes trocados na 0.9.5v.

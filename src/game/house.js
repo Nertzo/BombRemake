@@ -21,6 +21,50 @@ class GameHousePart {
     for (const h of extra) this.sendToReserve(h, h.autoRest);
   }
 
+  // ---------- Heróis favoritos (0.9.62) ----------
+  // Até o limite da casa. Quando um favorito cansa, ele entra na casa; se ela
+  // estiver cheia, sai o herói NÃO favorito com mais Bateria (em %), que vai
+  // para o Descanso. Um favorito nunca tira outro favorito.
+  get houseFavorites() {
+    return this.heroes.filter((h) => h.houseFavorite);
+  }
+
+  toggleHouseFavorite(hero) {
+    if (!this.heroes.includes(hero)) return false;
+    if (hero.houseFavorite) { hero.houseFavorite = false; return true; }
+    if (this.houseFavorites.length >= this.house.capacity) return false;
+    hero.houseFavorite = true;
+    return true;
+  }
+
+  // Herói da casa que sai para dar lugar a um favorito (ou null).
+  houseEvictionCandidate() {
+    let best = null;
+    for (const h of this.houseHeroes) {
+      if (h.houseFavorite) continue;
+      const pct = h.energy / heroMaxEnergy(h);
+      if (!best || pct > best.pct) best = { h, pct };
+    }
+    return best ? best.h : null;
+  }
+
+  // Favorito cansado: entra na casa, tirando um não favorito se precisar.
+  sendFavoriteToHouse(hero) {
+    if (!this.house.owned || !hero.houseFavorite || hero.location === HeroLocation.CASA) return false;
+    if (!this.hasHouseRoom) {
+      const out = this.houseEvictionCandidate();
+      if (!out) return false;
+      this.sendToReserve(out, true); // descansa fora e volta ao mapa sozinho
+    }
+    return this.sendToHouse(hero, true);
+  }
+
+  // Mais favoritos que vagas (ex.: saves antigos): desmarca os excedentes.
+  fitHouseFavorites() {
+    const favs = this.houseFavorites;
+    for (const h of favs.slice(this.house.capacity)) h.houseFavorite = false;
+  }
+
   upgradeHouse() {
     return this.house.upgrade(this.wallet);
   }

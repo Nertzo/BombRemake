@@ -220,14 +220,14 @@ function buildGlossary() {
 
   const rb = rebirthBonuses(1);
   sections.push(infoSection(infoTitle('renascer', 'Renascer'), `
-    <p>Na aba Renascer, ao juntar a meta de moedas (${fmtN(REBIRTH_FIRST_GOAL)} no 1º, +25% a cada Renascer, arredondando para cima), você pode Renascer: a conta é resetada por completo e você ganha bônus permanentes. Você tem <b>${game.rebirths}</b> Renascer(es).</p>
-    <p><b>Bônus de cada Renascer</b> (somam a cada vez e nunca são apagados):</p>
+    <p>Na aba Renascer, quando o <b>total de moedas ganhas na run</b> (desde o último Renascer, mesmo as já gastas) chega na meta (${fmtN(REBIRTH_FIRST_GOAL)} no 1º ponto, +25% a cada ponto, arredondando para cima), você pode Renascer, sem custo: a conta é resetada por completo e você ganha bônus permanentes. Se o total passar também da meta seguinte, ganha +1 ponto por meta extra (ex.: ${fmtN(REBIRTH_FIRST_GOAL)} + ${fmtN(rebirthGoal(1))} = ${fmtN(REBIRTH_FIRST_GOAL + rebirthGoal(1))} → 2 pontos). Você tem <b>${game.rebirths}</b> ponto(s) de Renascer.</p>
+    <p><b>Bônus de cada ponto de Renascer</b> (somam a cada ponto e nunca são apagados):</p>
     <ul>
       <li>+${pctN(rb.coins, 2)} de ganho de moedas e +${pctN(rb.essence, 2)} de ganho de Essência.</li>
       <li>+${fmtN(rb.rareHero)} pontos percentuais em Raro, Lendário, Imortal e Arcano (sai do Comum).</li>
       <li>+${fmtN(rb.spinTicket * 100)} ponto percentual de giro da Roleta no baú de ouro e +${fmtN(rb.coupon * 100)} de cupom nos blocos.</li>
     </ul>
-    <p><b>Debuff de rendimento:</b> só vale enquanto o Renascer está liberado (saldo na meta). A faixa vem das moedas ganhas desde o último Renascer, e todos os ganhos de moedas e Essência caem: ${[...REBIRTH_DEBUFFS].reverse().map((d) => `${pctN(d.at, 0)} da meta: -${pctN(d.cut, 0)}`).join(' · ')}. Se você gastar e o saldo ficar abaixo da meta, o debuff some até poder renascer de novo. Bônus de porcentagem (Mais Ganho e Renascer) não são cortados.</p>
+    <p><b>Debuff de rendimento:</b> começa quando o total da run passa 25% da meta (125%). Todos os ganhos de moedas e Essência caem: ${[...REBIRTH_DEBUFFS].reverse().map((d) => `${pctN(d.at, 0)} da meta: -${pctN(d.cut, 0)}`).join(' · ')}. Gastar moedas não muda a faixa (ela conta o total ganho). Bônus de porcentagem (Mais Ganho e Renascer) não são cortados.</p>
     <p class="muted">Mantidos ao Renascer: os bônus, o giro grátis do dia e as Missões Semanais. O resto (moedas, Essência, heróis, Casa, Perks, cupons, giros extras) recomeça do zero, com 1 herói gratuito.</p>`));
 
   sections.push(infoSection(infoTitle('missoes', 'Missões e recompensas de mapa'), `

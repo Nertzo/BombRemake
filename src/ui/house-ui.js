@@ -156,3 +156,73 @@ function drawHouseScene() {
     }
   }
 }
+
+// ---------- Heróis da casa em grade (0.9.62) ----------
+// Cada herói é a carta pequena do Banco com um botão grande embaixo:
+// "Colocar na Casa" (cinza com a casa cheia) ou "Enviar para o Mapa".
+
+function houseHeroTile(h, button) {
+  const pct = (100 * h.energy) / heroMaxEnergy(h);
+  const step = Math.round(pct / 5) * 5;
+  const where = h.location === HeroLocation.MAPA ? '⛏️' : h.location === HeroLocation.CASA ? '🏠' : '💤';
+  return `<div class="house-cell${button && button.locked ? ' locked' : ''}" data-fav-id="${h.id}">
+    ${h.houseFavorite ? '<span class="house-cell-fav" title="Herói Favorito">★</span>' : ''}
+    <div class="inv-tile" style="--rc:${rarityColor(h.rarity)}" title="${h.name} · ${h.rarity}">
+      <span class="inv-where">${where}</span>
+      <span class="inv-tile-lv">Nv.${h.level}</span>
+      ${rarityIcon(h.rarity, 'rarity-icon inv-tile-rarity')}
+      ${heroPortrait(h)}
+      <span class="inv-tile-name">${h.name}</span>
+      <div class="inv-energy${pct < LOW_ENERGY_PERCENT ? ' low' : ''}"><div style="width:${step}%"></div></div>
+    </div>
+    ${button && button.act ? `<button class="house-cell-btn ${button.cls || ''}" data-act="${button.act}" data-id="${h.id}"${button.disabled ? ' disabled' : ''}${button.title ? ` title="${button.title}"` : ''}>${button.label}</button>` : ''}
+  </div>`;
+}
+
+function renderHouseGrids() {
+  const { house } = game;
+  const inHouse = sortHeroes(game.houseHeroes, 'rarity-desc');
+  const outside = sortHeroes(game.heroes.filter((h) => h.location !== HeroLocation.CASA), 'rarity-desc');
+  const full = !game.hasHouseRoom;
+  $('house-title').textContent = `Na casa (${inHouse.length}/${house.capacity})`;
+  $('field-title').textContent = `Fora da casa (${outside.length})`;
+  const toMapTitle = (h) => (game.isMapFull ? `Mapa cheio (${MAP_ACTIVE_LIMIT})` : !hasEnergyForBomb(h) ? 'Sem energia para trabalhar' : '');
+  const empty = Math.max(0, house.capacity - inHouse.length);
+  setHTML('house-heroes', inHouse.map((h) => houseHeroTile(h, {
+    act: 'to-map', label: 'Enviar para o Mapa', cls: 'primary', disabled: !game.canSendToMap(h), title: toMapTitle(h),
+  })).join('') + '<div class="house-empty-slot">Vaga livre</div>'.repeat(empty));
+  setHTML('field-heroes', outside.length
+    ? outside.map((h) => houseHeroTile(h, {
+      act: 'to-house', label: 'Colocar na Casa', cls: 'secondary', disabled: full, title: full ? `Casa cheia (${house.capacity})` : '',
+    })).join('')
+    : '<div class="muted">Todos os heróis do Banco estão na casa.</div>');
+}
+
+// ---------- Janela dos Heróis Favoritos ----------
+
+function renderHouseFavorites() {
+  const favs = game.houseFavorites.length;
+  const cap = game.house.capacity;
+  $('house-fav-count').textContent = `Favoritos: ${favs}/${cap} · toque num herói para marcar ou desmarcar`;
+  const list = sortHeroes(game.heroes, 'rarity-desc');
+  setHTML('house-fav-grid', list.map((h) => houseHeroTile(h, { locked: !h.houseFavorite && favs >= cap })).join(''));
+}
+
+$('house-favorites').addEventListener('click', () => {
+  renderHouseFavorites();
+  $('house-fav-modal').classList.add('open');
+});
+$('house-fav-ok').addEventListener('click', () => $('house-fav-modal').classList.remove('open'));
+$('house-fav-grid').addEventListener('click', (e) => {
+  const cell = e.target.closest('[data-fav-id]');
+  if (!cell) return;
+  const hero = game.heroes.find((h) => h.id === Number(cell.dataset.favId));
+  if (!hero) return;
+  if (!game.toggleHouseFavorite(hero)) {
+    showToast(`Limite de favoritos: ${game.house.capacity} (o tamanho da casa).`);
+    return;
+  }
+  saveGame(game);
+  renderHouseFavorites();
+  renderPanels();
+});
