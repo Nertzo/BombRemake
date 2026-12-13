@@ -125,7 +125,7 @@ $('ascension-confirm').addEventListener('click', () => {
   if (!h) return;
   const cost = heroAscensionCost(h);
   if (!game.ascendHero(h)) return;
-  lastAscensionText = `✦ ${h.name} ascendeu (${h.ascensions}/${heroAscensionLimit(h)}): base ${ASCENSION_STATS.map((k) => `${statIcon(k)}${heroBaseStat(h, k).toLocaleString('pt-BR')}`).join(' ')} · -${fmtEssence(cost)} Essências`;
+  lastAscensionText = `${pixelStar('ascensao')} ${h.name} ascendeu (${h.ascensions}/${heroAscensionLimit(h)}): base ${ASCENSION_STATS.map((k) => `${statIcon(k)}${heroBaseStat(h, k).toLocaleString('pt-BR')}`).join(' ')} · -${fmtEssence(cost)} Essências`;
   saveGame(game);
   renderAscension();
   renderPanels();

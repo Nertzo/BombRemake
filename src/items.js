@@ -13,7 +13,7 @@ const ItemKind = Object.freeze({ EQUIPAMENTO: 'equipamento', ARTEFATO: 'artefato
 const EquipSlot = Object.freeze({ CHAPEU: 'chapeu', CAMISA: 'camisa', LUVA: 'luva', BOTA: 'bota' });
 const EQUIP_SLOTS = Object.freeze([EquipSlot.CHAPEU, EquipSlot.CAMISA, EquipSlot.LUVA, EquipSlot.BOTA]);
 const ITEM_SLOT_LABELS = Object.freeze({
-  [EquipSlot.CHAPEU]: 'Chapéu', [EquipSlot.CAMISA]: 'Camisa', [EquipSlot.LUVA]: 'Luva', [EquipSlot.BOTA]: 'Bota',
+  [EquipSlot.CHAPEU]: 'Cabeça', [EquipSlot.CAMISA]: 'Peito', [EquipSlot.LUVA]: 'Mãos', [EquipSlot.BOTA]: 'Pés', // 0.9.68
 });
 const ARTIFACT_SLOT_COUNT = 4;
 
@@ -42,10 +42,19 @@ const INVENTORY_BOX_PRICE = 5000;
 
 let nextItemId = 1;
 
-function createItem({ kind = ItemKind.EQUIPAMENTO, slot, rarity = 'Comum' }) {
+// Desenho dos Artefatos (0.9.65): só visual, sem efeito nos poderes.
+const ARTIFACT_ART_TYPES = Object.freeze(['colar', 'anel', 'pergaminho', 'livro', 'pocao']); // anel: 0.9.66
+const ARTIFACT_ART_LABELS = Object.freeze({ colar: 'Colar', anel: 'Anel', pergaminho: 'Pergaminho', livro: 'Livro', pocao: 'Poção' });
+
+function createItem({ kind = ItemKind.EQUIPAMENTO, slot, rarity = 'Comum', art = null }) {
   if (!Rarity.includes(rarity)) throw new Error(`Raridade desconhecida: ${rarity}`);
   if (kind === ItemKind.EQUIPAMENTO && !EQUIP_SLOTS.includes(slot)) throw new Error(`Tipo de equipamento desconhecido: ${slot}`);
-  return { id: nextItemId++, kind, slot, rarity };
+  // look (0.9.68): modelo do desenho (Peito e Poção têm vários). Só visual.
+  const item = { id: nextItemId++, kind, slot, rarity, look: Math.floor(Math.random() * 1000) };
+  if (kind === ItemKind.ARTEFATO) {
+    item.art = ARTIFACT_ART_TYPES.includes(art) ? art : ARTIFACT_ART_TYPES[Math.floor(Math.random() * ARTIFACT_ART_TYPES.length)];
+  }
+  return item;
 }
 
 // Bônus de atributo de um item: { poder, velocidade, estamina }.
@@ -63,7 +72,7 @@ function itemRecycleEssence(item) {
 }
 
 function itemName(item) {
-  return item.kind === ItemKind.ARTEFATO ? `Artefato ${item.rarity}` : `${ITEM_SLOT_LABELS[item.slot]} ${item.rarity}`;
+  return item.kind === ItemKind.ARTEFATO ? `${ARTIFACT_ART_LABELS[item.art] || 'Artefato'} ${item.rarity}` : `${ITEM_SLOT_LABELS[item.slot]} · ${item.rarity}`;
 }
 
 // Equipamento sorteado (tipo aleatório; raridade pelas chances da Loja se não vier).
@@ -102,9 +111,12 @@ function restoreItem(d) {
   const kind = d.kind === ItemKind.ARTEFATO ? ItemKind.ARTEFATO : ItemKind.EQUIPAMENTO;
   if (kind === ItemKind.EQUIPAMENTO && !EQUIP_SLOTS.includes(d.slot)) return null;
   const item = { id: Math.floor(Number(d.id)) || nextItemId++, kind, slot: d.slot, rarity: d.rarity };
+  item.look = Number.isFinite(d.look) ? Math.floor(d.look) : (Math.abs(item.id) * 7919) % 1000; // 0.9.68
   if (kind === ItemKind.ARTEFATO) {
     const valid = Object.values(ArtifactPower);
     item.slot = null;
+    // Artefatos de antes da 0.9.65 não tinham desenho: escolhe pelo id.
+    item.art = ARTIFACT_ART_TYPES.includes(d.art) ? d.art : ARTIFACT_ART_TYPES[Math.abs(item.id) % ARTIFACT_ART_TYPES.length];
     item.powers = Array.isArray(d.powers) ? [...new Set(d.powers.filter((p) => valid.includes(p)))] : [];
   }
   if (item.id >= nextItemId) nextItemId = item.id + 1;
