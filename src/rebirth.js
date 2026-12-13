@@ -4,8 +4,12 @@
 //   arredondando para cima (100.000 → 125.000 → 156.250 → 195.313 ...).
 // - Ao Renascer, cada bônus abaixo soma de novo (são cumulativos e nunca
 //   resetam).
-// - Debuff de rendimento: com o saldo de moedas acima da meta, todos os
-//   ganhos de moedas e Essência caem (-20% / -50% / -80%). Bônus de
+// - 0.9.63: o progresso conta o TOTAL de moedas ganhas na run (desde o
+//   último Renascer), não o saldo. Renascer não custa nada. Quem passar de
+//   várias metas seguidas na mesma run ganha 1 ponto de Renascer por meta
+//   (ex.: 100.000 + 125.000 = 225.000 ganhos → 2 pontos).
+// - Debuff de rendimento: com o total da run acima de 125% da meta, todos
+//   os ganhos de moedas e Essência caem (-20% / -50% / -80%). Bônus de
 //   porcentagem (habilidade Mais Ganho e os bônus do Renascer) não são
 //   cortados pelo debuff: eles somam por fora e diminuem o efeito dele.
 
@@ -23,10 +27,11 @@ const REBIRTH_BONUS = Object.freeze({
 const REBIRTH_RARE_HERO_RARITIES = Object.freeze(['Raro', 'Lendário', 'Imortal', 'Arcano']);
 
 // Debuff pelo saldo de moedas em relação à meta (do maior para o menor).
+// 0.9.63: começa só acima de 25% da meta (125%).
 const REBIRTH_DEBUFFS = Object.freeze([
-  { at: 5, cut: 0.8 },  // 500% da meta: -80%
-  { at: 2, cut: 0.5 },  // 200% da meta: -50%
-  { at: 1, cut: 0.2 },  // 100% da meta: -20%
+  { at: 5, cut: 0.8 },     // 500% da meta: -80%
+  { at: 2, cut: 0.5 },     // 200% da meta: -50%
+  { at: 1.25, cut: 0.2 },  // 125% da meta: -20%
 ]);
 
 // Meta do próximo Renascer, depois de `count` Renasceres.
@@ -34,6 +39,21 @@ function rebirthGoal(count) {
   let goal = REBIRTH_FIRST_GOAL;
   for (let i = 0; i < count; i++) goal = Math.ceil(goal * REBIRTH_GOAL_GROWTH);
   return goal;
+}
+
+// Pontos de Renascer que o total da run vale, a partir de `count` Renasceres:
+// a 1ª meta dá 1 ponto; somando a meta seguinte, 2; e assim por diante.
+// Também devolve o progresso até o próximo ponto (0 a 1).
+function rebirthPoints(total, count) {
+  let points = 0;
+  let need = 0;
+  for (;;) {
+    const goal = rebirthGoal(count + points);
+    if (total + 1e-9 < need + goal) return { points, nextRatio: Math.max(0, (total - need) / goal) };
+    need += goal;
+    points++;
+    if (points > 1000) return { points, nextRatio: 0 }; // proteção
+  }
 }
 
 // Bônus totais com `count` Renasceres.

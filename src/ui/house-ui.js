@@ -203,7 +203,7 @@ function renderHouseGrids() {
 function renderHouseFavorites() {
   const favs = game.houseFavorites.length;
   const cap = game.house.capacity;
-  $('house-fav-count').textContent = `★ ${favs}/${cap} favoritos · toque num herói para marcar ou desmarcar`;
+  $('house-fav-count').textContent = `Favoritos: ${favs}/${cap} · toque num herói para marcar ou desmarcar`;
   const list = sortHeroes(game.heroes, 'rarity-desc');
   setHTML('house-fav-grid', list.map((h) => houseHeroTile(h, { locked: !h.houseFavorite && favs >= cap })).join(''));
 }

@@ -97,7 +97,7 @@ function renderStatsPage() {
   const extra = statsBox('Roleta e Renascer', `<div class="stats-grid">
     ${statsRow('Giros na Roleta', statsInt(st.spins))}
     ${statsRow('Perks de Upgrade ganhos', statsInt(st.perks))}
-    ${statsRow('Renasceres', statsInt(game.rebirths))}
+    ${statsRow('Pontos de Renascer', statsInt(game.rebirths))}
   </div>`);
 
   const html = top + money + chests + map + heroes + bestBox + lab + extra
