@@ -245,6 +245,8 @@ class Game {
         this.sendToHouse(hero, true);
         continue;
       }
+      // Favorito descansando fora (casa estava cheia de favoritos): tenta de novo.
+      if (hero.autoRest && hero.houseFavorite && this.sendFavoriteToHouse(hero)) continue;
       this.regenEnergy(hero, dt);
       if (hero.autoRest && isBatteryFull(hero) && !this.isMapFull) this.sendToMap(hero);
     }

@@ -143,21 +143,7 @@ function renderPanels() {
         : `Cada upgrade corta 1% do tempo de recarga dos heróis na casa (até 50%). Próximo: -${cut + 1}%.`);
     }
 
-    const inHouse = game.houseHeroes;
-    // Lado direito: quem pode ir para a casa (no mapa ou descansando fora dela)
-    const onMap = game.heroes.filter((h) => h.location !== HeroLocation.CASA);
-    $('house-title').textContent = `Na casa (${inHouse.length}/${house.capacity})`;
-    $('field-title').textContent = `Fora da casa (${onMap.length})`;
-    setHTML('house-heroes', inHouse.length
-      ? inHouse.map((h) => heroCard(h, { action: {
-        label: game.isMapFull ? `Mapa cheio (${MAP_ACTIVE_LIMIT})` : hasEnergyForBomb(h) ? 'Enviar para o mapa' : 'Sem energia',
-        act: 'to-map', disabled: !game.canSendToMap(h) } })).join('')
-      : emptyBox('Nenhum herói na casa.'));
-    setHTML('field-heroes', onMap.length
-      ? onMap.map((h) => heroCard(h, { action: {
-        label: game.hasHouseRoom ? 'Enviar para a casa' : `Casa cheia (${house.capacity})`,
-        act: 'to-house', disabled: !game.hasHouseRoom } })).join('')
-      : emptyBox('Nenhum herói no mapa.'));
+    if (house.owned) renderHouseGrids();
   }
 }
 
@@ -268,7 +254,7 @@ function handlePanelPress(target) {
   if (btn) {
     const hero = game.heroes.find((h) => h.id === Number(btn.dataset.id));
     if (btn.dataset.act === 'close-detail') selectedId = null;
-    if (hero && btn.dataset.act === 'to-house') game.sendToHouse(hero);
+    if (hero && btn.dataset.act === 'to-house' && !btn.disabled) game.sendToHouse(hero);
     if (hero && btn.dataset.act === 'to-map' && !btn.disabled) game.sendToMap(hero);
     if (hero && btn.dataset.act === 'to-reserve' && !btn.disabled) game.sendToReserve(hero);
     if (hero && btn.dataset.act === 'upgrade' && !btn.disabled) doUpgrade(hero);
