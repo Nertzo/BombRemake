@@ -71,7 +71,8 @@ class GameHousePart {
     // Regeneração Acelerada: +50% sobre tudo (mapa/Descanso/Casa + habilidades).
     // Upgrade da casa: na casa, o tempo de recarga cai 1% por nível.
     const houseSpeed = location === HeroLocation.CASA ? this.house.speedMultiplier : 1;
-    return (base + extra) * heroRegenMultiplier(hero) * houseSpeed;
+    // Artefatos (0.9.48): recarga X% mais rápida.
+    return (base + extra) * heroRegenMultiplier(hero) * houseSpeed * (1 + heroArtifactValue(hero, ArtifactPower.RECARGA) / 100);
   }
 
   regenEnergy(hero, dt) {

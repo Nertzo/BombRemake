@@ -102,6 +102,11 @@ function restoreItem(d) {
   const kind = d.kind === ItemKind.ARTEFATO ? ItemKind.ARTEFATO : ItemKind.EQUIPAMENTO;
   if (kind === ItemKind.EQUIPAMENTO && !EQUIP_SLOTS.includes(d.slot)) return null;
   const item = { id: Math.floor(Number(d.id)) || nextItemId++, kind, slot: d.slot, rarity: d.rarity };
+  if (kind === ItemKind.ARTEFATO) {
+    const valid = Object.values(ArtifactPower);
+    item.slot = null;
+    item.powers = Array.isArray(d.powers) ? [...new Set(d.powers.filter((p) => valid.includes(p)))] : [];
+  }
   if (item.id >= nextItemId) nextItemId = item.id + 1;
   return item;
 }

@@ -86,6 +86,33 @@ class GameEquipmentPart {
     return true;
   }
 
+  // Artefato (0.9.48): vai em qualquer um dos 4 slots de Artefato. Se o slot
+  // já tinha um, os dois trocam de lugar.
+  equipArtifact(hero, index, slot) {
+    const item = this.inventory.slots[index];
+    if (!item || item.kind !== ItemKind.ARTEFATO || !this.ownsHero(hero)) return false;
+    if (!Number.isInteger(slot) || slot < 0 || slot >= ARTIFACT_SLOT_COUNT) return false;
+    const before = heroMaxEnergy(hero);
+    this.inventory.slots[index] = hero.artifacts[slot] || null;
+    hero.artifacts[slot] = item;
+    syncArtifactAbilities(hero, this.rng);
+    this.afterEquipChange(hero, before);
+    return true;
+  }
+
+  unequipArtifact(hero, slot) {
+    const item = hero.artifacts && hero.artifacts[slot];
+    if (!item) return false;
+    const i = this.freeInventorySlot();
+    if (i === -1) return false;
+    const before = heroMaxEnergy(hero);
+    hero.artifacts[slot] = null;
+    this.inventory.slots[i] = item;
+    syncArtifactAbilities(hero, this.rng);
+    this.afterEquipChange(hero, before);
+    return true;
+  }
+
   // A Bateria acompanha a Estamina dos equipamentos: quando sobe, a Energia
   // atual sobe junto; quando desce, a Energia é cortada para caber.
   afterEquipChange(hero, maxBefore) {
@@ -112,6 +139,7 @@ class GameEquipmentPart {
     if (out.essence) this.essence.add(out.essence);
     if (hero.equipment) hero.equipment = emptyEquipment();
     if (hero.artifacts) hero.artifacts = new Array(ARTIFACT_SLOT_COUNT).fill(null);
+    if (hero.abilities) stripArtifactAbilities(hero);
     if (out.returned || out.recycled) {
       const parts = [];
       if (out.returned) parts.push(`${out.returned} item(ns) voltaram para o Inventário`);

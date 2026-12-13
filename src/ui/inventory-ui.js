@@ -77,8 +77,11 @@ function renderInventoryPage(force = false) {
 function inventoryItemPopup(i) {
   const item = game.inventory.slots[i];
   if (!item) return;
+  const bonus = item.kind === ItemKind.ARTEFATO
+    ? item.powers.map((p) => artifactPowerText(p, item.rarity)).join('; ')
+    : itemBonusText(item);
   showMessage(itemName(item), `${item.kind === ItemKind.ARTEFATO ? 'Artefato' : `Equipamento de ${ITEM_SLOT_LABELS[item.slot]}`} · ${item.rarity}`
-    + ` · Bônus: ${itemBonusText(item) || '—'} · Reciclar: ${fmtN(itemRecycleEssence(item))} Essências`);
+    + ` · ${bonus || '—'} · Reciclar: ${fmtN(itemRecycleEssence(item))} Essências`);
 }
 
 $('page-inventario').addEventListener('click', (e) => {

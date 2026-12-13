@@ -41,8 +41,8 @@ function bankDetail(h) {
     </div>
     <div class="bd-box"><div class="bd-title">Atributos</div>
       <div class="bd-stats">${st('poder')}${st('velocidade')}${st('estamina')}
-        <span class="stat-pair">${statIcon('bombas')} ${h.stats.bombas}</span>
-        <span class="stat-pair">${statIcon('distancia')} ${h.stats.distancia}</span></div></div>
+        <span class="stat-pair">${statIcon('bombas')} ${heroBombCount(h)}</span>
+        <span class="stat-pair">${statIcon('distancia')} ${heroBombRange(h)}</span></div></div>
     <div class="bd-box"><div class="bd-title">Habilidades (${abilities.length})</div>
       <div class="bank-abilities">${abilities.length
         ? abilities.map((a) => `<span class="ab-item">${abilityIcon(a)}<span>${a}</span></span>`).join('')
@@ -50,7 +50,7 @@ function bankDetail(h) {
     <div class="bd-box"><div class="hero-actions">${heroTabActions(h).map((a) =>
       `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div></div>
     <div class="bd-box bd-energy">
-      <div><span class="ico-battery"></span>Bateria <b>${fmt(h.energy)}/${fmt(maxEnergy)}</b> · Bombas ${h.stats.bombas - h.activeBombs}/${h.stats.bombas}</div>
+      <div><span class="ico-battery"></span>Bateria <b>${fmt(h.energy)}/${fmt(maxEnergy)}</b> · Bombas ${heroBombCount(h) - h.activeBombs}/${heroBombCount(h)}</div>
       <div class="bar energy ${energyPct < LOW_ENERGY_PERCENT ? 'low' : ''}"><div style="width:${energyPct}%"></div></div>
       <div class="muted">${heroStatus(h)}</div>
     </div>`;
@@ -102,7 +102,7 @@ function bankRow(h) {
         <div class="hero-actions">${heroTabActions(h).map((a) =>
           `<button class="${a.cls || ''}" data-act="${a.act}" data-id="${h.id}" ${a.disabled ? 'disabled' : ''}>${a.label}</button>`).join('')}</div>
         <div class="bank-energy">
-          <div class="stats"><span class="ico-battery"></span>Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas ${h.stats.bombas - h.activeBombs}/${h.stats.bombas} · <span class="muted">${heroStatus(h)}</span></div>
+          <div class="stats"><span class="ico-battery"></span>Bateria ${fmt(h.energy)}/${maxEnergy} · Bombas ${heroBombCount(h) - h.activeBombs}/${heroBombCount(h)} · <span class="muted">${heroStatus(h)}</span></div>
           <div class="bar energy ${lowEnergy ? 'low' : ''}" title="Energia ${fmt(h.energy)}/${maxEnergy}"><div style="width:${energyPct}%"></div></div>
         </div>
       </div>
