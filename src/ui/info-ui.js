@@ -66,6 +66,7 @@ const INFO_ICONS = {
   loja: () => MENU_ICONS.loja,
   renascer: () => MENU_ICONS.renascer,
   missoes: () => MENU_ICONS.estatisticas,
+  equipamentos: () => MENU_ICONS.inventario,
 };
 const infoTitle = (key, text) => `${infoIcon(INFO_ICONS[key]())}${text}`;
 
@@ -165,6 +166,13 @@ function buildGlossary() {
     <p><b>Re-Roll de Habilidade:</b> troca todas as habilidades do herói por outras sorteadas, no número da raridade. Custa ${fmtN(REROLL_BASE_COST)} moedas e dobra a cada Re-Roll do mesmo herói.</p>
     <p><b>Ascensão:</b> gasta Essência e soma ao <b>valor base</b> de Poder, Velocidade e Estamina (fica fora do limite de Status). O ganho cresce junto com o custo: ${[...ASCENSION_TIERS].reverse().map((t, i, a) => `${t.from}ª${a[i + 1] ? ` à ${a[i + 1].from - 1}ª` : ' em diante'}: <b>+${t.gain}</b> por ${fmtN(t.cost)} Essências`).join(' · ')}. Ao lado do nível do herói aparece ✦N (Ascensões feitas).</p>
     ${infoTable(['Raridade', 'Ascensões máximas'], Rarity.map((r) => [rarityLabel(r), ASCENSION_LIMITS[r]]))}`));
+
+  sections.push(infoSection(infoTitle('equipamentos', 'Equipamentos e Inventário'), `
+    <p>Cada herói tem <b>4 slots de Equipamento</b> (Chapéu, Camisa, Luva e Bota) e <b>4 slots de Artefato</b>. Cada item só entra no slot do tipo dele; Artefatos chegam numa próxima atualização. Abra pelo botão <b>Equipamento</b> no Banco de Heróis ou no Depósito.</p>
+    <p>O bônus dos equipamentos soma aos atributos do herói e fica fora do limite de Status. Chapéu: Estamina · Luva: Poder · Bota: Velocidade · Camisa: os três, com valor menor.</p>
+    ${infoTable(['Raridade', 'Chapéu / Luva / Bota', 'Camisa (cada)', 'Reciclar'], Rarity.map((r, i) => [rarityLabel(r), `+${EQUIP_MAIN_VALUES[i]}`, `+${EQUIP_SHIRT_VALUES[i]}`, `${fmtN(ITEM_RECYCLE_ESSENCE[i])} Essências`]))}
+    <p><b>Inventário:</b> cada Box é uma grade ${INVENTORY_COLS}x${INVENTORY_ROWS} (${INVENTORY_BOX_SIZE} itens). Começa com ${INVENTORY_START_BOXES} Box; cada Box nova custa ${fmtN(INVENTORY_BOX_PRICE)} moedas. "Organizar" ordena da maior raridade para a menor. "Reciclar" desfaz os itens marcados em Essência (Shift+Click marca tudo entre dois itens).</p>
+    <p class="muted">Quando um herói sai do jogo (Fusão, Evolução ou exclusão), os itens dele voltam para o Inventário; sem espaço, são reciclados em Essência. O Renascer zera Inventário, itens e Box.</p>`));
 
   const chestTypes = [ObjectType.BAU_TIER01, ObjectType.BAU_TIER02, ObjectType.BAU_TIER03, ObjectType.BAU_TIER04, ObjectType.BAU_TIER05];
   sections.push(infoSection(infoTitle('baus', 'Baús, jaulas e blocos'), infoTable(

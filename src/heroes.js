@@ -290,7 +290,8 @@ function heroRerollCost(hero) {
 
 function heroStat(hero, key) {
   return heroBaseStat(hero, key) + ((hero.fusionBonus && hero.fusionBonus[key]) || 0)
-    + ((hero.upgradeBonus && hero.upgradeBonus[key]) || 0);
+    + ((hero.upgradeBonus && hero.upgradeBonus[key]) || 0)
+    + heroEquipStat(hero, key); // Equipamentos (0.9.46): fora do limite de Status
 }
 
 function heroStatLimit(hero) {
@@ -455,6 +456,9 @@ function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], l
     stars: 0, // Elevação (0.9.9g)
     ascensions: 0, // Ascensão (0.9.12)
     rerolls: 0,    // Re-Rolls de habilidade feitos (0.9.12)
+    // Equipamentos e Artefatos (0.9.46): itens do Inventário acoplados ao herói.
+    equipment: emptyEquipment(),
+    artifacts: new Array(ARTIFACT_SLOT_COUNT).fill(null),
     // Heróis antigos (de antes da 0.8.2v), de jaulas e de compras pendentes
     // recebem habilidades sorteadas até completar o número da raridade.
     abilities: new Set(fillAbilities(abilities, RARITY_DEFS[rarity].abilityCount)),

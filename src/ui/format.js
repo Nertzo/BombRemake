@@ -23,10 +23,12 @@ function describeCell(x, y) {
 function statText(h, key) {
   const bonus = (h.fusionBonus && h.fusionBonus[key]) || 0;
   const up = (h.upgradeBonus && h.upgradeBonus[key]) || 0;
+  const eq = h.equipment ? heroEquipStat(h, key) : 0;
   const asc = ASCENSION_STATS.includes(key) && h.ascensions ? ' title="Valor base com Ascensão"' : '';
   return `<span${asc}>${heroBaseStat(h, key)}</span>`
     + (bonus ? ` <span class="bonus" title="Bônus de fusão">(+${bonus})</span>` : '')
-    + (up ? ` <span class="up-bonus" title="Bônus de upgrade">(▲${up})</span>` : '');
+    + (up ? ` <span class="up-bonus" title="Bônus de upgrade">(▲${up})</span>` : '')
+    + (eq ? ` <span class="eq-bonus" title="Bônus dos Equipamentos">(◆${eq})</span>` : '');
 }
 
 function statsLine(h) {
@@ -163,6 +165,7 @@ function heroTabActions(h) {
     upgradeAction(h),
     upgradeQtyAction(),
     elevationAction(h),
+    { label: 'Equipamento', act: 'equip', cls: 'secondary' },
     { label: workLabel, act: 'to-map', cls: working ? 'toggle on' : 'toggle', disabled: !working && !game.canSendToMap(h) },
     { label: h.location === HeroLocation.CASA ? 'Na casa' : 'Descanso', act: 'to-reserve',
       cls: working ? 'toggle' : 'toggle on', disabled: h.location === HeroLocation.CASA },

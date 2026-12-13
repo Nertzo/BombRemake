@@ -57,6 +57,8 @@ function serializeHero(h) {
     stars: h.stars || 0,
     ascensions: h.ascensions || 0,
     rerolls: h.rerolls || 0,
+    equipment: h.equipment || null,
+    artifacts: h.artifacts || null,
     abilities: [...h.abilities],
     energy: h.energy,
     location: h.location,
@@ -91,6 +93,19 @@ function restoreHero(d) {
     stars: Math.max(0, Math.min(HERO_MAX_STARS, Math.floor(Number(d.stars) || 0))),
     ascensions: Math.max(0, Math.floor(Number(d.ascensions) || 0)),
     rerolls: Math.max(0, Math.floor(Number(d.rerolls) || 0)) });
+  // Equipamentos (0.9.46): cada item só no slot do tipo dele.
+  if (d.equipment) {
+    for (const slot of EQUIP_SLOTS) {
+      const item = restoreItem(d.equipment[slot]);
+      if (item && item.kind === ItemKind.EQUIPAMENTO && item.slot === slot) h.equipment[slot] = item;
+    }
+  }
+  if (Array.isArray(d.artifacts)) {
+    d.artifacts.slice(0, ARTIFACT_SLOT_COUNT).forEach((a, i) => {
+      const item = restoreItem(a);
+      if (item && item.kind === ItemKind.ARTEFATO) h.artifacts[i] = item;
+    });
+  }
   // Bateria pela Ascensão (a Estamina base dobra) e pela troca para 2 de Energia por Estamina.
   h.energy = Math.min(h.energy, heroMaxEnergy(h));
   // 0.9.8v: atributos acima do limite da raridade são cortados para o limite.
@@ -106,6 +121,9 @@ function serializeGame(game) {
     savedAt: Date.now(),
     time: game.time,
     nextHeroId,
+    // Inventário (0.9.46): Box compradas e a grade com os itens (null = vazio).
+    inventory: { boxes: game.inventory.boxes, slots: game.inventory.slots },
+    nextItemId,
     wallet: game.wallet.cents,
     essence: game.essence.cents,
     rebirths: game.rebirths,
@@ -226,6 +244,12 @@ function restoreGame(data) {
     if (d && HERO_NAME_RENAMES[d.heroName]) d.heroName = HERO_NAME_RENAMES[d.heroName];
   }
   nextHeroId = data.nextHeroId;
+  if (data.inventory) {
+    const boxes = Math.max(INVENTORY_START_BOXES, Math.floor(Number(data.inventory.boxes) || 0));
+    game.inventory = createInventory(boxes);
+    (data.inventory.slots || []).slice(0, boxes * INVENTORY_BOX_SIZE).forEach((d, i) => { game.inventory.slots[i] = restoreItem(d); });
+  }
+  nextItemId = Math.max(nextItemId, Math.floor(Number(data.nextItemId) || 1));
   game.lastSavedAt = data.savedAt || null; // usado para o progresso offline
 
   // Se algum herói do mapa ficou numa posição inválida, reposiciona

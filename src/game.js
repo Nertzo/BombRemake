@@ -124,6 +124,7 @@ class Game {
     this.errorLog = [];     // erros capturados (a interface mostra nas Configurações)
     this.cagedHeroes = [];  // heróis das jaulas quebradas, esperando "Libertar"
     this.depot = [];        // heróis guardados no Depósito (até DEPOT_LIMIT)
+    this.inventory = createInventory(); // Inventário de itens (0.9.46)
     // Compra da Loja que passou do espaço livre: dados dos heróis sorteados,
     // esperando o jogador escolher quais excluir.
     this.pendingPurchase = null;
