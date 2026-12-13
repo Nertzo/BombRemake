@@ -151,7 +151,7 @@ function doUpgrade(hero) {
   if (!r.done) return;
   const gains = HERO_UPGRADE_STATS.filter((k) => r.gains[k]).map((k) => `${ATTRIBUTES[k].label} +${r.gains[k]}`).join(', ');
   const paid = [r.perksUsed ? `${r.perksUsed} Perk(s)` : '', r.coinsSpent ? `${r.coinsSpent.toLocaleString('pt-BR')} moedas` : ''].filter(Boolean).join(' + ');
-  showToast(`⬆ ${hero.name}: ${r.done > 1 ? `${r.done} upgrades, ` : ''}Nv. ${hero.level - r.done} → ${hero.level} · ${gains} · ${paid}${heroLevelRoom(hero) <= 0 ? ' · chegou ao nível máximo' : ''}`);
+  showToast(`${hero.name}: ${r.done > 1 ? `${r.done} upgrades, ` : ''}Nv. ${hero.level - r.done} → ${hero.level} · ${gains} · ${paid}${heroLevelRoom(hero) <= 0 ? ' · chegou ao nível máximo' : ''}`);
   saveGame(game);
 }
 

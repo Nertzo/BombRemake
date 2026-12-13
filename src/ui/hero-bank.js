@@ -11,7 +11,7 @@ let bankSort = 'rarity-desc';
 function bankCardTile(h) {
   const pct = (100 * h.energy) / heroMaxEnergy(h);
   const step = Math.round(pct / 5) * 5; // a barra muda de 5 em 5% (menos redesenho)
-  const where = h.location === HeroLocation.MAPA ? '⛏️' : h.location === HeroLocation.CASA ? '🏠' : '💤';
+  const where = whereIcon(heroWhereKind(h));
   return `<div class="inv-tile${h.id === bankSelectedId ? ' selected' : ''}" data-bank-id="${h.id}" style="--rc:${rarityColor(h.rarity)}" title="${h.name} · ${h.rarity}">
     <span class="inv-where">${where}</span>
     <span class="inv-tile-lv">Nv.${h.level}</span>
@@ -26,7 +26,7 @@ function bankDetail(h) {
   if (!h) return '<div class="muted">Nenhum herói no Banco.</div>';
   const maxEnergy = heroMaxEnergy(h);
   const energyPct = (100 * h.energy) / maxEnergy;
-  const whereLabel = h.location === HeroLocation.MAPA ? '⛏️ No mapa' : h.location === HeroLocation.CASA ? '🏠 Na casa' : '💤 Descanso';
+  const whereLabel = `${whereIcon(heroWhereKind(h))} ${{ mapa: 'No mapa', casa: 'Na casa', descanso: 'Descanso' }[heroWhereKind(h)]}`;
   const abilities = [...h.abilities];
   const st = (k) => `<span class="stat-pair">${statIcon(k)} ${statText(h, k)}</span>`;
   return `
@@ -82,7 +82,7 @@ function bankRow(h) {
   const energyPct = (100 * h.energy) / maxEnergy;
   const lowEnergy = energyPct < LOW_ENERGY_PERCENT;
   const where = h.location === HeroLocation.MAPA ? 'work' : h.location === HeroLocation.CASA ? 'house' : 'rest';
-  const whereLabel = { work: '⛏️ No mapa', house: '🏠 Na casa', rest: '💤 Descanso' }[where];
+  const whereLabel = `${whereIcon(heroWhereKind(h))} ${{ work: 'No mapa', house: 'Na casa', rest: 'Descanso' }[where]}`;
   const abilities = [...h.abilities];
   return `
     <div class="bank-row${h.id === selectedId ? ' selected' : ''}" data-id="${h.id}" style="--rc:${rarityColor(h.rarity)}">

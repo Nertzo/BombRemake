@@ -175,7 +175,7 @@ function renderTrainer() {
   }
   $('trainer-body').innerHTML = `
     <div class="trainer-status" id="trainer-live">${trainerLiveText()}</div>
-    <h4>⚙️ Configuração</h4>
+    <h4>Configuração</h4>
     <label class="tf-batch">Validar o Depósito a cada
       <select id="trainer-batch">${TRAINER_BATCH_OPTIONS.map((n) => `<option value="${n}"${n === t.batch ? ' selected' : ''}>${n}</option>`).join('')}</select>
       herói(s) novo(s) no Depósito</label>
@@ -236,11 +236,11 @@ $('trainer-action').addEventListener('click', () => {
   const t = game.trainer;
   if (!t.owned) {
     if (!game.buyTrainer()) return;
-    showToast('🧑‍🏫 Treinador contratado! Ele já está organizando os seus heróis.');
+    showToast('Treinador contratado! Ele já está organizando os seus heróis.');
   } else {
     t.active = !t.active;
     if (t.active) game.requestTrainerCheck();
-    showToast(t.active ? '🧑‍🏫 Treinador ligado.' : '🧑‍🏫 Treinador pausado.');
+    showToast(t.active ? 'Treinador ligado.' : 'Treinador pausado.');
   }
   saveGame(game);
   renderTrainer();

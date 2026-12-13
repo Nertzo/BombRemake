@@ -55,17 +55,17 @@ class GameRewardsPart {
       if (n % r.every !== 0) continue;
       if (r.coins) {
         const got = this.earnCoins(r.coins);
-        this.pushEvent(`🏁 ${n} mapas concluídos! +${got.toLocaleString('pt-BR')} moedas`);
+        this.pushEvent(`${n} mapas concluídos! +${got.toLocaleString('pt-BR')} moedas`);
       }
       if (r.heroAmong) {
         const rarity = r.heroAmong[Math.floor(this.rng() * r.heroAmong.length)];
         const { hero, place } = this.grantHero(randomHeroData(this.rng, rarity));
-        this.pushEvent(`🏁 ${n} mapas concluídos! Novo herói ${hero.rarity}: ${hero.name}${placeNote(place)}`);
+        this.pushEvent(`${n} mapas concluídos! Novo herói ${hero.rarity}: ${hero.name}${placeNote(place)}`);
       }
       if (r.perks) {
         this.upgradePerks += r.perks;
         this.stats.perks += r.perks;
-        this.pushEvent(`🏁 ${n} mapas concluídos! +1 Perk de Upgrade de Herói grátis (você tem ${this.upgradePerks})`);
+        this.pushEvent(`${n} mapas concluídos! +1 Perk de Upgrade de Herói grátis (você tem ${this.upgradePerks})`);
       }
     }
     this.trackMission(MissionCounter.MAPAS);
@@ -91,10 +91,10 @@ class GameRewardsPart {
     for (const { mission: m, stage, final } of this.missions.add(counter, amount)) {
       const reward = stageRewardAt(m, stage);
       const extra = this.grantMissionReward(reward);
-      this.pushEvent(`📜 ${m.label}: etapa ${stage}/${m.goals.length} concluída · ${missionRewardText(reward)}${extra}`);
+      this.pushEvent(`${m.label}: etapa ${stage}/${m.goals.length} concluída · ${missionRewardText(reward)}${extra}`);
       if (final) {
         const extraFinal = this.grantMissionReward(m.finalReward);
-        this.pushEvent(`🏆 ${m.label} concluída! Recompensa: ${missionRewardText(m.finalReward)}${extraFinal}`);
+        this.pushEvent(`${m.label} concluída! Recompensa: ${missionRewardText(m.finalReward)}${extraFinal}`);
       }
     }
   }

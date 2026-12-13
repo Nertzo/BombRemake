@@ -44,7 +44,7 @@ $('open-settings').addEventListener('click', () => {
     gearTaps = 0;
     if (!isAdmin()) {
       setMode('admin');
-      showToast('🔧 Modo Administrador ativado.');
+      showToast('Modo Administrador ativado.');
     }
     openSettings();
     return;

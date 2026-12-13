@@ -83,7 +83,7 @@ let mapZoomed = false;
 $('map-zoom').addEventListener('click', () => {
   mapZoomed = !mapZoomed;
   document.body.classList.toggle('map-zoomed', mapZoomed);
-  $('map-zoom').textContent = mapZoomed ? '🔍 Mapa inteiro' : '🔍 Ampliar mapa';
+  $('map-zoom').textContent = mapZoomed ? 'Mapa inteiro' : 'Ampliar mapa';
 });
 
 // ---------- Abas ----------

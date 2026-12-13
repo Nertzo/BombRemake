@@ -163,7 +163,7 @@ $('evolution-confirm').addEventListener('click', () => {
   saveGame(game);
   lastEvolutionText = `✔ ${main.name} evoluiu: ${result.from} → <b>${result.to}</b>! `
     + FUSION_STATS.map((k) => `${statIcon(k)}${heroStat(main, k)}`).join(' · ');
-  showToast(`🧬 ${main.name} evoluiu para ${result.to}!`);
+  showToast(`${main.name} evoluiu para ${result.to}!`);
   renderEvolution();
   renderPanels();
 });

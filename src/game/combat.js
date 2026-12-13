@@ -36,8 +36,8 @@ class GameCombatPart {
       // Só o baú de ouro (BauTier03) tem chance de dar um giro extra da Roleta.
       if (result.object.type === WHEEL_SPIN_DROP_TYPE && this.rng() < WHEEL_SPIN_DROP_CHANCE + this.rebirthBonus.spinTicket + art(ArtifactPower.GIRO_OURO)) {
         this.wheel.extraSpins++;
-        this.popups.push({ x, y, text: '🎡 +1 Giro!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
-        this.pushEvent('🎡 Um baú de ouro deu +1 giro na Roleta da Sorte!');
+        this.popups.push({ x, y, text: '+1 Giro!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
+        this.pushEvent('Um baú de ouro deu +1 giro na Roleta da Sorte!');
       }
       // Artefato (0.9.48): chance de 1 Perk de Upgrade em baú de Diamante ou Lendário.
       if ((result.object.type === ObjectType.BAU_TIER04 || result.object.type === ObjectType.BAU_TIER05)
@@ -61,7 +61,7 @@ class GameCombatPart {
           const discount = rollCoupon(this.rng);
           this.shop.addCoupon(discount);
           this.stats.coupons++;
-          this.popups.push({ x, y, text: `🎟️ ${discount}%`, color: '#ff9cf0', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
+          this.popups.push({ x, y, text: `Cupom ${discount}%`, color: '#ff9cf0', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
           this.pushEvent(`Cupom de desconto encontrado: ${discount}% na compra de heróis (Loja)`);
         }
       }

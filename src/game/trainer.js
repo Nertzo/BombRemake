@@ -41,7 +41,7 @@ class GameTrainerPart {
       if (heroPower(best) <= heroPower(worst)) break;
       if (!this.swapWithDepot(best, worst)) break;
       t.swaps++;
-      this.pushEvent(`🧑‍🏫 Treinador: ${best.name} (${best.rarity}) entrou no Banco no lugar de ${worst.name} (${worst.rarity}), que foi para o Depósito.`);
+      this.pushEvent(`Treinador: ${best.name} (${best.rarity}) entrou no Banco no lugar de ${worst.name} (${worst.rarity}), que foi para o Depósito.`);
     }
   }
 }

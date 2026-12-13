@@ -59,9 +59,9 @@ function renderPanels() {
 
   if (activeTab === 'herois') {
     const full = game.isHeroLimitReached;
-    $('heroes-count').textContent = `Banco ${game.heroes.length}/${HERO_LIMIT} · ⛏️ No mapa ${game.mapHeroes.length}/${MAP_ACTIVE_LIMIT}`
+    setHTML('heroes-count', `Banco ${game.heroes.length}/${HERO_LIMIT} · ${whereIcon('mapa')} No mapa ${game.mapHeroes.length}/${MAP_ACTIVE_LIMIT}`
       + ` · Depósito ${game.depot.length}/${DEPOT_LIMIT}`
-      + (full ? ' · Banco cheio: novos heróis vão para o Depósito' : '');
+      + (full ? ' · Banco cheio: novos heróis vão para o Depósito' : ''));
     $('caged-count').textContent = caged > 0
       ? `${caged} herói(s) preso(s) em jaula esperando para ser libertado(s)`
       : 'Nenhum herói preso em jaula';
@@ -95,9 +95,9 @@ function renderPanels() {
     }
     if (Number(couponSelect.value) !== discount) couponSelect.value = String(discount);
     $('shop-coupon-note').textContent = totalCoupons
-      ? `🎟️ Você tem ${totalCoupons} cupom(ns). Um cupom por compra (x1, x10 ou x15).`
+      ? `Você tem ${totalCoupons} cupom(ns). Um cupom por compra (x1, x10 ou x15).`
         + (discount ? ` Com o cupom de ${discount}%, você economiza ${(shop.basePrice - shop.price).toLocaleString('pt-BR')} moeda(s).` : '')
-      : '🎟️ Nenhum cupom. Blocos destruídos têm 0,1% de chance de deixar um cupom de desconto.';
+      : 'Nenhum cupom. Blocos destruídos têm 0,1% de chance de deixar um cupom de desconto.';
 
     const owned = house.current;
     $('house-shop-note').textContent = owned

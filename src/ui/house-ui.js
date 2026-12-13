@@ -164,7 +164,7 @@ function drawHouseScene() {
 function houseHeroTile(h, button) {
   const pct = (100 * h.energy) / heroMaxEnergy(h);
   const step = Math.round(pct / 5) * 5;
-  const where = h.location === HeroLocation.MAPA ? '⛏️' : h.location === HeroLocation.CASA ? '🏠' : '💤';
+  const where = whereIcon(heroWhereKind(h));
   return `<div class="house-cell${button && button.locked ? ' locked' : ''}" data-fav-id="${h.id}">
     ${h.houseFavorite ? `<span class="house-cell-fav" title="Herói Favorito">${pixelStar()}</span>` : ''}
     <div class="inv-tile" style="--rc:${rarityColor(h.rarity)}" title="${h.name} · ${h.rarity}">
