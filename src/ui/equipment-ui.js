@@ -1,5 +1,5 @@
 // Janela de Equipamento do herói (0.9.46): carta no meio, 4 slots de
-// Equipamento (Chapéu, Peitoral, Luva, Bota) à esquerda e 4 de Artefato à direita.
+// Equipamento (Cabeça, Peito, Mãos, Pés) à esquerda e 4 de Artefato à direita.
 // Abre pelo botão "Equipamento" no Banco de Heróis e no Depósito.
 
 let equipHeroId = null;
@@ -79,10 +79,10 @@ function renderEquipment() {
     options.sort((a, b) => compareItems(a.it, b.it));
     picker = `<div class="equip-picker">
       <div class="equip-picker-head"><b>${ITEM_SLOT_LABELS[equipPickSlot]}</b> no Inventário (${options.length})
-        ${current ? `<button class="secondary" data-equip-act="unequip">Tirar ${ITEM_SLOT_LABELS[equipPickSlot]}</button>` : ''}</div>
+        ${current ? `<button class="secondary" data-equip-act="unequip">Tirar item</button>` : ''}</div>
       <div class="equip-options">${options.length
         ? options.map(({ it, i }) => `<button class="equip-option" data-equip-act="equip" data-inv="${i}">${itemCellHTML(it)}<span>${itemBonusHTML(it)}</span></button>`).join('')
-        : `<span class="muted">Nenhum ${ITEM_SLOT_LABELS[equipPickSlot]} no Inventário.</span>`}</div>
+        : `<span class="muted">Nenhum item de ${ITEM_SLOT_LABELS[equipPickSlot]} no Inventário.</span>`}</div>
     </div>`;
   }
 

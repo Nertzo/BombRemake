@@ -12,7 +12,7 @@ function itemCellHTML(item, extra = '') {
   if (!item) return '';
   // 0.9.65: o desenho do item no centro e a gema da raridade no canto.
   return `<div class="item-chip" style="--rc:${rarityColor(item.rarity)}" title="${itemName(item)}">
-    <img class="item-sprite" src="${itemSpriteURL(item)}" alt="">${rarityIcon(item.rarity, 'rarity-icon item-rarity')}${extra}</div>`;
+    ${itemSpriteHTML(item)}${rarityIcon(item.rarity, 'rarity-icon item-rarity')}${extra}</div>`;
 }
 
 // Bônus em texto simples (pop-ups).

@@ -412,3 +412,43 @@ function itemSpriteURL(item) {
   itemSpriteCache.set(cacheKey, url);
   return url;
 }
+
+// ---------- Pacotes licenciados (0.9.68) ----------
+// Folhas 16x16 compradas pelo jogador, desenhadas por CSS (background-position).
+// - Peito (assets/items/peito.png, 9 x 19): cada raridade usa as linhas de um
+//   material (couro, couro escuro, tecido azul, bronze, ferro, cobre, aço,
+//   ouro, jade e verde); o modelo da linha vem de item.look.
+// - Poção (assets/items/pocoes.png, 21 x 15): a coluna é a cor mais próxima
+//   da raridade e a linha (o formato do frasco) vem de item.look.
+const ITEM_SHEETS = {
+  peito: { url: 'assets/items/peito.png', cols: 9, rows: 19 },
+  pocao: { url: 'assets/items/pocoes.png', cols: 21, rows: 15 },
+};
+const CHEST_ROWS_BY_RARITY = [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9, 10], [11, 12], [13, 14], [15, 16], [17], [18]];
+const POTION_COL_BY_RARITY = [1, 8, 11, 13, 6, 16, 4, 18, 10, 20];
+
+function itemSheetCell(item) {
+  const r = Math.max(0, Rarity.indexOf(item.rarity));
+  const look = Math.abs(item.look || 0);
+  if (item.kind === ItemKind.EQUIPAMENTO && item.slot === EquipSlot.CAMISA) {
+    const rows = CHEST_ROWS_BY_RARITY[r];
+    const n = rows.length * ITEM_SHEETS.peito.cols;
+    const k = look % n;
+    return { sheet: ITEM_SHEETS.peito, col: k % ITEM_SHEETS.peito.cols, row: rows[Math.floor(k / ITEM_SHEETS.peito.cols)] };
+  }
+  if (item.kind === ItemKind.ARTEFATO && item.art === 'pocao') {
+    return { sheet: ITEM_SHEETS.pocao, col: POTION_COL_BY_RARITY[r], row: look % ITEM_SHEETS.pocao.rows };
+  }
+  return null;
+}
+
+// HTML do desenho de um item: <img> dos desenhos próprios ou <span> com o
+// pedaço da folha licenciada.
+function itemSpriteHTML(item, cls = 'item-sprite') {
+  const cell = itemSheetCell(item);
+  if (!cell) return `<img class="${cls}" src="${itemSpriteURL(item)}" alt="">`;
+  const { sheet, col, row } = cell;
+  const x = sheet.cols > 1 ? (col / (sheet.cols - 1)) * 100 : 0;
+  const y = sheet.rows > 1 ? (row / (sheet.rows - 1)) * 100 : 0;
+  return `<span class="${cls} item-sheet" style="background-image:url(${sheet.url});background-size:${sheet.cols * 100}% ${sheet.rows * 100}%;background-position:${x}% ${y}%"></span>`;
+}
