@@ -24,6 +24,26 @@ function renameSavedHero(d) {
   return d.name;
 }
 
+// 0.9.45: nomes novos das raridades. Saves sem `rarityNames` usam os nomes
+// antigos: todo texto (e chave) igual a um nome antigo vira o novo, numa
+// passada só (Raro -> Incomum e Super Raro -> Raro não se confundem).
+const RARITY_NAMES_VERSION = 2;
+const OLD_RARITY_NAMES = Object.freeze({
+  Raro: 'Incomum', 'Super Raro': 'Raro', Épico: 'Lendário', Lendário: 'Imortal', 'Super Lendário': 'Arcano',
+  Mega: 'Além', 'Super Mega': 'Celestial', Místico: 'Divino', 'Super Místico': 'Cósmico',
+});
+
+function renameSavedRarities(value) {
+  if (typeof value === 'string') return Object.hasOwn(OLD_RARITY_NAMES, value) ? OLD_RARITY_NAMES[value] : value;
+  if (Array.isArray(value)) return value.map(renameSavedRarities);
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[renameSavedRarities(k)] = renameSavedRarities(v);
+    return out;
+  }
+  return value;
+}
+
 function serializeHero(h) {
   return {
     id: h.id,
@@ -81,6 +101,7 @@ function restoreHero(d) {
 function serializeGame(game) {
   return {
     version: SAVE_VERSION,
+    rarityNames: RARITY_NAMES_VERSION,
     energyModel: ENERGY_MODEL,
     savedAt: Date.now(),
     time: game.time,
@@ -121,6 +142,7 @@ function serializeGame(game) {
 
 function restoreGame(data) {
   if (!data || !SUPPORTED_SAVE_VERSIONS.includes(data.version)) throw new Error('Formato de save desconhecido');
+  if ((data.rarityNames || 1) < RARITY_NAMES_VERSION) data = renameSavedRarities(data);
 
   const game = new Game();
   restoringOldEnergyModel = (data.energyModel || 0) < ENERGY_MODEL;

@@ -56,7 +56,7 @@ const INFO_ICONS = {
   jogo: () => ICONS.bombas,
   atributos: () => ICONS.poder,
   bateria: () => BATTERY_ICON_URL,
-  raridades: () => RARITY_ICONS['Épico'],
+  raridades: () => RARITY_ICONS['Lendário'],
   habilidades: () => ABILITY_ICONS[Ability.RARIDADE_BAU],
   upgrade: () => MENU_ICONS.rendimento,
   lab: () => MENU_ICONS.laboratorio,
@@ -133,7 +133,7 @@ function buildGlossary() {
     }),
   ) + `<p class="muted">Limite de Status: o máximo de Poder, Velocidade e Estamina (base + Fusão) de cada raridade. O bônus de Upgrade pode passar do limite.</p>`));
 
-  sections.push(infoSection(infoTitle('habilidades', 'Habilidades'), `<p>Cada herói nasce com habilidades sorteadas, no número da raridade dele (Comum 1 … Super Místico 10), sem repetir.</p>`
+  sections.push(infoSection(infoTitle('habilidades', 'Habilidades'), `<p>Cada herói nasce com habilidades sorteadas, no número da raridade dele (Comum 1 … Cósmico 10), sem repetir.</p>`
     + Object.values(Ability).map((a) => `
       <div class="info-row">${abilityIcon(a)}<div><b>${a}</b><br>${ABILITY_GLOSSARY[a] || ''}</div></div>`).join('')));
 
@@ -151,16 +151,16 @@ function buildGlossary() {
     <p class="muted">As Estrelas são do herói: não passam para outro na Fusão nem na Evolução.</p>`));
 
   sections.push(infoSection(infoTitle('lab', 'Laboratório: Fusão, Evolução, Re-Roll e Ascensão'), `
-    <p><b>Fusão:</b> os heróis da direita são destruídos e o da esquerda ganha um valor fixo em Poder, Velocidade e Estamina pela raridade de cada um (Comum +1, Raro +2, Super Raro +3, Épico +5, Lendário +7, Super Lendário +10, Mega +15, Super Mega +20, Místico +30, Super Místico +50), até o limite de Status da raridade; o que passar se perde.</p>
+    <p><b>Fusão:</b> os heróis da direita são destruídos e o da esquerda ganha um valor fixo em Poder, Velocidade e Estamina pela raridade de cada um (Comum +1, Incomum +2, Raro +3, Lendário +5, Imortal +7, Arcano +10, Além +15, Celestial +20, Divino +30, Cósmico +50), até o limite de Status da raridade; o que passar se perde.</p>
     <ul>
       <li>Cada herói da direita custa moedas pela raridade (tabela "Raridades"), mais o custo de todos os heróis que já foram fundidos nele.</li>
-      <li>Fusões com Épico ou acima na direita pedem confirmação.</li>
+      <li>Fusões com Lendário ou acima na direita pedem confirmação.</li>
     </ul>
-    <p><b>Evolução:</b> o herói principal sobe 1 raridade gastando <b>${EVOLUTION_COST} heróis da mesma raridade</b> e moedas; para Mega, Super Mega, Místico e Super Místico, também Essência (tabela "Raridades").</p>
+    <p><b>Evolução:</b> o herói principal sobe 1 raridade gastando <b>${EVOLUTION_COST} heróis da mesma raridade</b> e moedas; para Além, Celestial, Divino e Cósmico, também Essência (tabela "Raridades").</p>
     <ul>
       <li>Os atributos base são sorteados de novo na faixa da raridade nova e nunca diminuem.</li>
       <li>Quantidade de Bombas, Range e número de habilidades passam a ser os da raridade nova (as habilidades novas são sorteadas).</li>
-      <li>Os bônus de Fusão e Upgrade e as Estrelas continuam. Mega, Super Mega, Místico e Super Místico não saem na Loja.</li>
+      <li>Os bônus de Fusão e Upgrade e as Estrelas continuam. Além, Celestial, Divino e Cósmico não saem na Loja.</li>
     </ul>
     <p><b>Re-Roll de Habilidade:</b> troca todas as habilidades do herói por outras sorteadas, no número da raridade. Custa ${fmtN(REROLL_BASE_COST)} moedas e dobra a cada Re-Roll do mesmo herói.</p>
     <p><b>Ascensão:</b> gasta Essência e soma ao <b>valor base</b> de Poder, Velocidade e Estamina (fica fora do limite de Status). O ganho cresce junto com o custo: ${[...ASCENSION_TIERS].reverse().map((t, i, a) => `${t.from}ª${a[i + 1] ? ` à ${a[i + 1].from - 1}ª` : ' em diante'}: <b>+${t.gain}</b> por ${fmtN(t.cost)} Essências`).join(' · ')}. Ao lado do nível do herói aparece ✦N (Ascensões feitas).</p>
@@ -179,7 +179,7 @@ function buildGlossary() {
       [infoSprite(SPRITES[ObjectType.DESTRUTIVO]), 'Bloco', '1', `${pctN(COUPON_DROP_CHANCE, 1)} de chance de cupom · ${pctN(BLOCK_DROP_CHANCE, 0)} de chance de 0,01 moeda + ${essenceIcon()} 0,01 Essência`, pctN(spawnChance(ObjectType.DESTRUTIVO))],
       [infoSprite(SPRITES[ObjectType.PAREDE]), 'Parede', 'Indestrutível', '—', 'Fixa'],
     ],
-  ) + `<p>${essenceIcon()} <b>Essência:</b> moeda azul nova. Todo baú dá um valor sorteado entre 0,01 e 1,00 (também sai na Roleta). Ela paga a Elevação (50 Essências na 1ª Estrela e +50 a cada uma), a Ascensão e a Evolução para Mega, Super Mega, Místico e Super Místico.</p>
+  ) + `<p>${essenceIcon()} <b>Essência:</b> moeda azul nova. Todo baú dá um valor sorteado entre 0,01 e 1,00 (também sai na Roleta). Ela paga a Elevação (50 Essências na 1ª Estrela e +50 a cada uma), a Ascensão e a Evolução para Além, Celestial, Divino e Cósmico.</p>
     <p><b>Cupons de desconto</b> (só para comprar heróis na Loja): ${COUPONS.map((c) => `${c.discount}% (${fmtN(c.chance)}% dos cupons)`).join(' · ')}.</p>
     <p class="muted">"Chance por célula": de cada célula livre do mapa. As habilidades Raridade de Baú, Chance de Baú e Chance de Jaula mudam essas chances no próximo mapa.</p>`));
 
@@ -210,7 +210,7 @@ function buildGlossary() {
     <p><b>Bônus de cada Renascer</b> (somam a cada vez e nunca são apagados):</p>
     <ul>
       <li>+${pctN(rb.coins, 2)} de ganho de moedas e +${pctN(rb.essence, 2)} de ganho de Essência.</li>
-      <li>+${fmtN(rb.rareHero)} pontos percentuais em Super Raro, Épico, Lendário e Super Lendário (sai do Comum).</li>
+      <li>+${fmtN(rb.rareHero)} pontos percentuais em Raro, Lendário, Imortal e Arcano (sai do Comum).</li>
       <li>+${fmtN(rb.spinTicket * 100)} ponto percentual de giro da Roleta no baú de ouro e +${fmtN(rb.coupon * 100)} de cupom nos blocos.</li>
     </ul>
     <p><b>Debuff de rendimento:</b> só vale enquanto o Renascer está liberado (saldo na meta). A faixa vem das moedas ganhas desde o último Renascer, e todos os ganhos de moedas e Essência caem: ${[...REBIRTH_DEBUFFS].reverse().map((d) => `${pctN(d.at, 0)} da meta: -${pctN(d.cut, 0)}`).join(' · ')}. Se você gastar e o saldo ficar abaixo da meta, o debuff some até poder renascer de novo. Bônus de porcentagem (Mais Ganho e Renascer) não são cortados.</p>

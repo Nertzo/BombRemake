@@ -3,7 +3,7 @@
 
 // ---------- Laboratório: Evolução (0.9.8v) ----------
 // O herói principal sobe 1 raridade gastando EVOLUTION_COST heróis da mesma
-// raridade. Mega, Super Mega, Místico e Super Místico não saem na Loja
+// raridade. Além, Celestial, Divino e Cósmico não saem na Loja
 // (só aqui ou, desde a 0.9.9g, na Roleta).
 
 let labTab = 'fusion';
@@ -85,7 +85,7 @@ function updateEvolutionStatus() {
 function renderEvolution() {
   if (!findOwnedHero(evolutionMainId)) evolutionMainId = null;
   const main = findOwnedHero(evolutionMainId);
-  // Super Místico é o topo: não evolui.
+  // Cósmico é o topo: não evolui.
   const top = fusionCandidates().filter((h) => !nextRarity(h.rarity)).map((h) => h.id);
   $('evolution-main-pick').textContent = main ? 'Trocar herói' : 'Escolher um Herói';
   setHTML('evolution-main-info', main
@@ -104,7 +104,7 @@ function renderEvolution() {
 $('evolution-main-pick').addEventListener('click', () => {
   openCardPicker({
     title: 'Escolher herói principal',
-    note: 'O herói principal sobe 1 raridade. Super Místico é o topo e não aparece aqui.',
+    note: 'O herói principal sobe 1 raridade. Cósmico é o topo e não aparece aqui.',
     candidates: () => fusionCandidates().filter((h) => nextRarity(h.rarity)),
     selected: evolutionMainId ? [evolutionMainId] : [],
     onOk: ([id]) => {

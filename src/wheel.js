@@ -2,7 +2,7 @@
 // relógio do computador do jogador) + giros extras. Todas as fatias têm a
 // mesma chance. Desde a 0.9.10 são 192 fatias, 40% delas vazias (77):
 //   Moedas: 20x 10 · 15x 25 · 10x 50 · 5x 150 · 2x 500 · 1x 10.000
-//   Heróis: 10x aleatório (chances da Loja) · 1x Super Lendário · 1x Mega (0.9.11)
+//   Heróis: 10x aleatório (chances da Loja) · 1x Arcano · 1x Além (0.9.11)
 //   Cupons: 10x 5% · 7x 10% · 5x 15% · 1x 50%
 //   Perks de Upgrade: 10x 1 · 5x 5 · 2x 10 · 1x 15
 //   Giros: 4x +5 giros
@@ -28,8 +28,8 @@ const WHEEL_PRIZES = Object.freeze([
   { count: 2, slice: { type: WheelPrize.MOEDAS, amount: 500 } },
   { count: 1, slice: { type: WheelPrize.MOEDAS, amount: 10000 } },
   { count: 10, slice: { type: WheelPrize.HEROI, rarities: null } },
-  { count: 1, slice: { type: WheelPrize.HEROI, rarities: ['Super Lendário'] } },
-  { count: 1, slice: { type: WheelPrize.HEROI, rarities: ['Mega'] } },
+  { count: 1, slice: { type: WheelPrize.HEROI, rarities: ['Arcano'] } },
+  { count: 1, slice: { type: WheelPrize.HEROI, rarities: ['Além'] } },
   { count: 10, slice: { type: WheelPrize.CUPOM, discount: 5 } },
   { count: 7, slice: { type: WheelPrize.CUPOM, discount: 10 } },
   { count: 5, slice: { type: WheelPrize.CUPOM, discount: 15 } },
@@ -89,7 +89,7 @@ function secondsUntilMidnight(date = new Date()) {
 }
 
 // Sorteia a raridade entre as da fatia, na proporção da tabela da Loja
-// (com uma raridade só, como a fatia Super Lendário, é sempre ela).
+// (com uma raridade só, como a fatia Arcano, é sempre ela).
 function rollRarityAmong(rarities, rng = Math.random) {
   const options = currentRarityChances().filter((r) => rarities.includes(r.rarity));
   const total = options.reduce((sum, r) => sum + r.chance, 0);

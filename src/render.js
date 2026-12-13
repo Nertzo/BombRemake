@@ -60,7 +60,7 @@ function drawMap(ctx, map, hover) {
   }
 }
 
-// Cores das raridades (0.9.6v), na ordem de Rarity: Comum ... Super Místico.
+// Cores das raridades (0.9.6v), na ordem de Rarity: Comum ... Cósmico.
 const RARITY_COLORS = [
   '#c7cdd2', '#30e930', '#3098e9', '#8d1aef', '#efb01a',
   '#ef1a74', '#ef4c1a', '#b02222', '#abdaf8', '#f8dcab',

@@ -15,7 +15,7 @@ function rebirthBonusRows(count) {
   return [
     ['Ganho de moedas', `+${fmtPct(now.coins)}`, `+${fmtPct(next.coins)}`],
     ['Ganho de Essência', `+${fmtPct(now.essence)}`, `+${fmtPct(next.essence)}`],
-    ['Heróis raros (Super Raro, Épico, Lendário e Super Lendário, cada)', pp(now.rareHero / 100), pp(next.rareHero / 100)],
+    ['Heróis raros (Raro, Lendário, Imortal e Arcano, cada)', pp(now.rareHero / 100), pp(next.rareHero / 100)],
     ['Giro da Roleta no baú de ouro', pp(now.spinTicket), pp(next.spinTicket)],
     ['Cupom de desconto nos blocos', pp(now.coupon), pp(next.coupon)],
   ];

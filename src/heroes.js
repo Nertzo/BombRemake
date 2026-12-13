@@ -2,33 +2,33 @@
 
 const Rarity = Object.freeze([
   'Comum',
+  'Incomum',
   'Raro',
-  'Super Raro',
-  'Épico',
   'Lendário',
-  'Super Lendário',
-  'Mega',
-  'Super Mega',
-  'Místico',
-  'Super Místico',
+  'Imortal',
+  'Arcano',
+  'Além',
+  'Celestial',
+  'Divino',
+  'Cósmico',
 ]);
 
 // Chance de cada raridade ao sortear um herói (Loja, Jaula e prêmios usam a
 // mesma tabela). O sorteio é proporcional à soma.
-// 0.9.8v: Mega, Super Mega, Místico e Super Místico saíram do sorteio (chance
+// 0.9.8v: Além, Celestial, Divino e Cósmico saíram do sorteio (chance
 // 0): só se chega a eles pela Evolução no Laboratório.
 const RARITY_CHANCES = Object.freeze([
   // 0.9.43: o Comum fica com o resto para a soma dar 100%.
   { rarity: 'Comum', chance: 95.5879 },
-  { rarity: 'Raro', chance: 2.6667 },
-  { rarity: 'Super Raro', chance: 1.3333 },
-  { rarity: 'Épico', chance: 0.2679 },
-  { rarity: 'Lendário', chance: 0.1339 },
-  { rarity: 'Super Lendário', chance: 0.0103 },
-  { rarity: 'Mega', chance: 0 },
-  { rarity: 'Super Mega', chance: 0 },
-  { rarity: 'Místico', chance: 0 },
-  { rarity: 'Super Místico', chance: 0 },
+  { rarity: 'Incomum', chance: 2.6667 },
+  { rarity: 'Raro', chance: 1.3333 },
+  { rarity: 'Lendário', chance: 0.2679 },
+  { rarity: 'Imortal', chance: 0.1339 },
+  { rarity: 'Arcano', chance: 0.0103 },
+  { rarity: 'Além', chance: 0 },
+  { rarity: 'Celestial', chance: 0 },
+  { rarity: 'Divino', chance: 0 },
+  { rarity: 'Cósmico', chance: 0 },
 ]);
 
 // Limite de Poder, Velocidade e Estamina (valor total: base + fusão +
@@ -36,15 +36,15 @@ const RARITY_CHANCES = Object.freeze([
 // 0.9.19: limites 50% maiores.
 const RARITY_STAT_LIMITS = Object.freeze({
   'Comum': 30,
-  'Raro': 75,
-  'Super Raro': 150,
-  'Épico': 300,
-  'Lendário': 750,
-  'Super Lendário': 1500,
-  'Mega': 3000,
-  'Super Mega': 7500,
-  'Místico': 15000,
-  'Super Místico': 75000,
+  'Incomum': 75,
+  'Raro': 150,
+  'Lendário': 300,
+  'Imortal': 750,
+  'Arcano': 1500,
+  'Além': 3000,
+  'Celestial': 7500,
+  'Divino': 15000,
+  'Cósmico': 75000,
 });
 const STAT_LIMIT_MESSAGE = 'Esse herói atingiu o limite máximo de Status.';
 
@@ -120,11 +120,11 @@ const ATTRIBUTES = Object.freeze({
   velocidade: { label: 'Velocidade', min: 1, max: 30 }, // velocidade de locomoção
   // Estamina define o tamanho da Bateria: 1 de Estamina = 50 de Energia.
   estamina:   { label: 'Estamina',   min: 1, max: 30 },
-  // Quantidade de Bombas: bombas no mapa ao mesmo tempo (fixa por raridade: Comum 1 ... Super Místico 10).
+  // Quantidade de Bombas: bombas no mapa ao mesmo tempo (fixa por raridade: Comum 1 ... Cósmico 10).
   bombas:     { label: 'Quantidade de Bombas', min: 1, max: 10 },
   // Range da Bomba: quantas células a explosão vai a partir do centro da bomba,
   // em cada direção (1 = só as células adjacentes, 10 = até 10 células).
-  // Fixo por raridade: Comum 1 ... Super Místico 10.
+  // Fixo por raridade: Comum 1 ... Cósmico 10.
   distancia:  { label: 'Range da Bomba', min: 1, max: 10 },
 });
 
@@ -136,47 +136,47 @@ const RARITY_DEFS = Object.freeze({
     abilityCount: 1,
     stats: { poder: [1, 3], velocidade: [1, 3], estamina: [1, 3], bombas: [1, 1], distancia: [1, 1] },
   },
-  'Raro': {
+  'Incomum': {
     abilityCount: 2,
     stats: { poder: [3, 6], velocidade: [3, 6], estamina: [3, 6], bombas: [2, 2], distancia: [2, 2] },
   },
-  'Super Raro': {
+  'Raro': {
     abilityCount: 3,
     stats: { poder: [6, 9], velocidade: [6, 9], estamina: [6, 9], bombas: [3, 3], distancia: [3, 3] },
   },
-  'Épico': {
+  'Lendário': {
     abilityCount: 4,
     stats: { poder: [9, 12], velocidade: [9, 12], estamina: [9, 12], bombas: [4, 4], distancia: [4, 4] },
   },
-  'Lendário': {
+  'Imortal': {
     abilityCount: 5,
     stats: { poder: [12, 15], velocidade: [12, 15], estamina: [12, 15], bombas: [5, 5], distancia: [5, 5] },
   },
-  'Super Lendário': {
+  'Arcano': {
     abilityCount: 6,
     stats: { poder: [15, 18], velocidade: [15, 18], estamina: [15, 18], bombas: [6, 6], distancia: [6, 6] },
   },
-  'Mega': {
+  'Além': {
     abilityCount: 7,
     stats: { poder: [18, 21], velocidade: [18, 21], estamina: [18, 21], bombas: [7, 7], distancia: [7, 7] },
   },
-  'Super Mega': {
+  'Celestial': {
     abilityCount: 8,
     stats: { poder: [21, 24], velocidade: [21, 24], estamina: [21, 24], bombas: [8, 8], distancia: [8, 8] },
   },
-  'Místico': {
+  'Divino': {
     abilityCount: 9,
     stats: { poder: [24, 27], velocidade: [24, 27], estamina: [24, 27], bombas: [9, 9], distancia: [9, 9] },
   },
-  'Super Místico': {
+  'Cósmico': {
     abilityCount: 10,
     stats: { poder: [27, 30], velocidade: [27, 30], estamina: [27, 30], bombas: [10, 10], distancia: [10, 10] },
   },
 });
 
 // Habilidades (0.8.2v): cada raridade nasce com um número fixo de habilidades
-// (abilityCount), sorteadas sem repetir entre as 15: Comum 1, Raro 2 ...
-// Mega 7, Super Mega 8, Místico 9, Super Místico 10.
+// (abilityCount), sorteadas sem repetir entre as 15: Comum 1, Incomum 2 ...
+// Além 7, Celestial 8, Divino 9, Cósmico 10.
 
 const Ability = Object.freeze({
   DANO_BAU: 'Dano de Baú',
@@ -244,8 +244,8 @@ function emptyFusionBonus() {
 // e Estamina. hero.stats guarda o valor base sorteado; o dobro fica por fora
 // do limite de Status (como o bônus de Upgrade).
 const ASCENSION_LIMITS = Object.freeze({
-  Comum: 1, Raro: 3, 'Super Raro': 5, 'Épico': 7, 'Lendário': 10,
-  'Super Lendário': 13, Mega: 17, 'Super Mega': 20, 'Místico': 25, 'Super Místico': 30,
+  Comum: 1, Incomum: 3, 'Raro': 5, 'Lendário': 7, 'Imortal': 10,
+  'Arcano': 13, Além: 17, 'Celestial': 20, 'Divino': 25, 'Cósmico': 30,
 });
 const ASCENSION_STATS = Object.freeze(['poder', 'velocidade', 'estamina']);
 
@@ -300,26 +300,26 @@ function heroStatLimit(hero) {
 // Custo em moedas para descartar um herói na Fusão (lado direito, 0.9.9f).
 const FUSION_COIN_COST = Object.freeze({
   // 0.9.13
-  'Comum': 5, 'Raro': 25, 'Super Raro': 50, 'Épico': 150, 'Lendário': 500,
-  'Super Lendário': 1000, 'Mega': 5000, 'Super Mega': 10000, 'Místico': 25000, 'Super Místico': 50000,
+  'Comum': 5, 'Incomum': 25, 'Raro': 50, 'Lendário': 150, 'Imortal': 500,
+  'Arcano': 1000, 'Além': 5000, 'Celestial': 10000, 'Divino': 25000, 'Cósmico': 50000,
 });
 
 // Custo de fusão de um herói: o da raridade + o de todos que já foram
-// fundidos nele (acumulativo). Ex.: Comum que recebeu 3 Super Místicos custa
+// fundidos nele (acumulativo). Ex.: Comum que recebeu 3 Cósmicos custa
 // 5 + 3 × 50.000 = 150.005.
 // 0.9.19: na Fusão, o herói da esquerda ganha um valor fixo pela raridade de
 // cada herói da direita, em Poder, Velocidade e Estamina (até o limite).
-// 0.9.38: Épico ×2 e Lendário em diante ×3 (+200%), para o custo por ponto
-// subir de forma contínua (≈5 moedas por ponto no Épico até ≈111 no Super
-// Místico, a faixa de custo do Upgrade entre o Nv. 100 e o 300).
+// 0.9.38: Lendário ×2 e Imortal em diante ×3 (+200%), para o custo por ponto
+// subir de forma contínua (≈5 moedas por ponto no Lendário até ≈111 no Super
+// Divino, a faixa de custo do Upgrade entre o Nv. 100 e o 300).
 const FUSION_STAT_GAIN = Object.freeze({
-  'Comum': 1, 'Raro': 2, 'Super Raro': 3, 'Épico': 10, 'Lendário': 21,
-  'Super Lendário': 30, 'Mega': 45, 'Super Mega': 60, 'Místico': 90, 'Super Místico': 150,
+  'Comum': 1, 'Incomum': 2, 'Raro': 3, 'Lendário': 10, 'Imortal': 21,
+  'Arcano': 30, 'Além': 45, 'Celestial': 60, 'Divino': 90, 'Cósmico': 150,
 });
-// 0.9.38: Mega em diante também custam Essência na Fusão (pela raridade do
+// 0.9.38: Além em diante também custam Essência na Fusão (pela raridade do
 // herói fundido; não acumula como o custo em moedas).
 const FUSION_ESSENCE_COST = Object.freeze({
-  'Mega': 100, 'Super Mega': 200, 'Místico': 400, 'Super Místico': 800,
+  'Além': 100, 'Celestial': 200, 'Divino': 400, 'Cósmico': 800,
 });
 function heroFusionEssenceCost(hero) {
   return FUSION_ESSENCE_COST[hero.rarity] || 0;
@@ -330,14 +330,14 @@ function heroFusionCost(hero) {
 }
 
 // Custo em moedas da Evolução, pela raridade ATUAL do herói principal (0.9.9f).
-// Super Místico é o topo e não evolui (o valor fica só de referência).
+// Cósmico é o topo e não evolui (o valor fica só de referência).
 const EVOLUTION_COIN_COST = Object.freeze({
-  'Comum': 50, 'Raro': 100, 'Super Raro': 250, 'Épico': 500, 'Lendário': 5000,
-  'Super Lendário': 50000, 'Mega': 100000, 'Super Mega': 250000, 'Místico': 500000, 'Super Místico': 1000000,
+  'Comum': 50, 'Incomum': 100, 'Raro': 250, 'Lendário': 500, 'Imortal': 5000,
+  'Arcano': 50000, 'Além': 100000, 'Celestial': 250000, 'Divino': 500000, 'Cósmico': 1000000,
 });
 
 // Custo extra em Essência (0.9.33) pela raridade de DESTINO da Evolução.
-const EVOLUTION_ESSENCE_COST = Object.freeze({ 'Mega': 5000, 'Super Mega': 10000, 'Místico': 15000, 'Super Místico': 20000 });
+const EVOLUTION_ESSENCE_COST = Object.freeze({ 'Além': 5000, 'Celestial': 10000, 'Divino': 15000, 'Cósmico': 20000 });
 function evolutionEssenceCost(rarity) {
   const to = Rarity[Rarity.indexOf(rarity) + 1];
   return (to && EVOLUTION_ESSENCE_COST[to]) || 0;

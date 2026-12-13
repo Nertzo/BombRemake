@@ -1905,7 +1905,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">0.9.44</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">0.9.45</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -2016,8 +2016,8 @@
         <button class="secondary" id="lab-ascension-tab">Ascensão</button>
       </div>
       <div id="lab-fusion">
-        <p>Os heróis da <b>direita</b> serão destruídos. O herói da <b>esquerda</b> ganha, por herói fundido, um valor fixo em Poder, Velocidade e Estamina pela raridade dele: Comum +1 · Raro +2 · Super Raro +3 · Épico +5 · Lendário +7 · Super Lendário +10 · Mega +15 · Super Mega +20 · Místico +30 · Super Místico +50 (até o limite de Status).</p>
-        <p class="muted">Na direita você pode escolher vários heróis de uma vez. Se forem todos Comum, Raro ou Super Raro, funde direto, sem confirmação; com algum Épico ou acima, pede confirmação.</p>
+        <p>Os heróis da <b>direita</b> serão destruídos. O herói da <b>esquerda</b> ganha, por herói fundido, um valor fixo em Poder, Velocidade e Estamina pela raridade dele: Comum +1 · Incomum +2 · Raro +3 · Lendário +5 · Imortal +7 · Arcano +10 · Além +15 · Celestial +20 · Divino +30 · Cósmico +50 (até o limite de Status).</p>
+        <p class="muted">Na direita você pode escolher vários heróis de uma vez. Se forem todos Comum, Incomum ou Raro, funde direto, sem confirmação; com algum Lendário ou acima, pede confirmação.</p>
         <div class="fusion">
           <div class="fusion-slot left">
             <h4>Esquerda · recebe</h4>
@@ -2036,7 +2036,7 @@
       </div>
       <div id="lab-evolution" hidden>
         <p>Escolha o herói <b>principal</b> e marque <b>10 heróis da mesma raridade</b>. Os 10 são destruídos e o principal sobe 1 raridade. Custa moedas, pela raridade atual do principal.</p>
-        <p class="muted">Mega, Super Mega, Místico e Super Místico não saem na Loja: só pela Evolução (o Mega também sai, com sorte, na Roleta).</p>
+        <p class="muted">Além, Celestial, Divino e Cósmico não saem na Loja: só pela Evolução (o Além também sai, com sorte, na Roleta).</p>
         <div class="fusion-slot left">
           <h4>Herói principal · evolui</h4>
           <button class="secondary pick-btn" id="evolution-main-pick">Escolher um Herói</button>
@@ -2068,7 +2068,7 @@
       </div>
       <div id="lab-ascension" hidden>
         <p>Gaste <b>Essência</b> para ascender um herói: cada Ascensão soma ao <b>valor base</b> de Poder, Velocidade e Estamina, e o ganho cresce junto com o custo.</p>
-        <p class="muted">1ª à 9ª: +5 por 50 Essências · 10ª à 19ª: +15 por 250 · 20ª em diante: +50 por 500. Limite por raridade: Comum 1 · Raro 3 · Super Raro 5 · Épico 7 · Lendário 10 · Super Lendário 13 · Mega 17 · Super Mega 20 · Místico 25 · Super Místico 30.</p>
+        <p class="muted">1ª à 9ª: +5 por 50 Essências · 10ª à 19ª: +15 por 250 · 20ª em diante: +50 por 500. Limite por raridade: Comum 1 · Incomum 3 · Raro 5 · Lendário 7 · Imortal 10 · Arcano 13 · Além 17 · Celestial 20 · Divino 25 · Cósmico 30.</p>
         <div class="fusion-slot left">
           <h4>Herói</h4>
           <button class="secondary pick-btn" id="ascension-pick">Escolher um Herói</button>
@@ -2158,64 +2158,64 @@
 
   <!-- ?v=...: versão do jogo (a mesma do rodapé). Troque a cada atualização
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
-  <script src="src/objects.js?v=0.9.44"></script>
-  <script src="src/map.js?v=0.9.44"></script>
-  <script src="src/generator.js?v=0.9.44"></script>
-  <script src="src/heroes.js?v=0.9.44"></script>
-  <script src="src/wallet.js?v=0.9.44"></script>
-  <script src="src/stats.js?v=0.9.44"></script>
-  <script src="src/rebirth.js?v=0.9.44"></script>
-  <script src="src/house.js?v=0.9.44"></script>
-  <script src="src/shop.js?v=0.9.44"></script>
-  <script src="src/wheel.js?v=0.9.44"></script>
-  <script src="src/missions.js?v=0.9.44"></script>
-  <script src="src/ai.js?v=0.9.44"></script>
-  <script src="src/game.js?v=0.9.44"></script>
-  <script src="src/game/economy.js?v=0.9.44"></script>
-  <script src="src/game/roster.js?v=0.9.44"></script>
-  <script src="src/game/trainer.js?v=0.9.44"></script>
-  <script src="src/game/lab.js?v=0.9.44"></script>
-  <script src="src/game/house.js?v=0.9.44"></script>
-  <script src="src/game/rewards.js?v=0.9.44"></script>
-  <script src="src/game/combat.js?v=0.9.44"></script>
-  <script src="src/sprites.js?v=0.9.44"></script>
-  <script src="src/sprites/hero-front.js?v=0.9.44"></script>
-  <script src="src/sprites/hero-side-back.js?v=0.9.44"></script>
-  <script src="src/sprites/heroes.js?v=0.9.44"></script>
-  <script src="src/sprites/coins.js?v=0.9.44"></script>
-  <script src="src/menu-icons.js?v=0.9.44"></script>
-  <script src="src/ability-icons.js?v=0.9.44"></script>
-  <script src="src/render.js?v=0.9.44"></script>
-  <script src="src/sprites/rarity.js?v=0.9.44"></script>
-  <script src="src/save.js?v=0.9.44"></script>
+  <script src="src/objects.js?v=0.9.45"></script>
+  <script src="src/map.js?v=0.9.45"></script>
+  <script src="src/generator.js?v=0.9.45"></script>
+  <script src="src/heroes.js?v=0.9.45"></script>
+  <script src="src/wallet.js?v=0.9.45"></script>
+  <script src="src/stats.js?v=0.9.45"></script>
+  <script src="src/rebirth.js?v=0.9.45"></script>
+  <script src="src/house.js?v=0.9.45"></script>
+  <script src="src/shop.js?v=0.9.45"></script>
+  <script src="src/wheel.js?v=0.9.45"></script>
+  <script src="src/missions.js?v=0.9.45"></script>
+  <script src="src/ai.js?v=0.9.45"></script>
+  <script src="src/game.js?v=0.9.45"></script>
+  <script src="src/game/economy.js?v=0.9.45"></script>
+  <script src="src/game/roster.js?v=0.9.45"></script>
+  <script src="src/game/trainer.js?v=0.9.45"></script>
+  <script src="src/game/lab.js?v=0.9.45"></script>
+  <script src="src/game/house.js?v=0.9.45"></script>
+  <script src="src/game/rewards.js?v=0.9.45"></script>
+  <script src="src/game/combat.js?v=0.9.45"></script>
+  <script src="src/sprites.js?v=0.9.45"></script>
+  <script src="src/sprites/hero-front.js?v=0.9.45"></script>
+  <script src="src/sprites/hero-side-back.js?v=0.9.45"></script>
+  <script src="src/sprites/heroes.js?v=0.9.45"></script>
+  <script src="src/sprites/coins.js?v=0.9.45"></script>
+  <script src="src/menu-icons.js?v=0.9.45"></script>
+  <script src="src/ability-icons.js?v=0.9.45"></script>
+  <script src="src/render.js?v=0.9.45"></script>
+  <script src="src/sprites/rarity.js?v=0.9.45"></script>
+  <script src="src/save.js?v=0.9.45"></script>
   <!-- Interface (src/ui). Ordem importa: veja docs/ARQUITETURA.md. boot.js sempre por último. -->
-  <script src="src/ui/app.js?v=0.9.44"></script>
-  <script src="src/ui/format.js?v=0.9.44"></script>
-  <script src="src/ui/hero-bank.js?v=0.9.44"></script>
-  <script src="src/ui/panels.js?v=0.9.44"></script>
-  <script src="src/ui/loop.js?v=0.9.44"></script>
-  <script src="src/ui/map-input.js?v=0.9.44"></script>
-  <script src="src/ui/shop-buy.js?v=0.9.44"></script>
-  <script src="src/ui/depot.js?v=0.9.44"></script>
-  <script src="src/ui/lab-fusion.js?v=0.9.44"></script>
-  <script src="src/ui/lab-evolution.js?v=0.9.44"></script>
-  <script src="src/ui/missions-ui.js?v=0.9.44"></script>
-  <script src="src/ui/notices.js?v=0.9.44"></script>
-  <script src="src/ui/settings.js?v=0.9.44"></script>
-  <script src="src/ui/session.js?v=0.9.44"></script>
-  <script src="src/ui/mode-screen.js?v=0.9.44"></script>
-  <script src="src/ui/wheel-ui.js?v=0.9.44"></script>
-  <script src="src/ui/house-art.js?v=0.9.44"></script>
-  <script src="src/ui/house-scenes.js?v=0.9.44"></script>
-  <script src="src/ui/house-ui.js?v=0.9.44"></script>
-  <script src="src/ui/shop-ui.js?v=0.9.44"></script>
-  <script src="src/ui/income-ui.js?v=0.9.44"></script>
-  <script src="src/ui/info-ui.js?v=0.9.44"></script>
-  <script src="src/ui/rebirth-ui.js?v=0.9.44"></script>
-  <script src="src/ui/stats-ui.js?v=0.9.44"></script>
-  <script src="src/ui/lab-extra-ui.js?v=0.9.44"></script>
-  <script src="src/ui/card-picker.js?v=0.9.44"></script>
-  <script src="src/ui/backup.js?v=0.9.44"></script>
-  <script src="src/ui/boot.js?v=0.9.44"></script>
+  <script src="src/ui/app.js?v=0.9.45"></script>
+  <script src="src/ui/format.js?v=0.9.45"></script>
+  <script src="src/ui/hero-bank.js?v=0.9.45"></script>
+  <script src="src/ui/panels.js?v=0.9.45"></script>
+  <script src="src/ui/loop.js?v=0.9.45"></script>
+  <script src="src/ui/map-input.js?v=0.9.45"></script>
+  <script src="src/ui/shop-buy.js?v=0.9.45"></script>
+  <script src="src/ui/depot.js?v=0.9.45"></script>
+  <script src="src/ui/lab-fusion.js?v=0.9.45"></script>
+  <script src="src/ui/lab-evolution.js?v=0.9.45"></script>
+  <script src="src/ui/missions-ui.js?v=0.9.45"></script>
+  <script src="src/ui/notices.js?v=0.9.45"></script>
+  <script src="src/ui/settings.js?v=0.9.45"></script>
+  <script src="src/ui/session.js?v=0.9.45"></script>
+  <script src="src/ui/mode-screen.js?v=0.9.45"></script>
+  <script src="src/ui/wheel-ui.js?v=0.9.45"></script>
+  <script src="src/ui/house-art.js?v=0.9.45"></script>
+  <script src="src/ui/house-scenes.js?v=0.9.45"></script>
+  <script src="src/ui/house-ui.js?v=0.9.45"></script>
+  <script src="src/ui/shop-ui.js?v=0.9.45"></script>
+  <script src="src/ui/income-ui.js?v=0.9.45"></script>
+  <script src="src/ui/info-ui.js?v=0.9.45"></script>
+  <script src="src/ui/rebirth-ui.js?v=0.9.45"></script>
+  <script src="src/ui/stats-ui.js?v=0.9.45"></script>
+  <script src="src/ui/lab-extra-ui.js?v=0.9.45"></script>
+  <script src="src/ui/card-picker.js?v=0.9.45"></script>
+  <script src="src/ui/backup.js?v=0.9.45"></script>
+  <script src="src/ui/boot.js?v=0.9.45"></script>
 </body>
 </html>

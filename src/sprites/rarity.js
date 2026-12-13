@@ -1,7 +1,7 @@
 // Ícones de raridade (0.9.36): gemas 16x16 em pixel art, para a raridade não
 // depender só da cor. A FORMA diz a família e o DOURADO diz se é "Super":
-//   Comum: moeda · Raro: losango · Épico: hexágono · Lendário: estrela
-//   Mega: coroa · Místico: cristal
+//   Comum: moeda · Incomum: losango · Lendário: hexágono · Imortal: estrela
+//   Além: coroa · Divino: cristal
 // As "Super" usam a mesma forma com contorno dourado e uma faísca no canto.
 // Letras da grade: L luz, M cor da raridade, D sombra, W brilho, K contorno.
 // RARITY_ICONS[raridade] -> data URL (usado por rarityIcon() na interface).
@@ -118,9 +118,9 @@ const RARITY_GEM_GRIDS = {
 };
 
 const RARITY_GEM_SHAPE = {
-  'Comum': 'moeda', 'Raro': 'losango', 'Super Raro': 'losango', 'Épico': 'hexagono',
-  'Lendário': 'estrela', 'Super Lendário': 'estrela', 'Mega': 'coroa', 'Super Mega': 'coroa',
-  'Místico': 'cristal', 'Super Místico': 'cristal',
+  'Comum': 'moeda', 'Incomum': 'losango', 'Raro': 'losango', 'Lendário': 'hexagono',
+  'Imortal': 'estrela', 'Arcano': 'estrela', 'Além': 'coroa', 'Celestial': 'coroa',
+  'Divino': 'cristal', 'Cósmico': 'cristal',
 };
 
 function gemMix(hex, target, t) {
@@ -129,12 +129,15 @@ function gemMix(hex, target, t) {
   return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
 }
 
+// Raridades com contorno dourado (eram as "Super" até a 0.9.44).
+const RARITY_GEM_SUPER = new Set(['Raro', 'Arcano', 'Celestial', 'Cósmico']);
+
 // Faísca das "Super": cruz no canto de cima à direita (área livre em todas as formas).
 const RARITY_SPARKLE = [[14, 0], [13, 1], [14, 1], [15, 1], [14, 2]];
 
 function drawRarityGem(rarity) {
   const base = RARITY_COLORS[Rarity.indexOf(rarity)];
-  const isSuper = rarity.startsWith('Super');
+  const isSuper = RARITY_GEM_SUPER.has(rarity);
   const rows = RARITY_GEM_GRIDS[RARITY_GEM_SHAPE[rarity]];
   const palette = {
     L: gemMix(base, '#ffffff', 0.45), M: base, D: gemMix(base, '#140a28', 0.45), W: '#ffffff', K: '#1a1020',

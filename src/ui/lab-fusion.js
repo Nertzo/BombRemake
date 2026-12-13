@@ -11,7 +11,7 @@ let fusionConfirming = false;
 let lastFusionText = '';
 
 // Fundir (destruir) heróis destas raridades não pede confirmação.
-const FUSION_NO_CONFIRM_RARITIES = Object.freeze(['Comum', 'Raro', 'Super Raro']);
+const FUSION_NO_CONFIRM_RARITIES = Object.freeze(['Comum', 'Incomum', 'Raro']);
 
 function fusionNeedsConfirm(rights) {
   return rights.some((r) => !FUSION_NO_CONFIRM_RARITIES.includes(r.rarity));
@@ -77,7 +77,7 @@ function renderFusion() {
 
   const valid = !!left && rights.length > 0 && rights.every((r) => game.canFuse(left, r));
   const cost = game.fusionCost(rights);
-  const essCost = game.fusionEssenceCost(rights); // Mega em diante (0.9.38)
+  const essCost = game.fusionEssenceCost(rights); // Além em diante (0.9.38)
   const enoughCoins = game.wallet.coins + 1e-9 >= cost;
   const enoughEss = game.essence.coins + 1e-9 >= essCost;
   const enough = enoughCoins && enoughEss;
@@ -107,7 +107,7 @@ function renderFusion() {
     const strong = rights.filter((r) => !FUSION_NO_CONFIRM_RARITIES.includes(r.rarity));
     preview = `<div>${lines.join(' · ')}</div>`
       + `<div class="muted">${rights.length === 1 ? `${rights[0].name} será destruído.` : `${rights.length} heróis serão destruídos.`}`
-      + `${strong.length ? ` Inclui ${strong.length} herói(s) Épico ou acima: pede confirmação.` : ''}</div>`
+      + `${strong.length ? ` Inclui ${strong.length} herói(s) Lendário ou acima: pede confirmação.` : ''}</div>`
       + costLine;
   }
   setHTML('fusion-preview', preview);
@@ -151,7 +151,7 @@ $('fusion-confirm').addEventListener('click', () => {
   const cost = game.fusionCost(rights);
   if (game.wallet.coins + 1e-9 < cost) { showMessage('Moedas insuficientes', `Essa fusão custa ${fmtCost(cost)} moedas.`); return; }
   if (!fusionConfirming && fusionNeedsConfirm(rights)) {
-    fusionConfirming = true; // primeiro clique: pede confirmação (algum Épico ou acima)
+    fusionConfirming = true; // primeiro clique: pede confirmação (algum Lendário ou acima)
     renderFusion();
     return;
   }
