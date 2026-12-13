@@ -36,6 +36,7 @@ em duas partes, o jogo acusa o erro ao abrir.
 | `house.js` | Casa, descanso, trabalho e recarga de Energia |
 | `rewards.js` | Roleta, fim de mapa, eventos, Missões Semanais |
 | `combat.js` | Dano, bombas, explosões, chute, herói travado |
+| `equipment.js` | Inventário (Box, Organizar, Reciclar) e equipar/tirar itens dos heróis |
 
 Método novo da partida: coloque na parte do assunto dele (ou crie uma nova parte
 em `src/game/` e adicione no `index.html` logo depois das outras).
@@ -73,6 +74,7 @@ O antigo `main.js` (2.000+ linhas) foi dividido na 0.9.29:
 | `session.js` | Salvamento automático, sair/voltar da aba, progresso offline |
 | `backup.js` | Exportar/importar o save em arquivo `.bidle` (JSON compactado com gzip) |
 | `house-art.js` → `house-scenes.js` → `house-ui.js` | Aba Casa: pixel art (paredes, pisos, móveis) → cenas de cada tier → heróis andando e a aba |
+| `inventory-ui.js` / `equipment-ui.js` | Aba Inventário e janela de Equipamento do herói (regras dos itens em `src/items.js`) |
 | `stats-ui.js` | Tela de Estatísticas (os contadores ficam em `src/stats.js`, dentro de `game.stats`) |
 | `mode-screen.js`, `wheel-ui.js`, `shop-ui.js`, `income-ui.js`, `info-ui.js`, `rebirth-ui.js` | Uma tela cada |
 | `boot.js` | **Sempre o último**: pop-ups iniciais e o primeiro quadro do jogo |

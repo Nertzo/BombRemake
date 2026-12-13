@@ -196,6 +196,7 @@ class GameRosterPart {
     if (idx === -1) return false;
     this.depot.splice(idx, 1);
     hero.location = null;
+    this.returnHeroItems(hero);
     this.stats.heroesDeleted++;
     return true;
   }
@@ -215,6 +216,7 @@ class GameRosterPart {
     const i = list.indexOf(hero);
     if (i !== -1) list.splice(i, 1);
     hero.location = null;
+    this.returnHeroItems(hero);
   }
 }
 

@@ -67,6 +67,13 @@ $('release-hero').addEventListener('click', () => {
 $('released-ok').addEventListener('click', () => $('released-modal').classList.remove('open'));
 
 $('add-coins').addEventListener('click', () => { game.wallet.add(1000); renderPanels(); });
+// Teste (0.9.46): ainda não há como ganhar itens no jogo.
+$('add-items').addEventListener('click', () => {
+  let added = 0;
+  for (let i = 0; i < 10; i++) if (game.addItem(randomEquipment(Math.random, Rarity[Math.floor(Math.random() * Rarity.length)]))) added++;
+  showToast(added ? `+${added} itens no Inventário` : 'Inventário cheio');
+  renderPanels();
+});
 $('pause').addEventListener('click', (e) => {
   paused = !paused;
   e.target.textContent = paused ? 'Continuar' : 'Pausar';

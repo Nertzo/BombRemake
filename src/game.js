@@ -46,10 +46,10 @@ const HeroPlace = Object.freeze({
 // com a mesma chance. perks: Perk de Upgrade de Herói grátis (acumula).
 const MAP_REWARDS = Object.freeze([
   { every: 5, coins: 5 },
-  { every: 15, heroAmong: ['Comum', 'Raro'] },
+  { every: 15, heroAmong: ['Comum', 'Incomum'] },
   { every: 25, perks: 1 },
   { every: 50, coins: 100 },
-  { every: 100, heroAmong: ['Super Raro', 'Épico', 'Lendário'] },
+  { every: 100, heroAmong: ['Raro', 'Lendário', 'Imortal'] },
 ]);
 
 // Texto curto de onde um herói novo foi parar (para avisos).
@@ -124,6 +124,7 @@ class Game {
     this.errorLog = [];     // erros capturados (a interface mostra nas Configurações)
     this.cagedHeroes = [];  // heróis das jaulas quebradas, esperando "Libertar"
     this.depot = [];        // heróis guardados no Depósito (até DEPOT_LIMIT)
+    this.inventory = createInventory(); // Inventário de itens (0.9.46)
     // Compra da Loja que passou do espaço livre: dados dos heróis sorteados,
     // esperando o jogador escolher quais excluir.
     this.pendingPurchase = null;

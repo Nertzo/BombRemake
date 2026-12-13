@@ -50,6 +50,7 @@ function renderPanels() {
   if (activeTab === 'roleta' && typeof renderWheelPanel === 'function') renderWheelPanel();
   if (activeTab === 'renascer' && typeof renderRebirthPage === 'function') renderRebirthPage();
   if (activeTab === 'estatisticas' && typeof renderStatsPage === 'function') renderStatsPage();
+  if (activeTab === 'inventario' && typeof renderInventoryPage === 'function') renderInventoryPage();
 
   if (activeTab === 'herois') {
     const full = game.isHeroLimitReached;
@@ -260,6 +261,7 @@ function handlePanelPress(target) {
     if (hero && btn.dataset.act === 'to-reserve' && !btn.disabled) game.sendToReserve(hero);
     if (hero && btn.dataset.act === 'upgrade' && !btn.disabled) doUpgrade(hero);
     if (hero && btn.dataset.act === 'elevate' && !btn.disabled) doElevate(hero);
+    if (hero && btn.dataset.act === 'equip') openEquipment(hero);
     if (btn.dataset.act === 'upgrade-qty') {
       const i = UPGRADE_QUANTITIES.indexOf(game.upgradeQuantity);
       game.upgradeQuantity = UPGRADE_QUANTITIES[(i + 1) % UPGRADE_QUANTITIES.length];

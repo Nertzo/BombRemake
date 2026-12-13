@@ -13,7 +13,7 @@ const MissionCounter = Object.freeze({
   MAPAS: 'mapas',   // mapas concluídos nesta semana
 });
 
-// 0.9.9b: metas ajustadas para um time médio (15 Épicos/Lendários com o
+// 0.9.9b: metas ajustadas para um time médio (15 Lendários/Imortais com o
 // Apartamento) concluir tudo em 7 dias com folga (a conclusão fica em ~60% do
 // que esse time faz numa semana fraca). As moedas por etapa dobram a cada
 // etapa (stageRewards: uma recompensa por etapa).
@@ -36,13 +36,13 @@ const WEEKLY_MISSIONS = Object.freeze([
     id: 'jaulas', label: 'Destruição de Jaula', desc: 'Destrua jaulas',
     counter: MissionCounter.JAULAS,
     goals: [5, 15, 30, 60, 125, 250, 500],
-    stageReward: { hero: 'aleatorio' }, finalReward: { hero: 'Lendário' },
+    stageReward: { hero: 'aleatorio' }, finalReward: { hero: 'Imortal' },
   },
   {
     id: 'moedas', label: 'Money! Money! Money!', desc: 'Ganhe moedas quebrando baús no mapa (conta só o que foi ganho nesta semana)',
     counter: MissionCounter.MOEDAS,
     goals: [500, 1000, 2500, 5000, 10000, 20000, 50000, 100000, 200000, 300000],
-    stageReward: { hero: 'aleatorio' }, finalReward: { hero: 'Mega' },
+    stageReward: { hero: 'aleatorio' }, finalReward: { hero: 'Além' },
   },
   {
     id: 'mapas', label: 'SpeedRun de Mapa', desc: 'Conclua mapas',

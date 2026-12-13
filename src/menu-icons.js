@@ -363,7 +363,23 @@ function drawMenuBook() {
   return finishMenuIcon(m);
 }
 
+// Mochila (Inventário, 0.9.46): couro marrom, aba com fivela dourada.
+function drawMenuBag() {
+  const m = menuCanvas();
+  const L = '#d89a5a', M = '#a8642a', D = '#6a3a14', S = '#4a2408';
+  m.rect(8, 2, 8, 2, D); m.rect(9, 3, 6, 1, S);                       // alça de cima
+  m.rect(4, 6, 16, 16, M);                                            // corpo
+  m.rect(4, 6, 2, 16, L); m.rect(4, 6, 16, 1, L);                     // luz
+  m.rect(18, 6, 2, 16, D); m.rect(4, 21, 16, 1, D);                   // sombra
+  m.rect(5, 5, 14, 6, D); m.rect(5, 5, 14, 1, L); m.rect(6, 10, 12, 1, S); // aba
+  m.rect(10, 9, 4, 4, '#ffd23a'); m.rect(11, 10, 2, 2, '#9a6a08');      // fivela
+  m.rect(7, 14, 10, 6, D); m.rect(7, 14, 10, 1, L);                   // bolso
+  m.rect(3, 9, 1, 9, S); m.rect(20, 9, 1, 9, S);                      // alças laterais
+  return finishMenuIcon(m);
+}
+
 const MENU_ICONS = {
+  inventario: drawMenuBag(),
   informacoes: drawMenuBook(),
   herois: drawMenuHero(),
   casa: drawMenuHouse(),

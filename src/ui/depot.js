@@ -59,6 +59,7 @@ function renderDepot() {
     return `
       <div class="depot-row">${heroInfoBlock(h)}
         <button class="primary" data-depot-act="swap" data-id="${h.id}">Alocar</button>
+        <button class="secondary" data-depot-act="equip" data-id="${h.id}">Equipamento</button>
         <button class="danger" data-depot-act="delete" data-id="${h.id}">${confirming ? 'Confirmar exclusão' : 'Excluir'}</button>
       </div>`;
   }).join('') : emptyBox('O Depósito de Heróis está vazio.'));
@@ -76,6 +77,11 @@ $('depot-list').addEventListener('click', (e) => {
   if (!btn || btn.disabled) return;
   const id = Number(btn.dataset.id);
   const act = btn.dataset.depotAct;
+  if (act === 'equip') {
+    const hero = game.depot.find((h) => h.id === id);
+    if (hero) openEquipment(hero);
+    return;
+  }
   if (act === 'swap-cancel') {
     swapDepotId = null;
     renderDepot();

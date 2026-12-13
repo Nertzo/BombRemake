@@ -24,6 +24,26 @@ function renameSavedHero(d) {
   return d.name;
 }
 
+// 0.9.45: nomes novos das raridades. Saves sem `rarityNames` usam os nomes
+// antigos: todo texto (e chave) igual a um nome antigo vira o novo, numa
+// passada só (Raro -> Incomum e Super Raro -> Raro não se confundem).
+const RARITY_NAMES_VERSION = 2;
+const OLD_RARITY_NAMES = Object.freeze({
+  Raro: 'Incomum', 'Super Raro': 'Raro', Épico: 'Lendário', Lendário: 'Imortal', 'Super Lendário': 'Arcano',
+  Mega: 'Além', 'Super Mega': 'Celestial', Místico: 'Divino', 'Super Místico': 'Cósmico',
+});
+
+function renameSavedRarities(value) {
+  if (typeof value === 'string') return Object.hasOwn(OLD_RARITY_NAMES, value) ? OLD_RARITY_NAMES[value] : value;
+  if (Array.isArray(value)) return value.map(renameSavedRarities);
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[renameSavedRarities(k)] = renameSavedRarities(v);
+    return out;
+  }
+  return value;
+}
+
 function serializeHero(h) {
   return {
     id: h.id,
@@ -37,6 +57,8 @@ function serializeHero(h) {
     stars: h.stars || 0,
     ascensions: h.ascensions || 0,
     rerolls: h.rerolls || 0,
+    equipment: h.equipment || null,
+    artifacts: h.artifacts || null,
     abilities: [...h.abilities],
     energy: h.energy,
     location: h.location,
@@ -71,6 +93,19 @@ function restoreHero(d) {
     stars: Math.max(0, Math.min(HERO_MAX_STARS, Math.floor(Number(d.stars) || 0))),
     ascensions: Math.max(0, Math.floor(Number(d.ascensions) || 0)),
     rerolls: Math.max(0, Math.floor(Number(d.rerolls) || 0)) });
+  // Equipamentos (0.9.46): cada item só no slot do tipo dele.
+  if (d.equipment) {
+    for (const slot of EQUIP_SLOTS) {
+      const item = restoreItem(d.equipment[slot]);
+      if (item && item.kind === ItemKind.EQUIPAMENTO && item.slot === slot) h.equipment[slot] = item;
+    }
+  }
+  if (Array.isArray(d.artifacts)) {
+    d.artifacts.slice(0, ARTIFACT_SLOT_COUNT).forEach((a, i) => {
+      const item = restoreItem(a);
+      if (item && item.kind === ItemKind.ARTEFATO) h.artifacts[i] = item;
+    });
+  }
   // Bateria pela Ascensão (a Estamina base dobra) e pela troca para 2 de Energia por Estamina.
   h.energy = Math.min(h.energy, heroMaxEnergy(h));
   // 0.9.8v: atributos acima do limite da raridade são cortados para o limite.
@@ -81,10 +116,14 @@ function restoreHero(d) {
 function serializeGame(game) {
   return {
     version: SAVE_VERSION,
+    rarityNames: RARITY_NAMES_VERSION,
     energyModel: ENERGY_MODEL,
     savedAt: Date.now(),
     time: game.time,
     nextHeroId,
+    // Inventário (0.9.46): Box compradas e a grade com os itens (null = vazio).
+    inventory: { boxes: game.inventory.boxes, slots: game.inventory.slots },
+    nextItemId,
     wallet: game.wallet.cents,
     essence: game.essence.cents,
     rebirths: game.rebirths,
@@ -121,6 +160,7 @@ function serializeGame(game) {
 
 function restoreGame(data) {
   if (!data || !SUPPORTED_SAVE_VERSIONS.includes(data.version)) throw new Error('Formato de save desconhecido');
+  if ((data.rarityNames || 1) < RARITY_NAMES_VERSION) data = renameSavedRarities(data);
 
   const game = new Game();
   restoringOldEnergyModel = (data.energyModel || 0) < ENERGY_MODEL;
@@ -204,6 +244,12 @@ function restoreGame(data) {
     if (d && HERO_NAME_RENAMES[d.heroName]) d.heroName = HERO_NAME_RENAMES[d.heroName];
   }
   nextHeroId = data.nextHeroId;
+  if (data.inventory) {
+    const boxes = Math.max(INVENTORY_START_BOXES, Math.floor(Number(data.inventory.boxes) || 0));
+    game.inventory = createInventory(boxes);
+    (data.inventory.slots || []).slice(0, boxes * INVENTORY_BOX_SIZE).forEach((d, i) => { game.inventory.slots[i] = restoreItem(d); });
+  }
+  nextItemId = Math.max(nextItemId, Math.floor(Number(data.nextItemId) || 1));
   game.lastSavedAt = data.savedAt || null; // usado para o progresso offline
 
   // Se algum herói do mapa ficou numa posição inválida, reposiciona
