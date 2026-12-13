@@ -51,6 +51,7 @@ em `src/game/` e adicione no `index.html` logo depois das outras).
 | `sprites/heroes.js` | Quadros de caminhada, refinamento, `heroSprite()`, retratos |
 | `sprites/coins.js` | Moeda, moeda voando e Essência |
 | `sprites/chests.js` | Baús 18x16 (desenhos do jogador), inclusive os da Aventura (carregado antes de `sprites.js`) |
+| `sprites/enemies.js` | Animações dos inimigos do modo Aventura (`enemyFrame`, `drawEnemy`); dados em `src/enemies.js`, folhas em `assets/enemies/` |
 | `sprites/rarity.js` | Gemas de raridade (carregado depois de `render.js`, que tem as cores) |
 
 ## Interface (`src/ui/`)
