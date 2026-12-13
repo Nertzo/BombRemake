@@ -41,8 +41,12 @@ function sliceColor(slice, i) {
   return rarityColor(slice.rarities[0]);
 }
 
-// Rolo de jackpot (0.9.51): os prêmios descem numa coluna, de cima para
-// baixo, e o prêmio sorteado para na faixa do meio, entre as setas.
+// Rolo de jackpot (0.9.51; visual 16 bits na 0.9.56): os prêmios descem
+// numa coluna, de cima para baixo, e o prêmio sorteado para na faixa do
+// meio, entre as setas. Tudo é desenhado numa grade de "pixels" de 3 px
+// (REEL_PX), com contornos em degraus, cores em dois tons e sombra em
+// faixas, como as caixas e botões do jogo.
+const REEL_PX = 3;            // tamanho de 1 pixel do desenho (px do canvas)
 const REEL_ROW = 60;          // altura de cada prêmio no rolo (px do canvas)
 const REEL_VISIBLE = 5;       // prêmios visíveis (o do meio é o sorteado)
 const REEL_MIN_ROWS = 150;    // giro normal: desce pelo menos isso de prêmios
@@ -50,80 +54,129 @@ const REEL_AUTO_ROWS = 24;    // Girar tudo: giro curto
 
 let reelPos = 0;              // prêmio na faixa do meio (fracionado durante o giro)
 
-// Cor do texto: escuro em fundos claros, branco nos outros.
-function reelTextColor(hex) {
+// Cor mais escura (k < 1) ou mais clara (k > 1).
+function reelShade(hex, k) {
   const n = parseInt(hex.slice(1), 16);
-  const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  return lum > 0.72 ? '#1d1b2c' : '#ffffff';
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    .map((v) => Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1)));
+  return `rgb(${ch.join(',')})`;
+}
+
+// Retângulo em "pixels" do desenho.
+function reelRect(ctx, x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x * REEL_PX, y * REEL_PX, w * REEL_PX, h * REEL_PX);
+}
+
+// Caixa com contorno em degraus (cantos "mordidos") e preenchimento em dois
+// tons, como os botões do jogo. Medidas em pixels do desenho.
+function reelBox(ctx, x, y, w, h, { outline, top, bottom, light }) {
+  reelRect(ctx, x + 1, y, w - 2, h, outline);
+  reelRect(ctx, x, y + 1, w, h - 2, outline);
+  const ih = h - 2;
+  reelRect(ctx, x + 1, y + 1, w - 2, Math.ceil(ih / 2), top);
+  reelRect(ctx, x + 1, y + 1 + Math.ceil(ih / 2), w - 2, Math.floor(ih / 2), bottom);
+  if (light) reelRect(ctx, x + 2, y + 1, w - 4, 1, light);
+}
+
+// Texto em fonte pixel com contorno escuro nos 4 lados (como nos botões).
+function reelText(ctx, text, cx, cy, color, outline) {
+  ctx.font = '30px "Jersey 15", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = outline;
+  for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [2, 2]]) ctx.fillText(text, cx + dx, cy + dy);
+  ctx.fillStyle = color;
+  ctx.fillText(text, cx, cy);
+}
+
+// Seta em pixels (triângulo em degraus) apontando para dentro.
+function reelArrow(ctx, x, cy, dir) {
+  for (let i = 0; i < 6; i++) {
+    const h = (6 - i) * 2 - 1;
+    const col = dir > 0 ? x + i : x - i;
+    reelRect(ctx, col, cy - Math.floor(h / 2) - 1, 1, h + 2, '#5a0b0b');
+  }
+  for (let i = 0; i < 5; i++) {
+    const h = (5 - i) * 2 - 1;
+    const col = dir > 0 ? x + i : x - i;
+    reelRect(ctx, col, cy - Math.floor(h / 2), 1, h, i === 0 ? '#ff8a8a' : '#ec4a4a');
+  }
 }
 
 function drawWheel() {
   const ctx = wheelCtx;
   const W = wheelCanvas.width, H = wheelCanvas.height;
+  const GW = W / REEL_PX, GH = H / REEL_PX; // grade: 140 x 100
   const N = WHEEL_SLICES.length;
-  const cy = H / 2;
+  ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#1b1d2c';
-  ctx.fillRect(0, 0, W, H);
 
-  // O prêmio k fica em y = meio - (k - reelPos) * altura: quando reelPos
-  // sobe, os prêmios descem.
+  // Gabinete azul (como a caixa do Banco de Heróis): contorno escuro em
+  // degraus, luz em cima e à esquerda, sombra embaixo e à direita.
+  reelRect(ctx, 1, 0, GW - 2, GH, '#0d2a4d');
+  reelRect(ctx, 0, 1, GW, GH - 2, '#0d2a4d');
+  reelRect(ctx, 1, 1, GW - 2, GH - 2, '#2d68a8');
+  reelRect(ctx, 2, 1, GW - 4, 1, '#5fa8e8');
+  reelRect(ctx, 1, 2, 1, GH - 4, '#5fa8e8');
+  reelRect(ctx, 2, GH - 2, GW - 4, 1, '#1e4f86');
+  reelRect(ctx, GW - 2, 2, 1, GH - 4, '#1e4f86');
+
+  // Janela do rolo (fundo escuro)
+  const wx = 12, wy = 4, ww = GW - 24, wh = GH - 8;
+  reelRect(ctx, wx, wy, ww, wh, '#0b1730');
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(wx * REEL_PX, wy * REEL_PX, ww * REEL_PX, wh * REEL_PX);
+  ctx.clip();
+
+  // O prêmio k fica no meio menos (k - reelPos) linhas: quando reelPos
+  // sobe, os prêmios descem. A posição anda de pixel em pixel do desenho.
+  const rowPx = REEL_ROW / REEL_PX; // 20 pixels do desenho por prêmio
+  const midY = GH / 2;
   const base = Math.floor(reelPos);
   const half = Math.ceil(REEL_VISIBLE / 2) + 1;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '30px "Jersey 15", system-ui, sans-serif';
   for (let k = base - half; k <= base + half; k++) {
     const i = ((k % N) + N) % N;
     const slice = WHEEL_SLICES[i];
-    const y = cy - (k - reelPos) * REEL_ROW - REEL_ROW / 2;
+    const y = Math.round(midY - (k - reelPos) * rowPx - rowPx / 2);
     const color = sliceColor(slice, i);
-    ctx.fillStyle = color;
-    ctx.fillRect(34, y + 3, W - 68, REEL_ROW - 6);
-    // Luz em cima e sombra embaixo (estilo pixel)
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.fillRect(34, y + 3, W - 68, 4);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.fillRect(34, y + REEL_ROW - 7, W - 68, 4);
-    const text = reelTextColor(color);
-    if (text === '#ffffff') {
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillText(slice.label, W / 2 + 2, y + REEL_ROW / 2 + 2);
-    }
-    ctx.fillStyle = text;
-    ctx.fillText(slice.label, W / 2, y + REEL_ROW / 2);
+    reelBox(ctx, wx + 3, y + 1, ww - 6, rowPx - 2, {
+      outline: reelShade(color, 0.3), top: color, bottom: reelShade(color, 0.78), light: reelShade(color, 1.45),
+    });
+    reelText(ctx, slice.label, W / 2, (y + rowPx / 2) * REEL_PX + 1, '#ffffff', reelShade(color, 0.25));
   }
 
-  // Sombra em cima e embaixo: o rolo parece um cilindro
-  const fade = ctx.createLinearGradient(0, 0, 0, H);
-  fade.addColorStop(0, 'rgba(10,10,20,0.85)');
-  fade.addColorStop(0.32, 'rgba(10,10,20,0)');
-  fade.addColorStop(0.68, 'rgba(10,10,20,0)');
-  fade.addColorStop(1, 'rgba(10,10,20,0.85)');
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, W, H);
+  // Sombra em faixas (em vez de degradê): o rolo parece um cilindro.
+  const bands = [0.7, 0.5, 0.3, 0.15];
+  bands.forEach((a, b) => {
+    ctx.fillStyle = `rgba(5, 10, 25, ${a})`;
+    ctx.fillRect(wx * REEL_PX, (wy + b * 5) * REEL_PX, ww * REEL_PX, 5 * REEL_PX);
+    ctx.fillRect(wx * REEL_PX, (wy + wh - (b + 1) * 5) * REEL_PX, ww * REEL_PX, 5 * REEL_PX);
+  });
+  ctx.restore();
 
-  // Faixa do meio (prêmio sorteado) com moldura dourada
-  ctx.strokeStyle = '#ffd84a';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(30, cy - REEL_ROW / 2, W - 60, REEL_ROW);
-  // Setas dos dois lados
-  ctx.fillStyle = '#ff5252';
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2;
-  for (const [x0, x1] of [[4, 28], [W - 4, W - 28]]) {
-    ctx.beginPath();
-    ctx.moveTo(x0, cy - 14);
-    ctx.lineTo(x1, cy);
-    ctx.lineTo(x0, cy + 14);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-  // Moldura do rolo
-  ctx.strokeStyle = '#e8b923';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, W - 6, H - 6);
+  // Moldura da janela (contorno escuro com luz embaixo, "afundada")
+  reelRect(ctx, wx - 1, wy - 1, ww + 2, 1, '#081428');
+  reelRect(ctx, wx - 1, wy, 1, wh, '#081428');
+  reelRect(ctx, wx + ww, wy, 1, wh, '#3a7ccc');
+  reelRect(ctx, wx - 1, wy + wh, ww + 2, 1, '#3a7ccc');
+
+  // Faixa do prêmio sorteado: moldura dourada em degraus (2 tons)
+  const sy = midY - rowPx / 2;
+  const sx = wx + 1, sw = ww - 2;
+  reelRect(ctx, sx + 1, sy - 1, sw - 2, 2, '#5a3a00');
+  reelRect(ctx, sx + 1, sy + rowPx - 1, sw - 2, 2, '#5a3a00');
+  reelRect(ctx, sx - 1, sy + 1, 2, rowPx - 2, '#5a3a00');
+  reelRect(ctx, sx + sw - 1, sy + 1, 2, rowPx - 2, '#5a3a00');
+  reelRect(ctx, sx + 1, sy, sw - 2, 1, '#ffd84a');
+  reelRect(ctx, sx + 1, sy + rowPx - 1, sw - 2, 1, '#e8a020');
+  reelRect(ctx, sx, sy + 1, 1, rowPx - 2, '#ffd84a');
+  reelRect(ctx, sx + sw - 1, sy + 1, 1, rowPx - 2, '#e8a020');
+
+  // Setas vermelhas dos dois lados, no gabinete
+  reelArrow(ctx, 4, midY, 1);
+  reelArrow(ctx, GW - 5, midY, -1);
 }
 
 // Posição do rolo que deixa o prêmio `index` na faixa do meio, sempre
