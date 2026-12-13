@@ -17,26 +17,6 @@ function showToast(text) {
   setTimeout(() => el.remove(), TOAST_SECONDS * 1000);
 }
 
-// Descrição curta de cada habilidade (menu do herói no mapa).
-const ABILITY_DESCRIPTIONS = {
-  [Ability.DANO_BAU]: '+5% de dano em baús',
-  [Ability.DANO_JAULA]: '+10% de dano em jaulas',
-  [Ability.EXPLOSAO_ATRAVESSAVEL]: 'A explosão atravessa objetos até o fim do Range',
-  [Ability.GUARDAR_ENERGIA]: 'Bombas custam 20% menos Energia',
-  [Ability.RESTAURACAO]: '+0,5 de Energia por minuto',
-  [Ability.ARREMESSAR_BOMBA]: 'Chuta bombas para longe',
-  [Ability.ATRAVESSAR_BLOCO]: 'Anda através de blocos',
-  [Ability.REGEN_ACELERADA]: '+50% em toda recarga da Bateria',
-  [Ability.REGEN_APRIMORADA]: '+1,5 de Energia por minuto',
-  [Ability.REGEN_MASTER]: '+5 de Energia por minuto',
-  [Ability.REGEN_EXPLOSIVA]: '+0,2 de Energia por bomba colocada',
-  [Ability.RARIDADE_BAU]: 'Baús mais raros no próximo mapa',
-  [Ability.CHANCE_BAU]: '+5% de baús no próximo mapa',
-  [Ability.CHANCE_JAULA]: '+5% de jaulas no próximo mapa',
-  [Ability.MAIS_GANHO]: '+10% de moedas nos baús que destrói',
-  [Ability.BOMBA_FANTASMA]: 'Bomba onde já tem bomba; ninguém fica preso',
-};
-
 // Menu do herói selecionado no mapa: status e habilidades.
 function renderHeroDetail() {
   const h = game.heroes.find((x) => x.id === selectedId);

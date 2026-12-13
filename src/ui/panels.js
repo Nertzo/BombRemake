@@ -200,7 +200,14 @@ function showStatTip(tipEl) {
     document.body.appendChild(tip);
   }
   const r = tipEl.getBoundingClientRect();
-  tip.textContent = tipEl.dataset.tip;
+  // Habilidades (0.9.61): nome em negrito e a descrição embaixo.
+  const desc = tipEl.dataset.desc;
+  tip.classList.toggle('with-desc', !!desc);
+  if (desc) {
+    tip.innerHTML = '<b></b><span class="tip-desc"></span>';
+    tip.firstChild.textContent = tipEl.dataset.tip;
+    tip.lastChild.textContent = desc;
+  } else tip.textContent = tipEl.dataset.tip;
   tip.hidden = false;
   const half = tip.offsetWidth / 2 + 4;
   const z = uiZoom;
