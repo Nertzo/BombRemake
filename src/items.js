@@ -26,13 +26,12 @@ const EQUIP_SLOT_STATS = Object.freeze({
   [EquipSlot.BOTA]: ['velocidade'],
 });
 
-// Valor por raridade, na ordem de Rarity (Comum ... Cósmico). A Imortal não
-// estava na planilha: fica no meio entre Lendário e Arcano.
-const EQUIP_MAIN_VALUES = Object.freeze([2, 6, 10, 20, 25, 30, 50, 70, 100, 150]); // Chapéu, Luva, Bota
-const EQUIP_SHIRT_VALUES = Object.freeze([1, 3, 6, 10, 15, 20, 30, 40, 80, 125]);  // Camisa (cada atributo)
+// Valor por raridade, na ordem de Rarity (Comum ... Cósmico). Tabela da 0.9.47.
+const EQUIP_MAIN_VALUES = Object.freeze([2, 6, 10, 20, 30, 50, 70, 100, 150, 300]); // Chapéu, Luva, Bota
+const EQUIP_SHIRT_VALUES = Object.freeze([1, 3, 6, 10, 20, 30, 40, 80, 125, 250]);  // Camisa (cada atributo)
 
-// Essência ao Reciclar um item, por raridade (Imortal: meio-termo).
-const ITEM_RECYCLE_ESSENCE = Object.freeze([5, 15, 30, 50, 75, 100, 250, 500, 1500, 5000]);
+// Essência ao Reciclar um item (Equipamento ou Artefato), por raridade (0.9.47).
+const ITEM_RECYCLE_ESSENCE = Object.freeze([5, 15, 30, 50, 85, 150, 350, 700, 1250, 2000]);
 
 // Inventário: cada Box é uma grade 15x6. Começa com 3; cada Box nova custa 5.000.
 const INVENTORY_COLS = 15;
