@@ -152,7 +152,7 @@ function buildGlossary() {
     <p class="muted">As Estrelas são do herói: não passam para outro na Fusão nem na Evolução.</p>`));
 
   sections.push(infoSection(infoTitle('lab', 'Laboratório: Fusão, Evolução, Re-Roll e Ascensão'), `
-    <p><b>Fusão:</b> os heróis da direita são destruídos e o da esquerda ganha um valor fixo em Poder, Velocidade e Estamina pela raridade de cada um (Comum +1, Incomum +2, Raro +3, Lendário +5, Imortal +7, Arcano +10, Além +15, Celestial +20, Divino +30, Cósmico +50), até o limite de Status da raridade; o que passar se perde.</p>
+    <p><b>Fusão:</b> os heróis da direita são destruídos e o da esquerda ganha um valor fixo em Poder, Velocidade e Estamina pela raridade de cada um (${Rarity.map((r) => `${r} +${FUSION_STAT_GAIN[r]}`).join(', ')}), até o limite de Status da raridade; o que passar se perde.</p>
     <ul>
       <li>Cada herói da direita custa moedas pela raridade (tabela "Raridades"), mais o custo de todos os heróis que já foram fundidos nele.</li>
       <li>Fusões com Lendário ou acima na direita pedem confirmação.</li>
