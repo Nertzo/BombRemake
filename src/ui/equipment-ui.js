@@ -1,5 +1,5 @@
 // Janela de Equipamento do herói (0.9.46): carta no meio, 4 slots de
-// Equipamento (Chapéu, Camisa, Luva, Bota) à esquerda e 4 de Artefato à direita.
+// Equipamento (Chapéu, Peitoral, Luva, Bota) à esquerda e 4 de Artefato à direita.
 // Abre pelo botão "Equipamento" no Banco de Heróis e no Depósito.
 
 let equipHeroId = null;

@@ -13,7 +13,7 @@ const ItemKind = Object.freeze({ EQUIPAMENTO: 'equipamento', ARTEFATO: 'artefato
 const EquipSlot = Object.freeze({ CHAPEU: 'chapeu', CAMISA: 'camisa', LUVA: 'luva', BOTA: 'bota' });
 const EQUIP_SLOTS = Object.freeze([EquipSlot.CHAPEU, EquipSlot.CAMISA, EquipSlot.LUVA, EquipSlot.BOTA]);
 const ITEM_SLOT_LABELS = Object.freeze({
-  [EquipSlot.CHAPEU]: 'Chapéu', [EquipSlot.CAMISA]: 'Camisa', [EquipSlot.LUVA]: 'Luva', [EquipSlot.BOTA]: 'Bota',
+  [EquipSlot.CHAPEU]: 'Chapéu', [EquipSlot.CAMISA]: 'Peitoral', [EquipSlot.LUVA]: 'Luva', [EquipSlot.BOTA]: 'Bota',
 });
 const ARTIFACT_SLOT_COUNT = 4;
 
@@ -43,8 +43,8 @@ const INVENTORY_BOX_PRICE = 5000;
 let nextItemId = 1;
 
 // Desenho dos Artefatos (0.9.65): só visual, sem efeito nos poderes.
-const ARTIFACT_ART_TYPES = Object.freeze(['colar', 'pergaminho', 'livro', 'pocao']);
-const ARTIFACT_ART_LABELS = Object.freeze({ colar: 'Colar', pergaminho: 'Pergaminho', livro: 'Livro', pocao: 'Poção' });
+const ARTIFACT_ART_TYPES = Object.freeze(['colar', 'anel', 'pergaminho', 'livro', 'pocao']); // anel: 0.9.66
+const ARTIFACT_ART_LABELS = Object.freeze({ colar: 'Colar', anel: 'Anel', pergaminho: 'Pergaminho', livro: 'Livro', pocao: 'Poção' });
 
 function createItem({ kind = ItemKind.EQUIPAMENTO, slot, rarity = 'Comum', art = null }) {
   if (!Rarity.includes(rarity)) throw new Error(`Raridade desconhecida: ${rarity}`);
