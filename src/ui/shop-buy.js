@@ -21,7 +21,7 @@ $('house-tier-select').innerHTML = HOUSE_TIERS
 $('house-upgrade').addEventListener('click', () => {
   if (!game.upgradeHouse()) return;
   saveGame(game);
-  showToast(`🏠 Upgrade da casa: Nv. ${game.house.upgradeLevel}/${HOUSE_UPGRADE_MAX} · -${Math.round(game.house.upgradeLevel * HOUSE_UPGRADE_TIME_CUT * 100)}% no tempo de recarga.`);
+  showToast(`Upgrade da casa: Nv. ${game.house.upgradeLevel}/${HOUSE_UPGRADE_MAX} · -${Math.round(game.house.upgradeLevel * HOUSE_UPGRADE_TIME_CUT * 100)}% no tempo de recarga.`);
   renderPanels();
 });
 $('shop-coupon').addEventListener('change', (e) => {

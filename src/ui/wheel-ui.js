@@ -220,9 +220,9 @@ function showWheelResult(result) {
   $('wheel-result-title').textContent = won ? 'Você ganhou!' : 'Não foi dessa vez...';
   let body = '<p>Ganhou nada. Tente de novo no próximo giro!</p>';
   if (result.coins > 0) body = `<div class="price"><span class="coin"></span> +${result.coins.toLocaleString('pt-BR')} moedas</div>`;
-  else if (result.coupon) body = `<div class="price">🎟️ Cupom de ${result.coupon}%</div><p class="muted">Desconto na compra de heróis (Loja).</p>`;
-  else if (result.perks) body = `<div class="price">⬆ +${result.perks} Perks de Upgrade</div><p class="muted">Upgrades grátis no Banco de Heróis.</p>`;
-  else if (result.spins) body = `<div class="price">🎡 +${result.spins} giros</div><p class="muted">Giros extras da Roleta.</p>`;
+  else if (result.coupon) body = `<div class="price">Cupom de ${result.coupon}%</div><p class="muted">Desconto na compra de heróis (Loja).</p>`;
+  else if (result.perks) body = `<div class="price">${upArrow()} +${result.perks} Perks de Upgrade</div><p class="muted">Upgrades grátis no Banco de Heróis.</p>`;
+  else if (result.spins) body = `<div class="price">+${result.spins} giros</div><p class="muted">Giros extras da Roleta.</p>`;
   else if (result.essence) body = `<div class="price">${essenceIcon()} +${fmtEssence(result.essence)} Essências</div><p class="muted">Uma moeda nova; o uso dela chega em breve.</p>`;
   $('wheel-result-body').innerHTML = body;
   $('wheel-result-modal').classList.add('open');
@@ -303,9 +303,9 @@ function finishAutoSpin() {
   const coupons = {};
   for (const r of results) if (r.coupon) coupons[r.coupon] = (coupons[r.coupon] || 0) + 1;
   const extras = [
-    ...Object.keys(coupons).map((d) => `🎟️ ${coupons[d]}x cupom ${d}%`),
-    sum('perks') ? `⬆ +${sum('perks')} Perks de Upgrade` : '',
-    sum('spins') ? `🎡 +${sum('spins')} giros` : '',
+    ...Object.keys(coupons).map((d) => `${coupons[d]}x cupom ${d}%`),
+    sum('perks') ? `+${sum('perks')} Perks de Upgrade` : '',
+    sum('spins') ? `+${sum('spins')} giros` : '',
     sum('essence') ? `${essenceIcon()} +${fmtEssence(sum('essence'))} Essências` : '',
   ].filter(Boolean);
   $('wheel-result-title').textContent = `${results.length} giros!`;
