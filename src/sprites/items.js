@@ -422,10 +422,33 @@ function itemSpriteURL(item) {
 //   da raridade e a linha (o formato do frasco) vem de item.look.
 const ITEM_SHEETS = {
   peito: { url: 'assets/items/peito.png', cols: 9, rows: 19 },
+  // 0.9.69: Cabeça, Mãos e Pés, da parte do pacote que o jogador reenviou
+  // (a imagem veio ampliada ~2,5x e borrada; os pixels 16x16 foram
+  // reconstruídos e salvos nesta folha, 16 x 18).
+  equip: { url: 'assets/items/equipamentos.png', cols: 16, rows: 18 },
   pocao: { url: 'assets/items/pocoes.png', cols: 21, rows: 15 },
 };
 const CHEST_ROWS_BY_RARITY = [[0, 1], [2, 3], [4, 5], [6, 7], [8, 9, 10], [11, 12], [13, 14], [15, 16], [17], [18]];
 const POTION_COL_BY_RARITY = [1, 8, 11, 13, 6, 16, 4, 18, 10, 20];
+
+// Modelos de Cabeça, Mãos e Pés por raridade: [linha, coluna] na folha
+// equip. Raridades baixas usam tecido e couro; as altas, elmos e botas de
+// placa (cinza, verde, laranja e ouro) e os elmos com coroa.
+const equipRowCols = (row, cols) => cols.map((c) => [row, c]);
+const equipRange = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const EQUIP_LOOKS = {
+  [EquipSlot.CHAPEU]: [
+    equipRowCols(8, equipRange(0, 4)), equipRowCols(8, equipRange(5, 15)), equipRowCols(11, equipRange(0, 15)),
+    equipRowCols(5, [0, 1, 7, 8, 14, 15]), equipRowCols(5, [3, 5, 9, 10, 12]), [...equipRowCols(5, [4, 11]), [0, 7]],
+    [...equipRowCols(14, [3, 4, 5]), [0, 8]], equipRowCols(0, [9, 10, 14]), equipRowCols(5, [6, 13]), equipRowCols(0, [11, 12, 13, 15]),
+  ],
+  [EquipSlot.BOTA]: [
+    equipRowCols(10, equipRange(0, 4)), equipRowCols(10, equipRange(5, 15)), equipRowCols(13, equipRange(0, 15)),
+    equipRowCols(7, [0, 1, 7, 8, 14, 15]), equipRowCols(7, [3, 5, 9, 10, 12]), equipRowCols(7, [4, 11]),
+    equipRowCols(7, [2, 0, 14]), equipRowCols(7, [4, 11]), equipRowCols(7, [6, 13]), equipRowCols(7, [6, 13]),
+  ],
+  // Mãos: o pacote não tem luvas legíveis; fica a luva desenhada.
+};
 
 function itemSheetCell(item) {
   const r = Math.max(0, Rarity.indexOf(item.rarity));
@@ -435,6 +458,11 @@ function itemSheetCell(item) {
     const n = rows.length * ITEM_SHEETS.peito.cols;
     const k = look % n;
     return { sheet: ITEM_SHEETS.peito, col: k % ITEM_SHEETS.peito.cols, row: rows[Math.floor(k / ITEM_SHEETS.peito.cols)] };
+  }
+  const looks = item.kind === ItemKind.EQUIPAMENTO && EQUIP_LOOKS[item.slot] && EQUIP_LOOKS[item.slot][r];
+  if (looks) {
+    const [row, col] = looks[look % looks.length];
+    return { sheet: ITEM_SHEETS.equip, col, row };
   }
   if (item.kind === ItemKind.ARTEFATO && item.art === 'pocao') {
     return { sheet: ITEM_SHEETS.pocao, col: POTION_COL_BY_RARITY[r], row: look % ITEM_SHEETS.pocao.rows };
