@@ -172,9 +172,10 @@ class GameLabPart {
     const out = { done: 0, gains: { poder: 0, velocidade: 0, estamina: 0 }, perksUsed: 0, coinsSpent: 0 };
     for (let i = 0; i < count; i++) {
       const usePerk = this.upgradePerks > 0;
-      if (!this.upgradeHero(hero, usePerk)) break;
+      const key = this.upgradeHero(hero, usePerk);
+      if (!key) break;
       out.done++;
-      for (const k of HERO_UPGRADE_STATS) out.gains[k] += HERO_UPGRADE_GAIN;
+      out.gains[key] += HERO_UPGRADE_GAIN;
       if (usePerk) out.perksUsed++;
       else out.coinsSpent += heroUpgradeCost(hero.level - 1);
     }
@@ -182,7 +183,7 @@ class GameLabPart {
   }
 
   // Upgrade (0.9.9d): até o nível 100. Custa 3 moedas no Nv. 1 e +1 por
-  // nível; sobe 1 nível e dá +2 em Poder, Velocidade e Estamina (0.9.10; antes +1 sorteado em
+  // nível (0.9.81: +6% por nível); sobe 1 nível e dá +1 em um atributo sorteado (0.9.81; entre a 0.9.10 e a 0.9.80 era +2 em todos;
   // Estamina), guardado em upgradeBonus, que pode passar do limite de Status.
   // Retorna o atributo que subiu, ou null.
   // Bombas já colocadas mantêm o poder antigo; as próximas usam o novo.
@@ -194,14 +195,15 @@ class GameLabPart {
       if (this.upgradePerks <= 0) return null;
       this.upgradePerks--;
     } else if (!this.wallet.spend(heroUpgradeCost(hero.level))) return null;
-    // 0.9.10: +2 em Poder, Velocidade e Estamina a cada upgrade.
+    // 0.9.81: +1 em um atributo sorteado (Poder, Velocidade ou Estamina).
     hero.level++;
     this.stats.upgrades++;
     const maxBefore = heroMaxEnergy(hero);
-    for (const k of HERO_UPGRADE_STATS) hero.upgradeBonus[k] += HERO_UPGRADE_GAIN;
+    const key = HERO_UPGRADE_STATS[Math.floor(this.rng() * HERO_UPGRADE_STATS.length)];
+    hero.upgradeBonus[key] += HERO_UPGRADE_GAIN;
     // Estamina a mais: a Bateria cresce e a Energia atual sobe junto.
     hero.energy += heroMaxEnergy(hero) - maxBefore;
-    return true;
+    return key;
   }
 }
 

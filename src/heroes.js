@@ -71,8 +71,10 @@ function rollRarity(rng = Math.random, extraPP = 0) {
 // em hero.upgradeBonus, separado do valor base, e PODE passar do limite de
 // Status da raridade. Custo: 3 moedas no Nv. 1 e +1 moeda por nível
 // (Nv. 1 → 2 custa 3, Nv. 2 → 3 custa 4 ... Nv. 99 → 100 custa 101).
-const HERO_UPGRADE_COST = 10;      // 0.9.19: 10 moedas no Nv. 1...
-const HERO_UPGRADE_COST_STEP = 2;  // ...e +2 por nível
+// 0.9.81: +1 em um atributo sorteado por nível (como antes da 0.9.10) e
+// custo que cresce 6% a cada nível: 10 moedas no Nv. 1, ×1,06 por nível.
+const HERO_UPGRADE_COST = 10;
+const HERO_UPGRADE_COST_GROWTH = 1.06;
 const HERO_MAX_LEVEL = 100;
 
 // Elevação (0.9.9g; 25 Estrelas desde a 0.9.10): cada Estrela dá +50 de
@@ -91,20 +93,31 @@ function heroMaxLevel(hero) {
   return HERO_MAX_LEVEL + LEVELS_PER_STAR * Math.min(HERO_MAX_STARS, hero.stars || 0);
 }
 
-// Custo da próxima Estrela, ou null se já tem as 5.
+// Limite de Estrelas de Elevação pela raridade (0.9.81). Heróis que já
+// passaram do limite numa versão antiga mantêm as Estrelas que têm.
+const ELEVATION_STAR_LIMITS = Object.freeze({
+  'Comum': 0, 'Incomum': 5, 'Raro': 5, 'Lendário': 10, 'Imortal': 10,
+  'Arcano': 15, 'Além': 15, 'Celestial': 20, 'Divino': 20, 'Cósmico': 25,
+});
+function heroStarLimit(hero) {
+  return ELEVATION_STAR_LIMITS[hero.rarity] ?? HERO_MAX_STARS;
+}
+
+// Custo da próxima Estrela, ou null se já chegou ao limite da raridade.
 function heroElevationCost(hero) {
   const stars = hero.stars || 0;
-  return stars >= HERO_MAX_STARS ? null : ELEVATION_COSTS[stars];
+  return stars >= heroStarLimit(hero) ? null : ELEVATION_COSTS[stars];
 }
 
 function heroUpgradeCost(level) {
-  return HERO_UPGRADE_COST + HERO_UPGRADE_COST_STEP * Math.max(0, level - 1);
+  return Math.ceil(HERO_UPGRADE_COST * HERO_UPGRADE_COST_GROWTH ** Math.max(0, level - 1));
 }
 
 // Custo de n upgrades seguidos a partir do nível `level`.
 function heroUpgradeCostMany(level, n) {
-  if (n <= 0) return 0;
-  return n * heroUpgradeCost(level) + (HERO_UPGRADE_COST_STEP * n * (n - 1)) / 2;
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += heroUpgradeCost(level + i);
+  return sum;
 }
 
 // Quantos upgrades ainda cabem até o nível máximo.
@@ -112,7 +125,7 @@ function heroLevelRoom(hero) {
   return Math.max(0, heroMaxLevel(hero) - hero.level);
 }
 const HERO_UPGRADE_STATS = Object.freeze(['poder', 'velocidade', 'estamina']);
-const HERO_UPGRADE_GAIN = 2; // por upgrade, em cada um dos três
+const HERO_UPGRADE_GAIN = 1; // 0.9.81: por upgrade, em UM atributo sorteado
 
 // Limites gerais do valor BASE de cada atributo (o maior em qualquer raridade).
 // Poder vai até 39 por causa dos upgrades antigos (até a 0.9.3v davam +1 de

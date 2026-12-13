@@ -140,14 +140,14 @@ function buildGlossary() {
 
   const upgradeCost = (lv) => fmtN(heroUpgradeCost(lv));
   sections.push(infoSection(infoTitle('upgrade', 'Upgrade e Elevação'), `
-    <p><b>Upgrade (botão Melhorar):</b> sobe 1 nível e dá <b>+${HERO_UPGRADE_GAIN} em Poder, Velocidade e Estamina</b>. Esse bônus pode passar do limite de Status.</p>
+    <p><b>Upgrade (botão Melhorar):</b> sobe 1 nível e dá <b>+${HERO_UPGRADE_GAIN} em um atributo sorteado</b> (Poder, Velocidade ou Estamina). Esse bônus pode passar do limite de Status.</p>
     <ul>
-      <li>Custa ${upgradeCost(1)} moedas no Nv. 1 e +${HERO_UPGRADE_COST_STEP} moedas por nível (Nv. 50 → ${upgradeCost(50)}, Nv. 99 → ${upgradeCost(99)}).</li>
+      <li>Custa ${upgradeCost(1)} moedas no Nv. 1 e fica 6% mais caro a cada nível (Nv. 50 → ${upgradeCost(50)}, Nv. 100 → ${upgradeCost(100)}, Nv. 150 → ${upgradeCost(150)}).</li>
       <li>Nível máximo: ${HERO_MAX_LEVEL}, mais ${LEVELS_PER_STAR} por Estrela de Elevação (até ${HERO_MAX_LEVEL + LEVELS_PER_STAR * HERO_MAX_STARS}).</li>
       <li>O botão ao lado escolhe a quantidade: 1x, 10x, 50x, 100x, 1000x ou Máximo (o que o seu dinheiro pagar).</li>
       <li><b>Perk de Upgrade:</b> um upgrade grátis. Ganho a cada 25 mapas e na Roleta; é usado antes das moedas.</li>
     </ul>
-    <p><b>Elevação:</b> dá 1 Estrela (até ${HERO_MAX_STARS}). Cada Estrela libera +${LEVELS_PER_STAR} níveis de Upgrade. As Estrelas aparecem em 5 posições que mudam de cor a cada conjunto de 5: ${STAR_SET_NAMES.map((n, i) => `<b style="color:${STAR_SET_COLORS[i]}">${n}</b>`).join(' › ')}.</p>
+    <p><b>Elevação:</b> dá 1 Estrela, até o limite da raridade: ${Rarity.map((r) => `${r} ${ELEVATION_STAR_LIMITS[r]}`).join(' · ')}. Cada Estrela libera +${LEVELS_PER_STAR} níveis de Upgrade. As Estrelas aparecem em 5 posições que mudam de cor a cada conjunto de 5: ${STAR_SET_NAMES.map((n, i) => `<b style="color:${STAR_SET_COLORS[i]}">${n}</b>`).join(' › ')}.</p>
     ${infoTable(['Estrela', 'Visual', 'Custo', 'Nível máximo'], ELEVATION_COSTS.map((c, i) => [`${i + 1}`, starsBadge({ stars: i + 1 }), `${fmtN(c)} Essências`, fmtN(HERO_MAX_LEVEL + LEVELS_PER_STAR * (i + 1))]))}
     <p class="muted">As Estrelas são do herói: não passam para outro na Fusão nem na Evolução.</p>`));
 
@@ -195,6 +195,7 @@ function buildGlossary() {
     ],
   ) + `<p>${essenceIcon()} <b>Essência:</b> moeda azul nova. Todo baú dá um valor sorteado entre 0,01 e 1,00 (também sai na Roleta). Ela paga a Elevação (50 Essências na 1ª Estrela e +50 a cada uma), a Ascensão e a Evolução para Além, Celestial, Divino e Cósmico.</p>
     <p><b>Cupons de desconto</b> (só para comprar heróis na Loja): ${COUPONS.map((c) => `${c.discount}% (${fmtN(c.chance)}% dos cupons)`).join(' · ')}.</p>
+    <p><b>Vida cresce com os mapas:</b> a cada mapa concluído, a vida de blocos, baús e jaulas sobe ${pctN(MAP_HP_GROWTH_PER_MAP, 0)} (sem juros: 100 mapas = 2x). Agora: ${pctN(mapHpMultiplier(game.mapsCompleted) - 1, 0)} a mais. A tabela mostra a vida do mapa nº 1.</p>
     <p class="muted">"Chance por célula": de cada célula livre do mapa. As habilidades Raridade de Baú, Chance de Baú e Chance de Jaula mudam essas chances no próximo mapa.</p>`));
 
   const total = WHEEL_SLICES.length;

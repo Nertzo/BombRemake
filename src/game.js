@@ -169,6 +169,7 @@ class Game {
     this.map = new GameMap();
     this.mapBonuses = this.spawnBonuses();
     populateMap(this.map, this.rng, this.mapBonuses);
+    scaleMapHp(this.map, mapHpMultiplier(this.mapsCompleted));
     this.map.theme = randomMapTheme();
     this.mapNumber++;
     this.resetTimer = null;
