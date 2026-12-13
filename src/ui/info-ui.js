@@ -202,7 +202,7 @@ function buildGlossary() {
   sections.push(infoSection(infoTitle('roleta', 'Roleta da Sorte'), `
     <p>1 giro grátis por dia (reseta à meia-noite) + giros extras (baú de ouro, missão SpeedRun de Mapa e a própria Roleta). ${total} fatias com a mesma chance.</p>
     ${infoTable(['Prêmio', 'Fatias', 'Chance'], [
-      ['Vazio', total - WHEEL_PRIZES.reduce((s, p) => s + p.count, 0), pctN((total - WHEEL_PRIZES.reduce((s, p) => s + p.count, 0)) / total, 2)],
+      ['Ganhou Nada', total - WHEEL_PRIZES.reduce((s, p) => s + p.count, 0), pctN((total - WHEEL_PRIZES.reduce((s, p) => s + p.count, 0)) / total, 2)],
       ...WHEEL_PRIZES.map((p) => [prizeName(p.slice), p.count, pctN(p.count / total, 2)]),
     ])}`));
 
