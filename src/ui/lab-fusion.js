@@ -99,7 +99,7 @@ function renderFusion() {
     const lines = FUSION_STATS.map((k) => {
       const before = heroStat(left, k);
       const cut = raw[k] > gains[k] ? ' <span class="muted">(limite)</span>' : '';
-      return `${statIcon(k)} ${before} → <b>${before + gains[k]}</b> <span class="bonus">(+${gains[k]})</span>${cut}`;
+      return `${statIcon(k)} ${before} → <b>${before + gains[k]}</b> <span class="stat-extra">${upArrow()}${gains[k]}</span>${cut}`;
     });
     if (FUSION_STATS.some((k) => raw[k] > gains[k])) {
       lines.push(`<span class="muted">Limite do ${left.rarity}: ${heroStatLimit(left).toLocaleString('pt-BR')} por atributo; o que passar se perde.</span>`);

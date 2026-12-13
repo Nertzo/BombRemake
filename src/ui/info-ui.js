@@ -102,7 +102,7 @@ function buildGlossary() {
 
   sections.push(infoSection(infoTitle('atributos', 'Atributos'), Object.keys(ATTRIBUTE_GLOSSARY).map((k) => `
     <div class="info-row">${statIcon(k)}<div><b>${ATTRIBUTES[k].label}</b><br>${ATTRIBUTE_GLOSSARY[k]}</div></div>`).join('')
-    + `<p class="muted">Nos cartões, o número verde (+N) é o bônus de Fusão e o azul (▲N) é o bônus de Upgrade.</p>`));
+    + `<p class="muted">Nos cartões, o número verde depois da seta é a soma dos bônus de Fusão, Upgrade e Equipamentos; passe o mouse (ou toque) para ver cada um.</p>`));
 
   sections.push(infoSection(infoTitle('bateria', 'Bateria e Energia'), `
     <ul>
