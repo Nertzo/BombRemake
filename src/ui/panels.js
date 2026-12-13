@@ -15,7 +15,9 @@ function renderPanels() {
     const pct = (v) => `+${fmt(Math.round(v * 1000) / 10)}%`;
     const bonusText = [b.chanceBau ? `Baús ${pct(b.chanceBau)}` : '', b.chanceJaula ? `Jaulas ${pct(b.chanceJaula)}` : '',
       b.raridadeBau ? `Baús raros ${pct(b.raridadeBau)}` : ''].filter(Boolean).join(', ');
-    $('map-title').textContent = `Mapa nº ${game.mapNumber} · ${game.mapsCompleted} mapa(s) concluído(s)`
+    const dungeon = game.map.theme === MapTheme.DUNGEON;
+    document.querySelector('.map-wrap').classList.toggle('dungeon', dungeon);
+    $('map-title').textContent = `Mapa nº ${game.mapNumber}${dungeon ? ' · Dungeon' : ''} · ${game.mapsCompleted} mapa(s) concluído(s)`
       + (bonusText ? ` · habilidades neste mapa: ${bonusText}` : '');
     $('info').textContent = Object.values(ObjectType).map((t) => `${t}: ${counts[t] || 0}`).join(' · ');
     $('cell-info').textContent = hover

@@ -1,4 +1,4 @@
-// Sprites dos baús (0.9.52): desenhos do jogador (PNG 18x16), convertidos
+// Sprites dos baús (0.9.52) e da jaula (0.9.55): desenhos do jogador (PNG 18x16), convertidos
 // pixel a pixel em grades de texto ('.' = transparente). Carregado antes de
 // sprites.js, que monta os canvas em SPRITES[tipo].
 // Vermelho, Azul, Verde e Chefão são do modo Aventura: já têm sprite, mas
@@ -203,6 +203,29 @@ const CHEST_GRIDS = {
       'AGGAALJIFCCJLAAGGA',
       'AGGAALAJJJJALAAGGA',
       'AGGAALAAAAAALAAGGA',
+      '.AAAAAAAAAAAAAAAA.',
+    ],
+  },
+  // Jaula (0.9.55): desenhada no mesmo estilo dos baús (contorno roxo
+  // escuro, metal com luz em cima e cadeado dourado).
+  [ObjectType.JAULA]: {
+    palette: { A: '#3e3546', B: '#625565', G: '#f0f0f0', H: '#b4c5d8', C: '#c2c2c2', D: '#95a6b9', E: '#748598', J: '#506174', M: '#3b4c5f', N: '#1d1827', W: '#fff4c2', Y: '#fbb954', Z: '#cd683d', K: '#7a3045' },
+    rows: [
+      '.AAAAAAAAAAAAAAAA.',
+      'BGGHHHHHHHHHHHHGGB',
+      'AHHCCDCCCCCCDCCHHA',
+      'AEEDDEDDDDDDEDDEEA',
+      'AMMJJJJJJJJJJJJMMA',
+      'AHDNCENNCENNCENDJA',
+      'AHDNCENNCENNCENDJA',
+      'AHDNCENAAAANCENDJA',
+      'AHDNCENACCANCENDJA',
+      'AHDNCEAAAAAACENDJA',
+      'AHDNCEAWYYYACENDJA',
+      'AHDNCEAYKKYACENDJA',
+      'AHDNCEAZZZZACENDJA',
+      'AMMJJJJJJJJJJJJMMA',
+      'ACCDDDDDDDDDDDDCCA',
       '.AAAAAAAAAAAAAAAA.',
     ],
   },

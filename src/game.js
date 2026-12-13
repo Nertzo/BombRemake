@@ -169,6 +169,7 @@ class Game {
     this.map = new GameMap();
     this.mapBonuses = this.spawnBonuses();
     populateMap(this.map, this.rng, this.mapBonuses);
+    this.map.theme = Math.random() < DUNGEON_THEME_CHANCE ? MapTheme.DUNGEON : MapTheme.PADRAO;
     this.mapNumber++;
     this.resetTimer = null;
     this.bombs = [];

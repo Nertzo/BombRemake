@@ -157,6 +157,7 @@ function serializeGame(game) {
     map: {
       number: game.mapNumber,
       bonuses: game.mapBonuses,
+      theme: game.map.theme,
       cells: game.map.cells.map((o) => (o ? { t: o.type, hp: o.hp, mh: o.maxHp } : null)),
     },
   };
@@ -214,6 +215,7 @@ function restoreGame(data) {
   // Mapa: mesmo layout e mesma vida dos objetos de quando foi salvo
   game.mapNumber = data.map.number;
   game.mapBonuses = data.map.bonuses || {};
+  game.map.theme = Object.values(MapTheme).includes(data.map.theme) ? data.map.theme : MapTheme.PADRAO;
   game.map.cells = data.map.cells.map((c) => {
     if (!c) return null;
     const type = LEGACY_OBJECT_TYPES[c.t] || c.t;
