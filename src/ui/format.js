@@ -18,17 +18,20 @@ function describeCell(x, y) {
   return parts.join(' · ');
 }
 
-// Valor de um atributo com os bônus separados do valor base:
-// "12 (+5) (▲2)" = base 12, +5 da fusão, +2 dos upgrades.
+// Valor de um atributo: base e, se houver, o bônus somado (Fusão + Upgrade +
+// Equipamentos) em verde depois de uma seta para cima: "12 ⬆9". O detalhe de cada
+// origem fica na dica do mouse.
+function upArrow() { return '<i class="up-arrow" aria-hidden="true"></i>'; }
+
 function statText(h, key) {
-  const bonus = (h.fusionBonus && h.fusionBonus[key]) || 0;
+  const fusion = (h.fusionBonus && h.fusionBonus[key]) || 0;
   const up = (h.upgradeBonus && h.upgradeBonus[key]) || 0;
   const eq = h.equipment ? heroEquipStat(h, key) : 0;
+  const extra = fusion + up + eq;
   const asc = ASCENSION_STATS.includes(key) && h.ascensions ? ' title="Valor base com Ascensão"' : '';
+  const parts = [fusion && `Fusão +${fusion}`, up && `Upgrade +${up}`, eq && `Equipamentos +${eq}`].filter(Boolean).join(' · ');
   return `<span${asc}>${heroBaseStat(h, key)}</span>`
-    + (bonus ? ` <span class="bonus" title="Bônus de fusão">(+${bonus})</span>` : '')
-    + (up ? ` <span class="up-bonus" title="Bônus de upgrade">(▲${up})</span>` : '')
-    + (eq ? ` <span class="eq-bonus" title="Bônus dos Equipamentos">(◆${eq})</span>` : '');
+    + (extra ? `<span class="stat-extra" title="Bônus: ${parts}">${upArrow()}${extra}</span>` : '');
 }
 
 function statsLine(h) {
