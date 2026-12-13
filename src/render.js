@@ -10,6 +10,11 @@ const COLORS = {
 // Tema Dungeon (0.9.53): coluna de pedra no lugar da parede e, nos blocos,
 // caixa ou vaso (escolhido pela posição, sempre o mesmo na mesma célula).
 function themedSprite(obj, theme, cx, cy) {
+  if (theme === MapTheme.ARMAZEM) {
+    if (obj.type === ObjectType.PAREDE) return ARMAZEM_SPRITES.altar;
+    if (obj.type === ObjectType.DESTRUTIVO) return ARMAZEM_SPRITES.barrel;
+    return null;
+  }
   if (theme !== MapTheme.DUNGEON) return null;
   if (obj.type === ObjectType.PAREDE) return DUNGEON_SPRITES.wall;
   if (obj.type === ObjectType.DESTRUTIVO) return ((cx * 7 + cy * 13) % 5 === 0) ? DUNGEON_SPRITES.pot : DUNGEON_SPRITES.block;
@@ -45,7 +50,8 @@ function floorLayer(map) {
   if (floorCache && floorCache.width === w && floorCache.height === h && floorCache.theme === map.theme) return floorCache;
   floorCache = document.createElement('canvas');
   floorCache.theme = map.theme;
-  const tile = map.theme === MapTheme.DUNGEON ? DUNGEON_SPRITES.floor : SPRITES.floor;
+  const tile = map.theme === MapTheme.DUNGEON ? DUNGEON_SPRITES.floor
+    : map.theme === MapTheme.ARMAZEM ? ARMAZEM_SPRITES.floor : SPRITES.floor;
   floorCache.width = w;
   floorCache.height = h;
   const g = floorCache.getContext('2d');

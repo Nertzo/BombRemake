@@ -69,7 +69,7 @@ $('released-ok').addEventListener('click', () => $('released-modal').classList.r
 $('add-coins').addEventListener('click', () => { game.wallet.add(1000); renderPanels(); });
 // Teste (0.9.46): ainda não há como ganhar itens no jogo.
 $('map-theme').addEventListener('click', () => {
-  game.map.theme = game.map.theme === MapTheme.DUNGEON ? MapTheme.PADRAO : MapTheme.DUNGEON;
+  game.map.theme = MAP_THEME_LIST[(MAP_THEME_LIST.indexOf(game.map.theme) + 1) % MAP_THEME_LIST.length];
   showToast(`Tema do mapa: ${MAP_THEME_NAMES[game.map.theme]}`);
   renderPanels();
 });

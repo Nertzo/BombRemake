@@ -177,13 +177,15 @@ DUNGEON_SPRITES.wall = makeSprite(({ g }) => {
 });
 
 // Moldura do mapa (border-image 9 fatias): o canto, o lado de cima e o lado
-// esquerdo das referências; os outros lados são os mesmos, espelhados. Como
-// na referência, a parede de cima tem 16 px e a do lado só 9 px.
-const DUNGEON_FRAME_SIDE = 9;
-function buildDungeonFrame() {
-  const S = DUNGEON_FRAME_SIDE;
+// esquerdo; os outros lados são os mesmos, espelhados. A parede de cima tem
+// 16 px e a do lado só 9 px (como na referência do Dungeon). Também usada
+// pelo tema Armazém (0.9.57).
+const MAP_FRAME_SIDE = 9;
+function buildMapFrame({ frameCorner: C, frameTop: T, frameLeft: L }) {
+  const S = MAP_FRAME_SIDE;
+  const TW = T.width; // largura do pedaço do meio (16 ou 32)
   const c = document.createElement('canvas');
-  c.width = S * 2 + 16;
+  c.width = S * 2 + TW;
   c.height = 48;
   const g = c.getContext('2d');
   // Recorte (sx, sy, w, h) de `img` em (x, y), espelhado se preciso.
@@ -194,12 +196,10 @@ function buildDungeonFrame() {
     g.drawImage(img, sx, sy, w, h, 0, 0, w, h);
     g.restore();
   };
-  const { frameCorner: C, frameTop: T, frameLeft: L } = DUNGEON_SPRITES;
-  const R = S + 16; // x do lado direito
-  put(C, 0, 0, S, 16, 0, 0, false, false); put(T, 0, 0, 16, 16, S, 0, false, false); put(C, 0, 0, S, 16, R, 0, true, false);
+  const R = S + TW; // x do lado direito
+  put(C, 0, 0, S, 16, 0, 0, false, false); put(T, 0, 0, TW, 16, S, 0, false, false); put(C, 0, 0, S, 16, R, 0, true, false);
   put(L, 0, 0, S, 16, 0, 16, false, false); put(L, 0, 0, S, 16, R, 16, true, false);
-  put(C, 0, 0, S, 16, 0, 32, false, true); put(T, 0, 0, 16, 16, S, 32, false, true); put(C, 0, 0, S, 16, R, 32, true, true);
+  put(C, 0, 0, S, 16, 0, 32, false, true); put(T, 0, 0, TW, 16, S, 32, false, true); put(C, 0, 0, S, 16, R, 32, true, true);
   return c.toDataURL();
 }
-const DUNGEON_FRAME_URL = buildDungeonFrame();
-document.documentElement.style.setProperty('--dungeon-frame', `url(${DUNGEON_FRAME_URL})`);
+document.documentElement.style.setProperty('--dungeon-frame', `url(${buildMapFrame(DUNGEON_SPRITES)})`);

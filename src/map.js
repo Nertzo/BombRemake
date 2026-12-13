@@ -10,9 +10,11 @@ const MAP_ROWS = 17;
 const MapTheme = Object.freeze({
   PADRAO: 'padrao',
   DUNGEON: 'dungeon',
+  ARMAZEM: 'armazem', // 0.9.57: armazém de castelo
 });
-const MAP_THEME_NAMES = Object.freeze({ padrao: 'Padrão', dungeon: 'Dungeon' });
-const DUNGEON_THEME_CHANCE = 0.5; // cada mapa novo: 50% de ser Dungeon
+const MAP_THEME_NAMES = Object.freeze({ padrao: 'Padrão', dungeon: 'Dungeon', armazem: 'Armazém' });
+// Cada mapa novo sorteia um dos temas, todos com a mesma chance (1/3).
+const MAP_THEME_LIST = Object.freeze(Object.values(MapTheme));
 
 class GameMap {
   constructor(cols = MAP_COLS, rows = MAP_ROWS) {

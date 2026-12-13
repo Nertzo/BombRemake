@@ -15,9 +15,11 @@ function renderPanels() {
     const pct = (v) => `+${fmt(Math.round(v * 1000) / 10)}%`;
     const bonusText = [b.chanceBau ? `Baús ${pct(b.chanceBau)}` : '', b.chanceJaula ? `Jaulas ${pct(b.chanceJaula)}` : '',
       b.raridadeBau ? `Baús raros ${pct(b.raridadeBau)}` : ''].filter(Boolean).join(', ');
-    const dungeon = game.map.theme === MapTheme.DUNGEON;
-    document.querySelector('.map-wrap').classList.toggle('dungeon', dungeon);
-    $('map-title').textContent = `Mapa nº ${game.mapNumber}${dungeon ? ' · Dungeon' : ''} · ${game.mapsCompleted} mapa(s) concluído(s)`
+    const theme = game.map.theme;
+    const wrap = document.querySelector('.map-wrap');
+    wrap.classList.toggle('dungeon', theme === MapTheme.DUNGEON);
+    wrap.classList.toggle('armazem', theme === MapTheme.ARMAZEM);
+    $('map-title').textContent = `Mapa nº ${game.mapNumber}${theme !== MapTheme.PADRAO ? ` · ${MAP_THEME_NAMES[theme]}` : ''} · ${game.mapsCompleted} mapa(s) concluído(s)`
       + (bonusText ? ` · habilidades neste mapa: ${bonusText}` : '');
     $('info').textContent = Object.values(ObjectType).map((t) => `${t}: ${counts[t] || 0}`).join(' · ');
     $('cell-info').textContent = hover
