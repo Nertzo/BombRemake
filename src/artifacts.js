@@ -102,7 +102,8 @@ function randomArtifact(rng = Math.random, rarity = null) {
     const left = all.filter((p) => !powers.includes(p));
     powers.push(left[Math.floor(rng() * left.length)]);
   }
-  return { ...createItem({ kind: ItemKind.ARTEFATO, rarity: r }), powers };
+  const art = ARTIFACT_ART_TYPES[Math.floor(rng() * ARTIFACT_ART_TYPES.length)];
+  return { ...createItem({ kind: ItemKind.ARTEFATO, rarity: r, art }), powers };
 }
 
 // Soma de um poder nos Artefatos equipados no herói.

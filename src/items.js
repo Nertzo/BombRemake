@@ -42,10 +42,18 @@ const INVENTORY_BOX_PRICE = 5000;
 
 let nextItemId = 1;
 
-function createItem({ kind = ItemKind.EQUIPAMENTO, slot, rarity = 'Comum' }) {
+// Desenho dos Artefatos (0.9.65): só visual, sem efeito nos poderes.
+const ARTIFACT_ART_TYPES = Object.freeze(['colar', 'pergaminho', 'livro', 'pocao']);
+const ARTIFACT_ART_LABELS = Object.freeze({ colar: 'Colar', pergaminho: 'Pergaminho', livro: 'Livro', pocao: 'Poção' });
+
+function createItem({ kind = ItemKind.EQUIPAMENTO, slot, rarity = 'Comum', art = null }) {
   if (!Rarity.includes(rarity)) throw new Error(`Raridade desconhecida: ${rarity}`);
   if (kind === ItemKind.EQUIPAMENTO && !EQUIP_SLOTS.includes(slot)) throw new Error(`Tipo de equipamento desconhecido: ${slot}`);
-  return { id: nextItemId++, kind, slot, rarity };
+  const item = { id: nextItemId++, kind, slot, rarity };
+  if (kind === ItemKind.ARTEFATO) {
+    item.art = ARTIFACT_ART_TYPES.includes(art) ? art : ARTIFACT_ART_TYPES[Math.floor(Math.random() * ARTIFACT_ART_TYPES.length)];
+  }
+  return item;
 }
 
 // Bônus de atributo de um item: { poder, velocidade, estamina }.
@@ -63,7 +71,7 @@ function itemRecycleEssence(item) {
 }
 
 function itemName(item) {
-  return item.kind === ItemKind.ARTEFATO ? `Artefato ${item.rarity}` : `${ITEM_SLOT_LABELS[item.slot]} ${item.rarity}`;
+  return item.kind === ItemKind.ARTEFATO ? `${ARTIFACT_ART_LABELS[item.art] || 'Artefato'} ${item.rarity}` : `${ITEM_SLOT_LABELS[item.slot]} ${item.rarity}`;
 }
 
 // Equipamento sorteado (tipo aleatório; raridade pelas chances da Loja se não vier).
@@ -105,6 +113,8 @@ function restoreItem(d) {
   if (kind === ItemKind.ARTEFATO) {
     const valid = Object.values(ArtifactPower);
     item.slot = null;
+    // Artefatos de antes da 0.9.65 não tinham desenho: escolhe pelo id.
+    item.art = ARTIFACT_ART_TYPES.includes(d.art) ? d.art : ARTIFACT_ART_TYPES[Math.abs(item.id) % ARTIFACT_ART_TYPES.length];
     item.powers = Array.isArray(d.powers) ? [...new Set(d.powers.filter((p) => valid.includes(p)))] : [];
   }
   if (item.id >= nextItemId) nextItemId = item.id + 1;

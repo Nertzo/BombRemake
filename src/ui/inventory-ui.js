@@ -10,9 +10,9 @@ let lastInventoryKey = '';
 // Quadradinho de um item (Inventário e janela de Equipamento).
 function itemCellHTML(item, extra = '') {
   if (!item) return '';
-  const label = item.kind === ItemKind.ARTEFATO ? 'Artefato' : ITEM_SLOT_LABELS[item.slot];
+  // 0.9.65: o desenho do item no centro e a gema da raridade no canto.
   return `<div class="item-chip" style="--rc:${rarityColor(item.rarity)}" title="${itemName(item)}">
-    ${rarityIcon(item.rarity)}<span class="item-chip-label">${label}</span>${extra}</div>`;
+    <img class="item-sprite" src="${itemSpriteURL(item)}" alt="">${rarityIcon(item.rarity, 'rarity-icon item-rarity')}${extra}</div>`;
 }
 
 // Bônus em texto simples (pop-ups).
