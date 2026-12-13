@@ -7,7 +7,7 @@
 // abilityIcon(nome) -> <img> com balão do nome (mouse ou toque)
 // abilityIcons(hero) -> todos os ícones das habilidades do herói
 //
-// Usa makeSprite, drawChest, CHEST_PALETTES, drawCage, drawCoinIcon,
+// Usa makeSprite, SPRITES (baús), drawCage, drawCoinIcon,
 // rainbowChestFrame e SPRITE_PX do sprites.js.
 
 const ABILITY_ICON_PX = 24;
@@ -82,7 +82,7 @@ function drawAt(api, ox, oy, draw) {
   api.g.restore();
 }
 
-// Desenha um canvas pronto (ex.: baú arco-íris) deslocado.
+// Desenha um canvas pronto (ex.: um baú) deslocado.
 function blitAt(api, canvas, ox, oy) {
   api.g.drawImage(canvas, ox, oy);
 }
@@ -243,7 +243,7 @@ const ABILITY_ICON_DRAW = {
   // Baú com espada e brilhos verdes (fundo dourado).
   [Ability.DANO_BAU](api) {
     drawIconBackground(api, '#fff6b0', '#d8901a');
-    drawAt(api, 2, 7, (a) => drawChest(a, CHEST_PALETTES[ObjectType.BAU_TIER01]));
+    blitAt(api, SPRITES[ObjectType.BAU_TIER01], 1, 7);
     drawSword(api, 8, 3);
     drawGem(api, 4, 4);
     drawGem(api, 16, 14);
@@ -372,16 +372,16 @@ const ABILITY_ICON_DRAW = {
     drawRunner(api, 11, 7, { L: '#b8ffb0', B: '#3ec84a', D: '#1e8a2a' });
     api.g.restore();
   },
-  // Baú arco-íris com seta amarela para cima.
+  // Baú Lendário com seta amarela para cima.
   [Ability.RARIDADE_BAU](api) {
     drawIconBackground(api, '#ffe0fa', '#8a32c0');
-    blitAt(api, rainbowChestFrame(0.7), 3, 4);
+    blitAt(api, SPRITES[ObjectType.BAU_TIER05], 2, 4);
     drawUpArrow(api, 15, 13, 'yellow');
   },
   // Baú de madeira com "+" verde.
   [Ability.CHANCE_BAU](api) {
     drawIconBackground(api, '#fff2b8', '#c0801a');
-    drawAt(api, 3, 3, (a) => drawChest(a, CHEST_PALETTES[ObjectType.BAU_TIER01]));
+    blitAt(api, SPRITES[ObjectType.BAU_TIER01], 2, 3);
     drawPlusBadge(api);
   },
   // Jaula com "+" verde.

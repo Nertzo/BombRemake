@@ -103,93 +103,6 @@ function drawBlockTile({ rect, px }) {
   px(2, 12, D); px(3, 11, D); px(13, 12, S); px(12, 11, S);
 }
 
-// ---------- Baús ----------
-
-// Baú genérico: tampa, fechadura, cintas. `p` = paleta do material.
-function drawChest(api, p) {
-  const { rect, px } = api;
-  const K = p.outline || '#1a1410';
-  rect(1, 2, 14, 13, K);
-  // tampa
-  rect(2, 3, 12, 4, p.lid);
-  rect(2, 3, 12, 1, p.lidLight);
-  rect(2, 6, 12, 1, p.lidDark);
-  // corpo
-  rect(2, 7, 12, 1, K);
-  rect(2, 8, 12, 6, p.body);
-  rect(2, 8, 12, 1, p.bodyLight);
-  rect(2, 12, 12, 2, p.bodyDark);
-  if (p.planks) { rect(2, 10, 12, 1, p.bodyDark); rect(2, 5, 12, 1, p.lidDark); }
-  // cintas laterais (verticais)
-  if (p.sideBands) {
-    rect(2, 3, 2, 11, p.band);
-    rect(12, 3, 2, 11, p.band);
-    rect(2, 3, 1, 11, p.bandLight);
-    rect(12, 3, 1, 11, p.bandLight);
-  }
-  // cintas centrais (ouro)
-  if (p.strapBands) {
-    rect(4, 3, 2, 11, p.band);
-    rect(10, 3, 2, 11, p.band);
-    rect(4, 3, 1, 11, p.bandLight);
-    rect(10, 3, 1, 11, p.bandLight);
-  }
-  // fechadura
-  rect(6, 5, 4, 5, K);
-  rect(7, 6, 2, 3, p.lock);
-  px(7, 6, p.lockLight);
-  px(8, 8, K);
-  // base
-  rect(1, 14, 14, 1, K);
-  if (p.extra) p.extra(api);
-}
-
-const CHEST_PALETTES = {
-  // BauTier01: madeira com cintas de ferro
-  [ObjectType.BAU_TIER01]: {
-    lid: '#b8742e', lidLight: '#d99a52', lidDark: '#8a5320',
-    body: '#a8662a', bodyLight: '#c98444', bodyDark: '#7d4a1c',
-    band: '#5d6a80', bandLight: '#9aa8c0', lock: '#cfd8e6', lockLight: '#ffffff',
-    sideBands: true, planks: true,
-  },
-  // BauTier02: ferro
-  [ObjectType.BAU_TIER02]: {
-    lid: '#8f9aa8', lidLight: '#c4ccd6', lidDark: '#66707e',
-    body: '#7f8a98', bodyLight: '#a7b1bd', bodyDark: '#59626f',
-    band: '#3c4352', bandLight: '#6b7486', lock: '#8fd0ff', lockLight: '#e8f6ff',
-    sideBands: true,
-  },
-  // BauTier03: ouro (madeira dourada com cintas amarelas)
-  [ObjectType.BAU_TIER03]: {
-    outline: '#3a2205',
-    lid: '#d98a1e', lidLight: '#f6b84a', lidDark: '#a8650e',
-    body: '#c9791a', bodyLight: '#e89a34', bodyDark: '#94560c',
-    band: '#ffd23f', bandLight: '#fff2a0', lock: '#7a2a0a', lockLight: '#d9541a',
-    strapBands: true,
-  },
-  // BauTier04: diamante (azul com veios claros)
-  [ObjectType.BAU_TIER04]: {
-    outline: '#0a1450',
-    lid: '#2f5fe0', lidLight: '#7ab6ff', lidDark: '#1e3cb0',
-    body: '#2a52cc', bodyLight: '#5f95ff', bodyDark: '#1a2f96',
-    band: '#9fe8ff', bandLight: '#ffffff', lock: '#ffffff', lockLight: '#b8f4ff',
-    sideBands: true,
-    extra({ px }) {
-      // brilhos de cristal
-      for (const [x, y] of [[5, 4], [11, 9], [4, 11], [9, 4], [10, 12]]) px(x, y, '#b8f4ff');
-      px(5, 10, '#8a5cff'); px(11, 5, '#8a5cff');
-    },
-  },
-  // BauTier05: arco-íris. Desenhado em tons de cinza; as cores são pintadas
-  // por cima a cada quadro, em onda da esquerda para a direita.
-  [ObjectType.BAU_TIER05]: {
-    lid: '#c8c8c8', lidLight: '#ffffff', lidDark: '#9a9a9a',
-    body: '#bcbcbc', bodyLight: '#e6e6e6', bodyDark: '#8c8c8c',
-    band: '#f0f0f0', bandLight: '#ffffff', lock: '#ffffff', lockLight: '#ffffff',
-    sideBands: true,
-  },
-};
-
 // ---------- Jaula ----------
 
 function drawCage({ rect, px }) {
@@ -367,8 +280,28 @@ function ghostSprite(src) {
 }
 SPRITES.bombGhost = ghostSprite(SPRITES.bomb);
 SPRITES.bombGhostSpark = ghostSprite(SPRITES.bombSpark);
-for (const [type, palette] of Object.entries(CHEST_PALETTES)) {
-  SPRITES[type] = makeSprite((api) => drawChest(api, palette));
+// Baús (0.9.52): desenhos do jogador, 18x16 (src/sprites/chests.js).
+function makeChestSprite({ palette, rows }) {
+  const c = document.createElement('canvas');
+  c.width = CHEST_SPRITE_W;
+  c.height = CHEST_SPRITE_H;
+  const g = c.getContext('2d');
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      const color = palette[row[x]];
+      if (color) { g.fillStyle = color; g.fillRect(x, y, 1, 1); }
+    }
+  });
+  return c;
+}
+for (const [type, grid] of Object.entries(CHEST_GRIDS)) SPRITES[type] = makeChestSprite(grid);
+
+// Desenha um baú (18x16) numa célula: 2x maior e centralizado, saindo 2 px
+// de cada lado para o pixel continuar inteiro (sem distorcer).
+function drawChestSprite(ctx, sprite, px, py, size) {
+  const scale = size / CHEST_SPRITE_H;
+  const w = CHEST_SPRITE_W * scale;
+  ctx.drawImage(sprite, px - (w - size) / 2, py, w, size);
 }
 
 const ICON_SPRITES = { bombas: SPRITES.bombSpark };
@@ -388,41 +321,27 @@ function statIcon(key) {
     + `<img class="stat-icon" src="${ICONS[key]}" alt=""></span>`;
 }
 
-// Baú arco-íris: pinta as cores por cima do sprite cinza, em onda da
-// esquerda para a direita, com um brilho branco passando.
-const RAINBOW_WAVE = ['#ff4d4d', '#ffa53a', '#ffe74c', '#4cd964', '#3fb6ff', '#8a6cff', '#ff5ed1'];
-const rainbowCanvas = document.createElement('canvas');
-rainbowCanvas.width = SPRITE_PX;
-rainbowCanvas.height = SPRITE_PX;
+// Baú Lendário (0.9.52): o desenho do jogador com uma faixa de brilho
+// passando a cada 2 s.
+const legendaryCanvas = document.createElement('canvas');
+legendaryCanvas.width = CHEST_SPRITE_W;
+legendaryCanvas.height = CHEST_SPRITE_H;
 
-function rainbowChestFrame(timeSeconds) {
-  const g = rainbowCanvas.getContext('2d');
+function legendaryChestFrame(timeSeconds) {
+  const g = legendaryCanvas.getContext('2d');
+  const W = CHEST_SPRITE_W, H = CHEST_SPRITE_H;
   g.globalCompositeOperation = 'source-over';
-  g.clearRect(0, 0, SPRITE_PX, SPRITE_PX);
-  g.drawImage(SPRITES[ObjectType.BAU_TIER05], 0, 0);
-  // faixas de cor que andam para a direita: o arco-íris inteiro cabe no
-  // baú e dá uma volta a cada 2,5 s. "multiply" mantém o sombreado e o
-  // contorno escuro; "destination-in" recorta de volta no formato do baú.
-  const cycle = 20; // px por arco-íris completo
-  const shift = ((timeSeconds / 2.5) % 1) * cycle;
-  const n = RAINBOW_WAVE.length;
-  const grad = g.createLinearGradient(shift - cycle * 2, 0, shift + cycle, 0);
-  for (let i = 0; i <= n * 3; i++) grad.addColorStop(i / (n * 3), RAINBOW_WAVE[i % n]);
-  g.globalCompositeOperation = 'multiply';
-  g.fillStyle = grad;
-  g.fillRect(0, 0, SPRITE_PX, SPRITE_PX);
-  g.globalCompositeOperation = 'destination-in';
+  g.clearRect(0, 0, W, H);
   g.drawImage(SPRITES[ObjectType.BAU_TIER05], 0, 0);
   g.globalCompositeOperation = 'source-atop';
-  // brilho: uma faixa clara diagonal passando a cada 2 s
   const t = (timeSeconds % 2) / 2;
-  const bx = -6 + t * 28;
-  g.globalAlpha = 0.55;
+  const bx = -6 + t * 32;
+  g.globalAlpha = 0.5;
   g.fillStyle = '#ffffff';
   g.beginPath();
-  g.moveTo(bx, 0); g.lineTo(bx + 3, 0); g.lineTo(bx - 3, 16); g.lineTo(bx - 6, 16);
+  g.moveTo(bx, 0); g.lineTo(bx + 3, 0); g.lineTo(bx - 3, H); g.lineTo(bx - 6, H);
   g.fill();
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
-  return rainbowCanvas;
+  return legendaryCanvas;
 }

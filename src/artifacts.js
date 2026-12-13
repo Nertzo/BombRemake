@@ -20,7 +20,7 @@ const ArtifactPower = Object.freeze({
   DANO_BAU: 'danoBau',          // +% de dano em baús
   DANO_JAULA: 'danoJaula',      // +% de dano em jaulas
   GIRO_OURO: 'giroOuro',        // +p.p. de chance de giro ao quebrar baú de ouro
-  PERK: 'perk',                 // % de chance de 1 Perk de Upgrade em baú de diamante/arco-íris
+  PERK: 'perk',                 // % de chance de 1 Perk de Upgrade em baú de Diamante/Lendário
   JAULA_RARIDADE: 'jaulaRaridade', // +p.p. em Raro, Lendário, Imortal e Arcano nas jaulas que quebra
   RECARGA: 'recarga',           // recarga da Bateria X% mais rápida
   CUSTO_BOMBA: 'custoBomba',    // bombas gastam X% menos Energia
@@ -69,14 +69,14 @@ const ARTIFACT_POWER_TEXT = Object.freeze({
   [ArtifactPower.DANO_BAU]: '+{v}% de Dano em Baús',
   [ArtifactPower.DANO_JAULA]: '+{v}% de Dano em Jaulas',
   [ArtifactPower.GIRO_OURO]: '+{v}% de chance de +1 Giro em Baús de Ouro',
-  [ArtifactPower.PERK]: '{v}% de chance de 1 Perk de Upgrade em Baús de Diamante e Arco-íris',
+  [ArtifactPower.PERK]: '{v}% de chance de 1 Perk de Upgrade em Baús de Diamante e Lendário',
   [ArtifactPower.JAULA_RARIDADE]: '+{v}% de heróis Raro, Lendário, Imortal e Arcano nas Jaulas',
   [ArtifactPower.RECARGA]: 'Recarrega a Bateria {v}% mais rápido',
   [ArtifactPower.CUSTO_BOMBA]: 'Bombas gastam {v}% menos Energia',
   [ArtifactPower.DANO_CRIATURA]: '+{v}% de Dano em Criaturas (Aventura)',
   [ArtifactPower.DANO_CHEFAO]: '+{v}% de Dano em Chefões (Aventura)',
-  [ArtifactPower.CHAVE_RUBI]: '+{v}% de chance de Chave em Baús de Rubi (Aventura)',
-  [ArtifactPower.CHAVE_SAFIRA]: '+{v}% de chance de Chave em Baús de Safira (Aventura)',
+  [ArtifactPower.CHAVE_RUBI]: '+{v}% de chance de Chave em Baús Vermelhos (Aventura)',
+  [ArtifactPower.CHAVE_SAFIRA]: '+{v}% de chance de Chave em Baús Azuis (Aventura)',
 });
 // Poderes ainda sem efeito no jogo (aparecem como "Aventura").
 const ARTIFACT_FUTURE_POWERS = Object.freeze([ArtifactPower.DANO_CRIATURA, ArtifactPower.DANO_CHEFAO, ArtifactPower.CHAVE_RUBI, ArtifactPower.CHAVE_SAFIRA]);

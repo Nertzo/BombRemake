@@ -10,9 +10,10 @@ const COLORS = {
 function drawObject(ctx, obj, px, py) {
   const s = TILE_SIZE;
   const sprite = obj.type === ObjectType.BAU_TIER05
-    ? rainbowChestFrame(performance.now() / 1000) // brilho em onda, animado
+    ? legendaryChestFrame(performance.now() / 1000) // brilho passando, animado
     : SPRITES[obj.type];
-  if (sprite) ctx.drawImage(sprite, px, py, s, s);
+  if (sprite && sprite.width === CHEST_SPRITE_W) drawChestSprite(ctx, sprite, px, py, s);
+  else if (sprite) ctx.drawImage(sprite, px, py, s, s);
   if (obj.type === ObjectType.PAREDE || obj.type === ObjectType.DESTRUTIVO) return;
 
   // Barra de vida de baús e jaulas (só quando já tomaram dano)

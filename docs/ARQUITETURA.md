@@ -45,11 +45,12 @@ em `src/game/` e adicione no `index.html` logo depois das outras).
 
 | Arquivo | O que tem |
 |---|---|
-| `sprites.js` | `makeSprite`, chão, parede, bloco, baús, jaula, bomba, ícones de atributo, baú arco-íris |
+| `sprites.js` | `makeSprite`, chão, parede, bloco, baús, jaula, bomba, ícones de atributo, Baú Lendário |
 | `sprites/hero-front.js` | Desenho de frente de cada herói |
 | `sprites/hero-side-back.js` | Desenho de lado e de costas |
 | `sprites/heroes.js` | Quadros de caminhada, refinamento, `heroSprite()`, retratos |
 | `sprites/coins.js` | Moeda, moeda voando e Essência |
+| `sprites/chests.js` | Baús 18x16 (desenhos do jogador), inclusive os da Aventura (carregado antes de `sprites.js`) |
 | `sprites/rarity.js` | Gemas de raridade (carregado depois de `render.js`, que tem as cores) |
 
 ## Interface (`src/ui/`)
