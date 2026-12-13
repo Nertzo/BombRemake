@@ -78,6 +78,21 @@ function populateMap(map, rng = Math.random, bonuses = {}) {
   ensurePriorityObject(map, rng);
 }
 
+// Vida dos objetos cresce com os mapas concluídos (0.9.81): +1% por mapa,
+// sem juros (100 mapas = 2x). Vale para blocos, baús e jaulas.
+const MAP_HP_GROWTH_PER_MAP = 0.01;
+function mapHpMultiplier(mapsCompleted) {
+  return 1 + MAP_HP_GROWTH_PER_MAP * Math.max(0, mapsCompleted || 0);
+}
+function scaleMapHp(map, mult) {
+  if (mult <= 1) return;
+  for (const o of map.cells) {
+    if (!o || !o.maxHp) continue;
+    o.maxHp = Math.max(1, Math.round(o.maxHp * mult));
+    o.hp = o.maxHp;
+  }
+}
+
 // O mapa reseta quando não há mais baús nem jaulas. Se o sorteio não gerou
 // nenhum, um bloco (ou célula vazia) aleatório vira um BauTier01.
 function ensurePriorityObject(map, rng = Math.random) {

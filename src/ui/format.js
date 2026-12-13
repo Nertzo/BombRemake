@@ -9,7 +9,7 @@ function describeCell(x, y) {
   if (!obj) parts.push('Vazio');
   else {
     const def = getObjectDef(obj.type);
-    if (obj.type === ObjectType.DESTRUTIVO) parts.push(obj.type, 'Qualquer explosão destrói');
+    if (obj.type === ObjectType.DESTRUTIVO && obj.maxHp <= 1) parts.push(obj.type, 'Qualquer explosão destrói');
     else parts.push(obj.type, def.destructible ? `Vida ${fmt(obj.hp)}/${obj.maxHp}` : 'Indestrutível');
     if (def.coins) parts.push(`Drop ${def.coins.toLocaleString('pt-BR')} moeda(s)`);
   }
@@ -125,7 +125,11 @@ function starsBadge(h) {
 
 function elevationAction(h) {
   const cost = heroElevationCost(h);
-  if (cost === null) return { label: `Elevação ${pixelStar()}${HERO_MAX_STARS}/${HERO_MAX_STARS} · máxima`, act: 'elevate', cls: 'secondary elevate', disabled: true };
+  if (cost === null) {
+    const limit = heroStarLimit(h);
+    return { label: limit ? `Elevação ${pixelStar()}${h.stars || 0}/${limit} · máxima (${h.rarity})` : `Elevação · indisponível (${h.rarity})`,
+      act: 'elevate', cls: 'secondary elevate', disabled: true };
+  }
   return {
     label: `Elevação ${pixelStar()}${(h.stars || 0) + 1} · ${cost.toLocaleString('pt-BR')} Essências`,
     act: 'elevate', cls: 'secondary elevate', disabled: game.essence.coins + 1e-9 < cost,

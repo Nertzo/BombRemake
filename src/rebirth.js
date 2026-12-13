@@ -1,19 +1,19 @@
 // Renascer (0.9.11): reset completo da conta em troca de bônus permanentes.
 //
-// - Meta: 100.000 moedas no 1º Renascer; cada Renascer sobe a meta 25%,
-//   arredondando para cima (100.000 → 125.000 → 156.250 → 195.313 ...).
+// - Meta: 1.000.000 de moedas no 1º Renascer (0.9.81; antes 100.000); cada
+//   Renascer sobe a meta 25%, arredondando para cima (1.000.000 → 1.250.000 ...).
 // - Ao Renascer, cada bônus abaixo soma de novo (são cumulativos e nunca
 //   resetam).
 // - 0.9.63: o progresso conta o TOTAL de moedas ganhas na run (desde o
 //   último Renascer), não o saldo. Renascer não custa nada. Quem passar de
 //   várias metas seguidas na mesma run ganha 1 ponto de Renascer por meta
-//   (ex.: 100.000 + 125.000 = 225.000 ganhos → 2 pontos).
+//   (ex.: 1.000.000 + 1.250.000 = 2.250.000 ganhos → 2 pontos).
 // - Debuff de rendimento: com o total da run acima de 125% da meta, todos
 //   os ganhos de moedas e Essência caem (-20% / -50% / -80%). Bônus de
 //   porcentagem (habilidade Mais Ganho e os bônus do Renascer) não são
 //   cortados pelo debuff: eles somam por fora e diminuem o efeito dele.
 
-const REBIRTH_FIRST_GOAL = 100000;
+const REBIRTH_FIRST_GOAL = 1000000; // 0.9.81 (antes 100.000)
 const REBIRTH_GOAL_GROWTH = 1.25;
 
 // Bônus ganhos a CADA Renascer.

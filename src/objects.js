@@ -61,7 +61,7 @@ const OBJECT_DEFS = Object.freeze({
     category: Category.DESTRUTIVO,
     passage: Passage.COM_HABILIDADE,
     destructible: true,
-    hpOptions: [1], // 0.8.4v: qualquer explosão destrói
+    hpOptions: [1], // 0.8.4v: qualquer explosão destrói (0.9.81: a vida cresce +1% por mapa concluído)
     coins: 0, // blocos não dão moedas
   },
   [ObjectType.BAU_TIER01]: {
