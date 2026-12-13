@@ -7,11 +7,21 @@ const COLORS = {
   hover: 'rgba(255, 255, 255, 0.35)',
 };
 
-function drawObject(ctx, obj, px, py) {
+// Tema Dungeon (0.9.53): coluna de pedra no lugar da parede e, nos blocos,
+// caixa ou vaso (escolhido pela posição, sempre o mesmo na mesma célula).
+function themedSprite(obj, theme, cx, cy) {
+  if (theme !== MapTheme.DUNGEON) return null;
+  if (obj.type === ObjectType.PAREDE) return DUNGEON_SPRITES.wall;
+  if (obj.type === ObjectType.DESTRUTIVO) return ((cx * 7 + cy * 13) % 5 === 0) ? DUNGEON_SPRITES.pot : DUNGEON_SPRITES.block;
+  return null;
+}
+
+function drawObject(ctx, obj, px, py, theme = MapTheme.PADRAO) {
   const s = TILE_SIZE;
-  const sprite = obj.type === ObjectType.BAU_TIER05
-    ? legendaryChestFrame(performance.now() / 1000) // brilho passando, animado
-    : SPRITES[obj.type];
+  const sprite = themedSprite(obj, theme, px / s, py / s)
+    || (obj.type === ObjectType.BAU_TIER05
+      ? legendaryChestFrame(performance.now() / 1000) // brilho passando, animado
+      : SPRITES[obj.type]);
   if (sprite && sprite.width === CHEST_SPRITE_W) drawChestSprite(ctx, sprite, px, py, s);
   else if (sprite) ctx.drawImage(sprite, px, py, s, s);
   if (obj.type === ObjectType.PAREDE || obj.type === ObjectType.DESTRUTIVO) return;
@@ -32,14 +42,16 @@ let floorCache = null;
 function floorLayer(map) {
   const w = map.cols * TILE_SIZE;
   const h = map.rows * TILE_SIZE;
-  if (floorCache && floorCache.width === w && floorCache.height === h) return floorCache;
+  if (floorCache && floorCache.width === w && floorCache.height === h && floorCache.theme === map.theme) return floorCache;
   floorCache = document.createElement('canvas');
+  floorCache.theme = map.theme;
+  const tile = map.theme === MapTheme.DUNGEON ? DUNGEON_SPRITES.floor : SPRITES.floor;
   floorCache.width = w;
   floorCache.height = h;
   const g = floorCache.getContext('2d');
   g.imageSmoothingEnabled = false;
   for (let y = 0; y < map.rows; y++) {
-    for (let x = 0; x < map.cols; x++) g.drawImage(SPRITES.floor, x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+    for (let x = 0; x < map.cols; x++) g.drawImage(tile, x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
   }
   return floorCache;
 }
@@ -51,7 +63,7 @@ function drawMap(ctx, map, hover) {
   for (let y = 0; y < map.rows; y++) {
     for (let x = 0; x < map.cols; x++) {
       const obj = map.getObject(x, y);
-      if (obj) drawObject(ctx, obj, x * TILE_SIZE, y * TILE_SIZE);
+      if (obj) drawObject(ctx, obj, x * TILE_SIZE, y * TILE_SIZE, map.theme);
     }
   }
 
