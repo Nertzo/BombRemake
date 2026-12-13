@@ -34,6 +34,7 @@ const ABILITY_DESCRIPTIONS = {
   [Ability.CHANCE_BAU]: '+5% de baús no próximo mapa',
   [Ability.CHANCE_JAULA]: '+5% de jaulas no próximo mapa',
   [Ability.MAIS_GANHO]: '+10% de moedas nos baús que destrói',
+  [Ability.BOMBA_FANTASMA]: 'Bomba onde já tem bomba; ninguém fica preso',
 };
 
 // Menu do herói selecionado no mapa: status e habilidades.

@@ -89,11 +89,14 @@ function drawBombs(ctx, game) {
     const spark = Math.floor(game.time * 8) % 2 === 0;
     ctx.imageSmoothingEnabled = false;
     // sombra no chão
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillStyle = b.ghost ? 'rgba(20,60,140,0.22)' : 'rgba(0,0,0,0.3)';
     ctx.beginPath();
     ctx.ellipse(cx, cy + s * 0.36, s * 0.3, s * 0.09, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.drawImage(spark ? SPRITES.bombSpark : SPRITES.bomb, cx - size / 2, cy - size / 2, size, size);
+    // Bomba Fantasma flutua um pouco
+    const gy = b.ghost ? Math.sin(game.time * 3 + b.x) * s * 0.04 : 0;
+    const sprite = b.ghost ? (spark ? SPRITES.bombGhostSpark : SPRITES.bombGhost) : (spark ? SPRITES.bombSpark : SPRITES.bomb);
+    ctx.drawImage(sprite, cx - size / 2, cy - size / 2 + gy, size, size);
   }
 }
 

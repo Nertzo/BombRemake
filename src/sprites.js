@@ -348,6 +348,25 @@ const SPRITES = {
   bomb: makeSprite((api) => drawBomb(api, false)),
   bombSpark: makeSprite((api) => drawBomb(api, true)),
 };
+// Bomba Fantasma (0.9.44): a mesma bomba, azulada e 20% transparente.
+function ghostSprite(src) {
+  return makeSprite(({ g }) => {
+    g.drawImage(src, 0, 0);
+    const img = g.getImageData(0, 0, src.width, src.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const lum = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255;
+      d[i] = Math.round(24 + lum * 200);
+      d[i + 1] = Math.round(52 + lum * 196);
+      d[i + 2] = Math.round(150 + lum * 105);
+      d[i + 3] = Math.round(d[i + 3] * 0.8);
+    }
+    g.putImageData(img, 0, 0);
+  }, src.width);
+}
+SPRITES.bombGhost = ghostSprite(SPRITES.bomb);
+SPRITES.bombGhostSpark = ghostSprite(SPRITES.bombSpark);
 for (const [type, palette] of Object.entries(CHEST_PALETTES)) {
   SPRITES[type] = makeSprite((api) => drawChest(api, palette));
 }

@@ -157,18 +157,31 @@ class GameCombatPart {
     return this.bombs.find((b) => b.x === x && b.y === y) || null;
   }
 
+  // Bomba "sólida" na célula: bloqueia a passagem e pode ser chutada.
+  // Bombas Fantasma (0.9.44) não contam: qualquer herói atravessa.
+  solidBombAt(x, y) {
+    return this.bombs.find((b) => b.x === x && b.y === y && !b.ghost) || null;
+  }
+
+  // O herói pode colocar bomba nesta célula? Com Bomba Fantasma, mesmo que
+  // já tenha bomba nela; sem a habilidade, só em célula sem bomba.
+  canBombCell(hero, x, y) {
+    if (!this.map.isEmpty(x, y)) return false;
+    return hero.abilities.has(Ability.BOMBA_FANTASMA) || !this.bombAt(x, y);
+  }
+
   // Herói pode entrar na célula? Paredes nunca; objetos e bombas são
   // "Não Atravessáveis", a não ser com a habilidade Atravessar Bloco.
   canHeroEnter(hero, x, y) {
     const passBlocks = hero.abilities.has(Ability.ATRAVESSAR_BLOCO);
     if (!this.map.canPass(x, y, { canPassObstacles: passBlocks })) return false;
-    if (this.bombAt(x, y) && !passBlocks) return false;
+    if (this.solidBombAt(x, y) && !passBlocks) return false;
     return true;
   }
 
-  // Célula livre para uma bomba deslizar ou ser colocada.
+  // Célula livre para uma bomba deslizar (Bombas Fantasma não seguram).
   isFreeForBomb(x, y) {
-    return this.map.isEmpty(x, y) && !this.bombAt(x, y);
+    return this.map.isEmpty(x, y) && !this.solidBombAt(x, y);
   }
 
   // ---------- Bombas ----------
@@ -177,7 +190,7 @@ class GameCombatPart {
     return hero.moveTo === null
       && hasEnergyForBomb(hero)
       && hero.activeBombs < hero.stats.bombas
-      && this.isFreeForBomb(hero.x, hero.y);
+      && this.canBombCell(hero, hero.x, hero.y);
   }
 
   placeBomb(hero) {
@@ -204,6 +217,7 @@ class GameCombatPart {
       bauBonus: hero.abilities.has(Ability.DANO_BAU) ? ABILITY_VALUES.danoBauBonus : 0,
       jaulaBonus: hero.abilities.has(Ability.DANO_JAULA) ? ABILITY_VALUES.danoJaulaBonus : 0,
       coinBonus: hero.abilities.has(Ability.MAIS_GANHO) ? ABILITY_VALUES.maisGanhoBonus : 0,
+      ghost: hero.abilities.has(Ability.BOMBA_FANTASMA),
       slide: null,
       reserved: [],
     };
@@ -246,7 +260,8 @@ class GameCombatPart {
         const b = this.bombAt(cx, cy);
         if (obj) hits.push({ x: cx, y: cy, obj });
         if (b) bombs.push(b);
-        if ((obj || b) && !pierce) break;
+        // Bomba Fantasma explode junto, mas não segura a explosão.
+        if ((obj || (b && !b.ghost)) && !pierce) break;
       }
     }
     return { cells, hits, bombs };
@@ -298,7 +313,7 @@ class GameCombatPart {
   // Arremessar Bomba: o herói anda em direção à bomba e ela desliza até
   // encontrar um objeto, outra bomba ou a borda do mapa.
   canKick(bomb, dx, dy) {
-    return !bomb.slide && this.isFreeForBomb(bomb.x + dx, bomb.y + dy);
+    return !bomb.ghost && !bomb.slide && this.isFreeForBomb(bomb.x + dx, bomb.y + dy);
   }
 
   kick(bomb, dx, dy) {

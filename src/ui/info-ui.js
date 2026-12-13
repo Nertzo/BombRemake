@@ -25,6 +25,7 @@ const ABILITY_GLOSSARY = {
   [Ability.CHANCE_BAU]: '+5% de baús no próximo mapa. Vale uma vez só, se algum herói trabalhando no mapa tiver a habilidade quando o mapa é gerado (não soma entre heróis).',
   [Ability.CHANCE_JAULA]: '+5% de jaulas no próximo mapa. Vale uma vez só, se algum herói trabalhando no mapa tiver a habilidade quando o mapa é gerado (não soma entre heróis).',
   [Ability.MAIS_GANHO]: '+10% de moedas nos baús que as bombas do herói destroem.',
+  [Ability.BOMBA_FANTASMA]: 'As bombas do herói são fantasmas: ele pode colocá-las numa célula que já tem bomba, qualquer herói atravessa elas e elas não podem ser chutadas (Arremessar Bomba). A explosão é normal e não é segurada por outras Bombas Fantasma.',
 };
 
 const ATTRIBUTE_GLOSSARY = {

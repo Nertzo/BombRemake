@@ -396,6 +396,16 @@ const ABILITY_ICON_DRAW = {
     drawAt(api, 3, 3, drawCoinIcon);
     drawUpArrow(api, 15, 13);
   },
+  // Bomba Fantasma (0.9.44): bomba no centro, azulada e 20% transparente.
+  [Ability.BOMBA_FANTASMA](api) {
+    drawIconBackground(api, '#fff6e0', '#2a8a7a');
+    const { g } = api;
+    // rastro fantasma atrás da bomba
+    g.globalAlpha = 0.35;
+    g.drawImage(SPRITES.bombGhost, 2, 5);
+    g.globalAlpha = 1;
+    g.drawImage(SPRITES.bombGhostSpark, 4, 4);
+  },
 };
 
 const ABILITY_ICONS = {};
