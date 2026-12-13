@@ -38,7 +38,7 @@ $('house-tier-select').addEventListener('change', (e) => {
 // Chances com o bônus do Renascer (0.9.11), quando houver.
 $('shop-chances').innerHTML = currentRarityChances()
   .filter((r) => r.chance > 0) // Mega e acima: só pela Evolução
-  .map((r) => `<span><i style="background:${rarityColor(r.rarity)}"></i>${r.rarity} · ${r.chance.toLocaleString('pt-BR', { maximumFractionDigits: 3 })}%</span>`)
+  .map((r) => `<span>${rarityIcon(r.rarity)}${r.rarity} · ${r.chance.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}%</span>`)
   .join('');
 
 const PLACE_LABELS = { [HeroPlace.DEPOSITO]: 'Depósito de Heróis', [HeroPlace.LIBERTAR]: 'Libertar' };

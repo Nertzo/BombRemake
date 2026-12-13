@@ -18,12 +18,13 @@ const Rarity = Object.freeze([
 // 0.9.8v: Mega, Super Mega, Místico e Super Místico saíram do sorteio (chance
 // 0): só se chega a eles pela Evolução no Laboratório.
 const RARITY_CHANCES = Object.freeze([
-  { rarity: 'Comum', chance: 82.858 },
-  { rarity: 'Raro', chance: 10.36 },
-  { rarity: 'Super Raro', chance: 5.18 },
-  { rarity: 'Épico', chance: 1.04 },
-  { rarity: 'Lendário', chance: 0.52 },
-  { rarity: 'Super Lendário', chance: 0.04 },
+  // 0.9.43: o Comum fica com o resto para a soma dar 100%.
+  { rarity: 'Comum', chance: 95.5879 },
+  { rarity: 'Raro', chance: 2.6667 },
+  { rarity: 'Super Raro', chance: 1.3333 },
+  { rarity: 'Épico', chance: 0.2679 },
+  { rarity: 'Lendário', chance: 0.1339 },
+  { rarity: 'Super Lendário', chance: 0.0103 },
   { rarity: 'Mega', chance: 0 },
   { rarity: 'Super Mega', chance: 0 },
   { rarity: 'Místico', chance: 0 },

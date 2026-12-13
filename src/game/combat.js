@@ -1,6 +1,10 @@
 // Parte da classe Game (src/game.js): Combate no mapa: dano, bombas, explosões, chute e heróis travados.
 // Os métodos entram em Game.prototype via mixIntoGame (mesma ordem de carregamento do index.html).
 
+// Blocos (0.9.43): 1% de chance de soltar 0,01 moeda e 0,01 Essência.
+const BLOCK_DROP_CHANCE = 0.01;
+const BLOCK_DROP_AMOUNT = 0.01;
+
 class GameCombatPart {
   // Dano em uma célula. Se destruir o objeto, as moedas dele vão para a carteira.
   // bomb: a bomba que causou o dano (Mais Ganho do dono: +10% de moedas no baú).
@@ -34,6 +38,12 @@ class GameCombatPart {
       if (def.category === Category.DESTRUTIVO) {
         this.trackMission(MissionCounter.BLOCOS);
         this.stats.blocks++;
+        // 0.9.43: 1% de chance de soltar 0,01 moeda e 0,01 Essência.
+        if (this.rng() < BLOCK_DROP_CHANCE) {
+          this.earnCoins(BLOCK_DROP_AMOUNT);
+          this.earnEssence(BLOCK_DROP_AMOUNT);
+          this.popups.push({ x, y, text: '+0,01', color: '#ffd84a', timer: COIN_POPUP_SECONDS, duration: COIN_POPUP_SECONDS });
+        }
         // 0,1% de chance de cair um cupom de desconto para a Loja de heróis.
         if (this.rng() < COUPON_DROP_CHANCE + this.rebirthBonus.coupon) {
           const discount = rollCoupon(this.rng);
