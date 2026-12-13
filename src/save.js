@@ -215,7 +215,8 @@ function restoreGame(data) {
   // Mapa: mesmo layout e mesma vida dos objetos de quando foi salvo
   game.mapNumber = data.map.number;
   game.mapBonuses = data.map.bonuses || {};
-  game.map.theme = Object.values(MapTheme).includes(data.map.theme) ? data.map.theme : MapTheme.PADRAO;
+  // Save antigo (sem tema ou com o tema Padrão, que saiu na 0.9.60): sorteia um tema.
+  game.map.theme = MAP_THEME_LIST.includes(data.map.theme) ? data.map.theme : randomMapTheme();
   game.map.cells = data.map.cells.map((c) => {
     if (!c) return null;
     const type = LEGACY_OBJECT_TYPES[c.t] || c.t;

@@ -20,7 +20,7 @@ function renderPanels() {
     wrap.classList.toggle('dungeon', theme === MapTheme.DUNGEON);
     wrap.classList.toggle('armazem', theme === MapTheme.ARMAZEM);
     wrap.classList.toggle('santuario', theme === MapTheme.SANTUARIO);
-    $('map-title').textContent = `Mapa nº ${game.mapNumber}${theme !== MapTheme.PADRAO ? ` · ${MAP_THEME_NAMES[theme]}` : ''} · ${game.mapsCompleted} mapa(s) concluído(s)`
+    $('map-title').textContent = `Mapa nº ${game.mapNumber} · ${MAP_THEME_NAMES[theme]} · ${game.mapsCompleted} mapa(s) concluído(s)`
       + (bonusText ? ` · habilidades neste mapa: ${bonusText}` : '');
     $('info').textContent = Object.values(ObjectType).map((t) => `${t}: ${counts[t] || 0}`).join(' · ');
     $('cell-info').textContent = hover

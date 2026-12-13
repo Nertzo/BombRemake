@@ -28,7 +28,7 @@ function themedSprite(obj, theme, cx, cy) {
   return null;
 }
 
-function drawObject(ctx, obj, px, py, theme = MapTheme.PADRAO) {
+function drawObject(ctx, obj, px, py, theme = MapTheme.DUNGEON) {
   const s = TILE_SIZE;
   const sprite = themedSprite(obj, theme, px / s, py / s)
     || (obj.type === ObjectType.BAU_TIER05

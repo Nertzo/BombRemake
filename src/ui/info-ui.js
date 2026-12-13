@@ -190,8 +190,8 @@ function buildGlossary() {
         return [infoSprite(SPRITES[t]), CHEST_NAMES[t], fmtN(def.hpOptions[0]), `${fmtN(def.coins)} moedas + ${essenceIcon()} 0,01 a 1,00 Essência${extra}`, pctN(spawnChance(t))];
       }),
       [infoSprite(SPRITES[ObjectType.JAULA]), 'Jaula', fmtN(OBJECT_DEFS[ObjectType.JAULA].hpOptions[0]), '1 herói preso (chances da Loja)', pctN(spawnChance(ObjectType.JAULA))],
-      [infoSprite(SPRITES[ObjectType.DESTRUTIVO]), 'Bloco', '1', `${pctN(COUPON_DROP_CHANCE, 1)} de chance de cupom · ${pctN(BLOCK_DROP_CHANCE, 0)} de chance de 0,01 moeda + ${essenceIcon()} 0,01 Essência`, pctN(spawnChance(ObjectType.DESTRUTIVO))],
-      [infoSprite(SPRITES[ObjectType.PAREDE]), 'Parede', 'Indestrutível', '—', 'Fixa'],
+      [infoSprite(DUNGEON_SPRITES.block), 'Bloco', '1', `${pctN(COUPON_DROP_CHANCE, 1)} de chance de cupom · ${pctN(BLOCK_DROP_CHANCE, 0)} de chance de 0,01 moeda + ${essenceIcon()} 0,01 Essência`, pctN(spawnChance(ObjectType.DESTRUTIVO))],
+      [infoSprite(DUNGEON_SPRITES.wall), 'Parede', 'Indestrutível', '—', 'Fixa'],
     ],
   ) + `<p>${essenceIcon()} <b>Essência:</b> moeda azul nova. Todo baú dá um valor sorteado entre 0,01 e 1,00 (também sai na Roleta). Ela paga a Elevação (50 Essências na 1ª Estrela e +50 a cada uma), a Ascensão e a Evolução para Além, Celestial, Divino e Cósmico.</p>
     <p><b>Cupons de desconto</b> (só para comprar heróis na Loja): ${COUPONS.map((c) => `${c.discount}% (${fmtN(c.chance)}% dos cupons)`).join(' · ')}.</p>
