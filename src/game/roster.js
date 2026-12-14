@@ -101,7 +101,7 @@ class GameRosterPart {
     return { hero, place: HeroPlace.LIBERTAR };
   }
 
-  // Compra na Loja (x1, x10 ou x15).
+  // Compra na Loja (x1, x10, x15, x30, x50 ou x100).
   // - { error: 'depot_full' }: sem nenhuma vaga (nada é cobrado);
   // - { error: 'no_coins' }: sem saldo;
   // - { results: [{ hero, place }] }: todos couberam;

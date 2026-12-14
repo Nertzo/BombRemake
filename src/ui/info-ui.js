@@ -216,7 +216,7 @@ function buildGlossary() {
   sections.push(infoSection(infoTitle('loja', 'Loja'), `
     <ul>
       <li>Cada herói custa <b>${SHOP_HERO_PRICE} moedas</b>; a raridade é sorteada com as chances da tabela "Raridades". Compre 1, 10 ou 15 de uma vez.</li>
-      <li>Um cupom vale para a compra inteira (x1, x10 ou x15) e é gasto na compra.</li>
+      <li>Um cupom vale para a compra inteira (x1, x10, x15, x30, x50 ou x100) e é gasto na compra.</li>
       <li>Com o Banco cheio, os heróis comprados vão para o Depósito de Heróis.</li>
     </ul>`));
 
