@@ -23,6 +23,7 @@ const REBIRTH_BONUS = Object.freeze({
   rareHero: 0.2,      // 0.9.43: +0,2 ponto percentual em Raro, Lendário, Imortal e Arcano (sai do Comum)
   spinTicket: 0.005,  // +0,5 ponto percentual de giro da Roleta no baú de ouro
   coupon: 0.005,      // +0,5 ponto percentual de cupom nos blocos
+  offlineHours: 2,    // 0.9.86: +2 horas no limite do progresso offline (24 h + 2 h por ponto)
 });
 const REBIRTH_RARE_HERO_RARITIES = Object.freeze(['Raro', 'Lendário', 'Imortal', 'Arcano']);
 

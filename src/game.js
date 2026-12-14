@@ -208,6 +208,11 @@ class Game {
     if (!Number.isFinite(dt) || dt <= 0) return; // 0.9.9i: tempo inválido não anda o jogo
     this.time += dt;
     this.stats.playSeconds += dt;
+    this.tickIncomeLog(dt); // ritmo recente para o progresso offline (0.9.85)
+    // Segundos de herói no mapa com Energia para bombas (gasto por segundo trabalhando).
+    let working = 0;
+    for (const h of this.mapHeroes) if (hasEnergyForBomb(h)) working++;
+    this.recordIncome('workSec', working * dt);
     if (this.wallet.coins > this.stats.bestCoins) this.stats.bestCoins = this.wallet.coins;
     for (const bomb of [...this.bombs]) {
       // Uma bomba que explodiu em cadeia neste mesmo quadro já saiu da lista:
@@ -260,6 +265,7 @@ class Game {
       if (this.bombs.length === 0 && !this.hasPriorityLeft()) {
         this.resetTimer = MAP_RESET_DELAY_SECONDS;
         this.completeMap();
+        this.recordIncome('maps');
       }
     } else {
       this.resetTimer -= dt;
