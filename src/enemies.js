@@ -7,6 +7,9 @@
 //   3 evaporar (8) · 4 dano, piscando em vermelho (8)
 // As criaturas têm uma só vista (3/4, virada para a direita): andar para a
 // esquerda espelha o desenho; para frente e para trás usa a mesma vista.
+// 0.9.84: essas folhas ficam para as cartas dos Inimigos e Chefões. No mapa,
+// os inimigos usam os sprites 16x16 no estilo dos heróis, com frente, lado
+// e costas (src/sprites/enemy-chibi.js, enemyChibiSprite).
 
 const ENEMY_CELL = 80;
 const ENEMY_ANIMS = Object.freeze({
