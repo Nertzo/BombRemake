@@ -2,13 +2,13 @@
 //
 // Um botão "Compra": cada herói custa SHOP_HERO_PRICE moedas e a raridade é
 // sorteada com a tabela RARITY_CHANCES (heroes.js). Ao lado, um seletor de
-// quantidade (x1, x10, x15) compra vários de uma vez, pelo preço proporcional.
+// quantidade (x1, x10, x15, x30, x50, x100) compra vários de uma vez, pelo preço proporcional.
 
 const SHOP_HERO_PRICE = 100; // 0.9.13 (antes 10)
-const SHOP_QUANTITIES = Object.freeze([1, 10, 15]);
+const SHOP_QUANTITIES = Object.freeze([1, 10, 15, 30, 50, 100]); // 0.9.88: +x30, x50 e x100
 
 // Cupons de desconto: caem dos Objeto_Destrutivo (0,1% por bloco destruído)
-// e valem só para a compra de heróis. Um cupom por compra (x1, x10 ou x15).
+// e valem só para a compra de heróis. Um cupom por compra (qualquer quantidade).
 const COUPON_DROP_CHANCE = 0.001;
 const COUPONS = Object.freeze([
   { discount: 5, chance: 80 },
@@ -61,7 +61,7 @@ class Shop {
     this.selectedCoupon = this.coupons[discount] > 0 ? discount : 0;
   }
 
-  // Alterna x1 -> x10 -> x15 -> x1.
+  // Alterna x1 -> x10 -> x15 -> x30 -> x50 -> x100 -> x1.
   cycleQuantity() {
     const i = SHOP_QUANTITIES.indexOf(this.quantity);
     this.quantity = SHOP_QUANTITIES[(i + 1) % SHOP_QUANTITIES.length];

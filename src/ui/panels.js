@@ -95,7 +95,7 @@ function renderPanels() {
     }
     if (Number(couponSelect.value) !== discount) couponSelect.value = String(discount);
     $('shop-coupon-note').textContent = totalCoupons
-      ? `Você tem ${totalCoupons} cupom(ns). Um cupom por compra (x1, x10 ou x15).`
+      ? `Você tem ${totalCoupons} cupom(ns). Um cupom por compra (x1 a x100).`
         + (discount ? ` Com o cupom de ${discount}%, você economiza ${(shop.basePrice - shop.price).toLocaleString('pt-BR')} moeda(s).` : '')
       : 'Nenhum cupom. Blocos destruídos têm 0,1% de chance de deixar um cupom de desconto.';
 
