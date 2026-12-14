@@ -9,8 +9,10 @@ class GameLabPart {
   // Funde vários heróis da direita no da esquerda, um por um.
   // Retorna o total ganho, ou null se algum não puder ser fundido.
   // 0.9.9f: custa a soma de heroFusionCost dos heróis da direita.
-  fusionCost(rights) {
-    return rights.reduce((sum, r) => sum + heroFusionCost(r), 0);
+  // 0.9.82: com o herói da esquerda, cada fusão sai 1% mais cara que a
+  // anterior (heroFusionMultiplier), contando as que ele já recebeu.
+  fusionCost(rights, left = null) {
+    return rights.reduce((sum, r, i) => sum + Math.ceil(heroFusionCost(r) * heroFusionMultiplier(left, i)), 0);
   }
 
   fusionEssenceCost(rights) {
@@ -22,7 +24,7 @@ class GameLabPart {
     if (!rights.every((r) => this.canFuse(left, r))) return null;
     const essence = this.fusionEssenceCost(rights);
     if (this.essence.coins + 1e-9 < essence) return null;
-    if (!this.wallet.spend(this.fusionCost(rights))) return null;
+    if (!this.wallet.spend(this.fusionCost(rights, left))) return null;
     if (essence) this.essence.spend(essence);
     const total = { poder: 0, velocidade: 0, estamina: 0 };
     for (const r of rights) {
@@ -48,8 +50,75 @@ class GameLabPart {
     }
     // O custo de quem foi fundido passa a fazer parte do custo do herói.
     left.fusionCostExtra = (left.fusionCostExtra || 0) + heroFusionCost(right);
+    left.fusionCount = (left.fusionCount || 0) + 1;
     this.removeOwnedHero(right);
     return gained;
+  }
+
+  // ---------- Laboratório · Evolução em lote (0.9.83) ----------
+  // Evolui de uma vez, em cascata, os heróis de uma raridade até outra:
+  // em cada raridade, a cada 11 heróis o mais forte é o principal e os 10
+  // mais fracos são gastos; os que evoluem entram na raridade seguinte.
+  // Para quando faltam heróis, moedas ou Essência.
+  // useBank: false = só heróis do Depósito; true = Depósito e Banco.
+  evolutionBatchPool(useBank = false) {
+    return useBank ? [...this.depot, ...this.heroes] : [...this.depot];
+  }
+
+  planEvolutionBatch(from, to, useBank = false) {
+    const fi = Rarity.indexOf(from);
+    const ti = Rarity.indexOf(to);
+    if (fi < 0 || ti <= fi) return null;
+    const pool = this.evolutionBatchPool(useBank);
+    let coins = this.wallet.coins + 1e-9;
+    let ess = this.essence.coins + 1e-9;
+    const plan = { steps: [], coins: 0, essence: 0, stop: null, final: 0 };
+    let carried = 0;
+    for (let i = fi; i < ti; i++) {
+      const r = Rarity[i];
+      const have = pool.filter((h) => h.rarity === r).length + carried;
+      let count = Math.floor(have / (EVOLUTION_COST + 1));
+      const c = EVOLUTION_COIN_COST[r];
+      const e = evolutionEssenceCost(r);
+      const byCoins = Math.floor(coins / c);
+      const byEss = e ? Math.floor(ess / e) : Infinity;
+      if (byCoins < count || byEss < count) {
+        plan.stop = byCoins < count ? 'moedas' : 'Essência';
+        count = Math.min(count, byCoins, byEss);
+      }
+      coins -= count * c;
+      ess -= count * e;
+      plan.coins += count * c;
+      plan.essence += count * e;
+      plan.steps.push({ from: r, to: Rarity[i + 1], have, count });
+      carried = count;
+      if (plan.stop || !count) break;
+    }
+    plan.final = carried;
+    return plan;
+  }
+
+  evolveBatch(from, to, useBank = false) {
+    const plan = this.planEvolutionBatch(from, to, useBank);
+    if (!plan || !plan.steps.length || !plan.steps[0].count) return null;
+    const power = (h) => FUSION_STATS.reduce((s, k) => s + heroStat(h, k), 0);
+    const done = [];
+    for (const step of plan.steps) {
+      if (!step.count) break;
+      const list = this.evolutionBatchPool(useBank).filter((h) => h.rarity === step.from)
+        .sort((a, b) => power(b) - power(a) || a.id - b.id);
+      const mains = list.slice(0, step.count);
+      const spare = list.slice(step.count).reverse(); // mais fracos primeiro
+      let n = 0;
+      for (const main of mains) {
+        const sacrifices = spare.splice(0, EVOLUTION_COST);
+        if (sacrifices.length < EVOLUTION_COST || !this.evolveHero(main, sacrifices)) break;
+        n++;
+      }
+      done.push({ ...step, count: n });
+      if (n < step.count) break;
+    }
+    return { steps: done, final: done.length ? done[done.length - 1].count : 0 };
   }
 
   // ---------- Laboratório · Evolução (0.9.8v) ----------

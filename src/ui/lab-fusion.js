@@ -76,7 +76,7 @@ function renderFusion() {
   pickBtn.disabled = !left;
 
   const valid = !!left && rights.length > 0 && rights.every((r) => game.canFuse(left, r));
-  const cost = game.fusionCost(rights);
+  const cost = game.fusionCost(rights, left);
   const essCost = game.fusionEssenceCost(rights); // Além em diante (0.9.38)
   const enoughCoins = game.wallet.coins + 1e-9 >= cost;
   const enoughEss = game.essence.coins + 1e-9 >= essCost;
@@ -148,7 +148,7 @@ $('fusion-confirm').addEventListener('click', () => {
   const rights = fusionRights();
   if (!left || !rights.length || !rights.every((r) => game.canFuse(left, r))) return;
   if (isHeroAtStatLimit(left)) { showStatLimit(); return; }
-  const cost = game.fusionCost(rights);
+  const cost = game.fusionCost(rights, left);
   if (game.wallet.coins + 1e-9 < cost) { showMessage('Moedas insuficientes', `Essa fusão custa ${fmtCost(cost)} moedas.`); return; }
   if (!fusionConfirming && fusionNeedsConfirm(rights)) {
     fusionConfirming = true; // primeiro clique: pede confirmação (algum Lendário ou acima)
@@ -210,12 +210,12 @@ $('fusion-right-pick').addEventListener('click', () => {
     candidates: () => fusionCandidates().filter((h) => h.id !== fusionLeftId),
     multi: true,
     selected: fusionRightIds,
-    extra: (h) => `<span class="fusion-cost" title="Custo para fundir este herói"><span class="coin"></span> ${fmtCost(heroFusionCost(h))}${heroFusionEssenceCost(h) ? ` + ${essenceIcon()} ${fmtEssence(heroFusionEssenceCost(h))}` : ''} · dá +${FUSION_STAT_GAIN[h.rarity]} em cada</span>`,
+    extra: (h) => `<span class="fusion-cost" title="Custo para fundir este herói"><span class="coin"></span> ${fmtCost(Math.ceil(heroFusionCost(h) * heroFusionMultiplier(left)))}${heroFusionEssenceCost(h) ? ` + ${essenceIcon()} ${fmtEssence(heroFusionEssenceCost(h))}` : ''} · dá +${FUSION_STAT_GAIN[h.rarity]} em cada</span>`,
     tools: rarityMarkTools(),
     summary: (picked) => {
       if (!picked.length) return 'Nenhum herói marcado';
       const g = sumGains(picked, findOwnedHero(fusionLeftId));
-      return `${picked.length} herói(s) marcado(s) · ${FUSION_STATS.map((k) => `${statIcon(k)}+${g[k]}`).join(' · ')} · <span class="coin"></span> ${fmtCost(game.fusionCost(picked))}`;
+      return `${picked.length} herói(s) marcado(s) · ${FUSION_STATS.map((k) => `${statIcon(k)}+${g[k]}`).join(' · ')} · <span class="coin"></span> ${fmtCost(game.fusionCost(picked, findOwnedHero(fusionLeftId)))}`;
     },
     onOk: (ids) => {
       fusionRightIds = ids;

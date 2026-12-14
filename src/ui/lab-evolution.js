@@ -99,6 +99,7 @@ function renderEvolution() {
   $('evolution-need').textContent = main && list.length < EVOLUTION_COST
     ? `Você tem ${list.length} de ${EVOLUTION_COST} heróis ${main.rarity} necessários.` : '';
   updateEvolutionStatus();
+  renderEvolutionBatch();
 }
 
 $('evolution-main-pick').addEventListener('click', () => {
@@ -111,6 +112,7 @@ $('evolution-main-pick').addEventListener('click', () => {
       if (id !== evolutionMainId) evolutionIds.clear();
       evolutionMainId = id;
       evolutionConfirming = false;
+      autoMarkEvolution(); // 0.9.83: já marca os 10 mais fracos
       renderEvolution();
     },
   });
@@ -136,8 +138,13 @@ $('evolution-pick').addEventListener('click', () => {
     },
   });
 });
+function autoMarkEvolution() {
+  const main = findOwnedHero(evolutionMainId);
+  const list = evolutionCandidates(main);
+  evolutionIds = new Set(list.length >= EVOLUTION_COST ? list.slice(0, EVOLUTION_COST).map((h) => h.id) : []);
+}
 $('evolution-auto').addEventListener('click', () => {
-  evolutionIds = new Set(evolutionCandidates(findOwnedHero(evolutionMainId)).slice(0, EVOLUTION_COST).map((h) => h.id));
+  autoMarkEvolution();
   evolutionConfirming = false;
   updateEvolutionStatus();
 });
@@ -150,7 +157,8 @@ $('evolution-confirm').addEventListener('click', () => {
   const main = findOwnedHero(evolutionMainId);
   const picked = evolutionPicked(main);
   if (!main || !game.canEvolve(main, picked)) return;
-  if (!evolutionConfirming) {
+  // 0.9.83: Comum, Incomum e Raro evoluem direto; do Lendário para cima pede confirmação.
+  if (!evolutionConfirming && Rarity.indexOf(main.rarity) >= Rarity.indexOf('Lendário')) {
     evolutionConfirming = true; // primeiro clique: pede confirmação
     updateEvolutionStatus();
     return;
@@ -160,10 +168,74 @@ $('evolution-confirm').addEventListener('click', () => {
   if (!result) return;
   if (picked.some((h) => h.id === selectedId)) selectedId = null;
   evolutionIds.clear();
+  if (nextRarity(main.rarity)) autoMarkEvolution(); // 0.9.83: já deixa os próximos 10 marcados
   saveGame(game);
   lastEvolutionText = `✔ ${main.name} evoluiu: ${result.from} → <b>${result.to}</b>! `
     + FUSION_STATS.map((k) => `${statIcon(k)}${heroStat(main, k)}`).join(' · ');
   showToast(`${main.name} evoluiu para ${result.to}!`);
+  renderEvolution();
+  renderPanels();
+});
+
+// ---------- Evolução em lote, em cascata (0.9.83) ----------
+let evoBatchConfirming = false;
+let evoBatchText = '';
+
+function evoBatchUseBank() { return $('evo-batch-bank').checked; }
+
+function renderEvolutionBatch() {
+  const fromSel = $('evo-batch-from');
+  const toSel = $('evo-batch-to');
+  const pool = game.evolutionBatchPool(evoBatchUseBank());
+  const countOf = (r) => pool.filter((h) => h.rarity === r).length;
+  const prevFrom = fromSel.value;
+  const prevTo = toSel.value;
+  fromSel.innerHTML = Rarity.slice(0, -1).map((r) => `<option value="${r}">${r} (${countOf(r)})</option>`).join('');
+  fromSel.value = Rarity.includes(prevFrom) && prevFrom !== Rarity[Rarity.length - 1] ? prevFrom
+    : (Rarity.slice(0, -1).find((r) => countOf(r) > EVOLUTION_COST) || Rarity[0]);
+  const fi = Rarity.indexOf(fromSel.value);
+  toSel.innerHTML = Rarity.slice(fi + 1).map((r) => `<option value="${r}">${r}</option>`).join('');
+  toSel.value = Rarity.indexOf(prevTo) > fi ? prevTo : Rarity[fi + 1];
+  const plan = game.planEvolutionBatch(fromSel.value, toSel.value, evoBatchUseBank());
+  const btn = $('evo-batch-run');
+  const total = plan ? plan.steps.reduce((s, st) => s + st.count, 0) : 0;
+  if (!plan || !total) {
+    const need = EVOLUTION_COST + 1;
+    setHTML('evo-batch-preview', `<div class="muted">Precisa de pelo menos ${need} heróis ${fromSel.value} ${evoBatchUseBank() ? 'no Banco e no Depósito' : 'no Depósito'} (você tem ${countOf(fromSel.value)})${plan && plan.stop ? `, e de ${plan.stop} para a primeira evolução` : ''}.</div>`);
+    btn.disabled = true;
+    btn.className = 'primary';
+    btn.textContent = 'Evoluir em lote';
+  } else {
+    const used = plan.steps.reduce((s, st) => s + st.count * EVOLUTION_COST, 0);
+    const last = plan.steps.filter((st) => st.count).pop();
+    setHTML('evo-batch-preview', `<ul class="evo-batch-steps">${plan.steps.map((st) =>
+      `<li>${st.from} → <b style="color:${rarityColor(st.to)}">${st.to}</b>: <b>${st.count}</b> evolução(ões) (de ${st.have} heróis ${st.from})</li>`).join('')}</ul>`
+      + `<div>Resultado: <b>${plan.final}</b> herói(s) <b style="color:${rarityColor(last.to)}">${last.to}</b>${last.to !== toSel.value ? ` · não chega em ${toSel.value}` : ''} · ${fmtN(used)} heróis gastos.</div>`
+      + `<div>Custo: <span class="coin"></span> <b>${fmtCost(plan.coins)}</b>${plan.essence ? ` + ${essenceIcon()} <b>${fmtEssence(plan.essence)}</b>` : ''}</div>`
+      + (plan.stop ? `<div class="error-text">Para antes por falta de ${plan.stop}.</div>` : ''));
+    btn.disabled = false;
+    btn.className = evoBatchConfirming ? 'danger' : 'primary';
+    btn.textContent = evoBatchConfirming ? `Confirmar: ${total} evoluções` : `Evoluir em lote · ${total} evoluções`;
+  }
+  setHTML('evo-batch-result', evoBatchText);
+}
+
+for (const id of ['evo-batch-from', 'evo-batch-to', 'evo-batch-bank']) {
+  $(id).addEventListener('change', () => { evoBatchConfirming = false; renderEvolutionBatch(); });
+}
+$('evo-batch-run').addEventListener('click', () => {
+  const from = $('evo-batch-from').value;
+  const to = $('evo-batch-to').value;
+  if (!evoBatchConfirming) { evoBatchConfirming = true; renderEvolutionBatch(); return; }
+  evoBatchConfirming = false;
+  const result = game.evolveBatch(from, to, evoBatchUseBank());
+  if (!result) { renderEvolutionBatch(); return; }
+  if (!findOwnedHero(selectedId)) selectedId = null;
+  saveGame(game);
+  const total = result.steps.reduce((s, st) => s + st.count, 0);
+  const last = result.steps.filter((st) => st.count).pop();
+  evoBatchText = `✔ ${total} evoluções: ${result.steps.map((st) => `${st.count}× ${st.from} → ${st.to}`).join(' · ')}. Agora você tem ${result.final} herói(s) ${last.to} novo(s).`;
+  showToast(`Evolução em lote: ${result.final} herói(s) ${last.to}!`);
   renderEvolution();
   renderPanels();
 });
