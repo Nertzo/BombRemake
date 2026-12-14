@@ -153,6 +153,7 @@ function serializeGame(game) {
     upgradeQuantity: game.upgradeQuantity,
     trainer: { owned: game.trainer.owned, active: game.trainer.active, swaps: game.trainer.swaps, arrivals: game.trainer.arrivals, batch: game.trainer.batch, filters: game.trainer.filters },
     cagedHeroes: game.cagedHeroes,
+    rateLog: (game.rateLog || []).map(packIncomeMinute), // ritmo recente (0.9.85)
     heroes: game.heroes.map(serializeHero),
     depot: game.depot.map(serializeHero),
     pendingPurchase: game.pendingPurchase,
@@ -203,6 +204,7 @@ function restoreGame(data) {
   game.shop.selectCoupon(data.selectedCoupon || 0);
   game.mapsCompleted = data.mapsCompleted || 0;
   game.stats = restoreStats(data.stats, { maps: game.mapsCompleted }); // 0.9.34
+  game.rateLog = Array.isArray(data.rateLog) ? data.rateLog.map(unpackIncomeMinute).filter(Boolean).slice(-RATE_LOG_MINUTES) : [];
   // Saves antigos tinham Missões Diárias: a semana começa do zero.
   if (data.missions && data.missions.week) {
     game.missions.week = data.missions.week;
@@ -313,7 +315,13 @@ function offlineSecondsFor(game) {
 
 // Simula `seconds` de jogo em pedaços. onProgress(0..1) a cada pedaço;
 // onDone(resumo) no final. Retorna uma função que cancela.
+// 0.9.85: o tempo fora é entregue na hora pelo ritmo recente do jogador
+// (src/game/offline.js). Só quando ainda não há ritmo registrado (menos de
+// 10 minutos de jogo) o jogo simula um pedaço de verdade antes — no máximo
+// 10 minutos — para medir o ritmo, e entrega o resto na hora.
+const OFFLINE_SAMPLE_SECONDS = 10 * 60;
 function simulateOffline(game, seconds, onProgress, onDone) {
+  const simSeconds = game.rateLogMinutes >= RATE_MIN_MINUTES ? 0 : Math.min(seconds, OFFLINE_SAMPLE_SECONDS);
   const before = {
     coins: game.wallet.coins,
     essence: game.essence.coins,
@@ -331,24 +339,31 @@ function simulateOffline(game, seconds, onProgress, onDone) {
   function chunk() {
     if (cancelled) return;
     const start = performance.now();
-    while (done < seconds && performance.now() - start < OFFLINE_CHUNK_MS) {
-      const dt = Math.min(OFFLINE_STEP_SECONDS, seconds - done);
+    while (done < simSeconds && performance.now() - start < OFFLINE_CHUNK_MS) {
+      const dt = Math.min(OFFLINE_STEP_SECONDS, simSeconds - done);
       try {
         game.update(dt);
       } catch (err) {
         // Um erro não pode deixar o jogo preso na tela de cálculo: encerra aqui.
         console.error('Erro no progresso offline:', err);
-        done = seconds;
+        done = simSeconds;
         break;
       }
       done += dt;
     }
-    onProgress(done / seconds);
-    if (done < seconds) {
+    onProgress(simSeconds ? done / simSeconds : 1);
+    if (done < simSeconds) {
       setTimeout(chunk, 0);
     } else {
+      let estimated = 0;
+      try {
+        estimated = game.applyOfflineEstimate(seconds - done);
+      } catch (err) {
+        console.error('Erro no progresso offline:', err);
+      }
       onDone({
-        seconds,
+        seconds: done + estimated,
+        estimated,
         capped: seconds >= OFFLINE_MAX_SECONDS,
         coins: game.wallet.coins - before.coins,
         essence: game.essence.coins - before.essence,

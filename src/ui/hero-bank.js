@@ -30,6 +30,7 @@ function bankDetail(h) {
   const abilities = [...h.abilities];
   const st = (k) => `<span class="stat-pair">${statIcon(k)} ${statText(h, k)}</span>`;
   return `
+    <button class="secondary bd-back" type="button">← Voltar para os heróis</button>
     <div class="bd-head">
       ${heroPortrait(h)}
       <div>

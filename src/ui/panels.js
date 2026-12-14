@@ -221,11 +221,26 @@ document.addEventListener('pointerdown', (e) => {
 });
 window.addEventListener('scroll', hideStatTip, true);
 
+// 0.9.85: no celular, os detalhes do herói abrem numa tela própria dentro
+// do Banco (com "Voltar"); no PC continuam ao lado da grade.
+function setBankDetailOpen(open) {
+  const win = $('all-heroes').closest('.inv-window');
+  if (win) win.classList.toggle('bank-detail-open', open);
+}
+
 function handlePanelPress(target) {
+  if (target.closest('.bd-back')) {
+    setBankDetailOpen(false);
+    return;
+  }
   const invCard = target.closest('.inv-tile');
   if (invCard) {
     bankSelectedId = Number(invCard.dataset.bankId);
     renderPanels();
+    if (document.body.classList.contains('mobile')) {
+      setBankDetailOpen(true);
+      $('bank-detail').scrollTop = 0;
+    }
     return;
   }
   const go = target.closest('[data-go]');

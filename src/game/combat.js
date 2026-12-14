@@ -22,6 +22,7 @@ class GameCombatPart {
       const coins = Math.round((def.coins || 0) * this.gainMultiplier(bonus + this.rebirthBonus.coins) * 100) / 100;
       if (coins > 0) {
         this.wallet.add(coins);
+        this.recordIncome('coins', def.coins, bonus + this.rebirthBonus.coins);
         const text = `+${coins.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
         this.popups.push({ x, y, text, color: '#ffd84a', timer: COIN_POPUP_SECONDS });
         if (this.coinDrops.length < 40) this.coinDrops.push({ x, y });
@@ -30,12 +31,16 @@ class GameCombatPart {
       }
       // Essência (0.9.10): todo baú dá entre 0,01 e 1,00.
       if (def.category === Category.BAU) {
-        const essence = this.earnEssence((1 + Math.floor(this.rng() * 100)) / 100, art(ArtifactPower.ESSENCIA) + art(ArtifactPower.ESSENCIA_BAU));
+        const essBase = (1 + Math.floor(this.rng() * 100)) / 100;
+        const essExtra = art(ArtifactPower.ESSENCIA) + art(ArtifactPower.ESSENCIA_BAU);
+        const essence = this.earnEssence(essBase, essExtra);
+        this.recordIncome('essence', essBase, essExtra + this.rebirthBonus.essence);
         this.popups.push({ x, y: y - 0.35, text: `+${essence.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, color: ESSENCE_COLOR, timer: COIN_POPUP_SECONDS });
       }
       // Só o baú de ouro (BauTier03) tem chance de dar um giro extra da Roleta.
       if (result.object.type === WHEEL_SPIN_DROP_TYPE && this.rng() < WHEEL_SPIN_DROP_CHANCE + this.rebirthBonus.spinTicket + art(ArtifactPower.GIRO_OURO)) {
         this.wheel.extraSpins++;
+        this.recordIncome('spins');
         this.popups.push({ x, y, text: '+1 Giro!', color: '#7ee8ff', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
         this.pushEvent('Um baú de ouro deu +1 giro na Roleta da Sorte!');
       }
@@ -44,16 +49,20 @@ class GameCombatPart {
         && art(ArtifactPower.PERK) > 0 && this.rng() < art(ArtifactPower.PERK)) {
         this.upgradePerks++;
         this.stats.perks++;
+        this.recordIncome('perks');
         this.popups.push({ x, y: y - 0.7, text: '+1 Perk!', color: '#9cffb0', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
         this.pushEvent(`Artefato de ${owner.name}: +1 Perk de Upgrade grátis!`);
       }
       if (def.category === Category.DESTRUTIVO) {
         this.trackMission(MissionCounter.BLOCOS);
         this.stats.blocks++;
+        this.recordIncome('blocks');
         // 0.9.43: 1% de chance de soltar 0,01 moeda e 0,01 Essência.
         if (this.rng() < BLOCK_DROP_CHANCE) {
           this.earnCoins(BLOCK_DROP_AMOUNT, art(ArtifactPower.MOEDA) + art(ArtifactPower.MOEDA_BLOCO));
           this.earnEssence(BLOCK_DROP_AMOUNT, art(ArtifactPower.ESSENCIA) + art(ArtifactPower.ESSENCIA_BLOCO));
+          this.recordIncome('coins', BLOCK_DROP_AMOUNT, art(ArtifactPower.MOEDA) + art(ArtifactPower.MOEDA_BLOCO) + this.rebirthBonus.coins);
+          this.recordIncome('essence', BLOCK_DROP_AMOUNT, art(ArtifactPower.ESSENCIA) + art(ArtifactPower.ESSENCIA_BLOCO) + this.rebirthBonus.essence);
           this.popups.push({ x, y, text: '+0,01', color: '#ffd84a', timer: COIN_POPUP_SECONDS, duration: COIN_POPUP_SECONDS });
         }
         // 0,1% de chance de cair um cupom de desconto para a Loja de heróis.
@@ -61,6 +70,7 @@ class GameCombatPart {
           const discount = rollCoupon(this.rng);
           this.shop.addCoupon(discount);
           this.stats.coupons++;
+          this.recordIncome('coupons');
           this.popups.push({ x, y, text: `Cupom ${discount}%`, color: '#ff9cf0', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
           this.pushEvent(`Cupom de desconto encontrado: ${discount}% na compra de heróis (Loja)`);
         }
@@ -69,12 +79,14 @@ class GameCombatPart {
         this.trackMission(MissionCounter.BAUS);
         this.chestBreaks[result.object.type] = (this.chestBreaks[result.object.type] || 0) + 1;
         this.stats.chests[result.object.type] = (this.stats.chests[result.object.type] || 0) + 1;
+        this.recordIncome('chest', result.object.type);
       }
       // Jaula: um herói preso fica esperando ser libertado na aba Heróis.
       // A raridade segue a mesma tabela da Loja.
       if (def.category === Category.JAULA) {
         this.trackMission(MissionCounter.JAULAS);
         this.stats.cages++;
+        this.recordIncome('cages');
         // Artefato (0.9.48): +p.p. em Raro, Lendário, Imortal e Arcano nesta jaula.
         const rareBoost = heroArtifactValue(owner, ArtifactPower.JAULA_RARIDADE);
         this.cagedHeroes.push(randomHeroData(this.rng, rollRarity(this.rng, rareBoost)));
@@ -213,11 +225,15 @@ class GameCombatPart {
     // Gasta Energia da Bateria (Guardar Energia: 20% a menos). Arredonda para
     // não acumular erro de ponto flutuante (ex.: 5 x 0,8 = 4).
     hero.energy = Math.max(0, Math.round((hero.energy - heroBombCost(hero)) * 1e6) / 1e6);
+    let back = 0;
     // Regeneração Explosiva: devolve 0,2 de Energia por bomba (x1,5 com Regeneração Acelerada).
     if (hero.abilities.has(Ability.REGEN_EXPLOSIVA)) {
-      const back = ABILITY_VALUES.regenExplosivaPorBomba * heroRegenMultiplier(hero);
+      back = ABILITY_VALUES.regenExplosivaPorBomba * heroRegenMultiplier(hero);
       hero.energy = Math.min(heroMaxEnergy(hero), Math.round((hero.energy + back) * 1e6) / 1e6);
     }
+    const netCost = Math.max(0, heroBombCost(hero) - back);
+    this.recordIncome('energy', netCost); // ritmo offline (0.9.85)
+    this.recordIncome('hpW', netCost * mapHpMultiplier(this.mapsCompleted));
 
     const bomb = {
       owner: hero,
