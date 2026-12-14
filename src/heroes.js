@@ -315,10 +315,17 @@ function heroStatLimit(hero) {
 
 // Custo em moedas para descartar um herói na Fusão (lado direito, 0.9.9f).
 const FUSION_COIN_COST = Object.freeze({
-  // 0.9.13
-  'Comum': 5, 'Incomum': 25, 'Raro': 50, 'Lendário': 150, 'Imortal': 500,
-  'Arcano': 1000, 'Além': 5000, 'Celestial': 10000, 'Divino': 25000, 'Cósmico': 50000,
+  // 0.9.82: ×5 dos valores da 0.9.13
+  'Comum': 25, 'Incomum': 125, 'Raro': 250, 'Lendário': 750, 'Imortal': 2500,
+  'Arcano': 5000, 'Além': 25000, 'Celestial': 50000, 'Divino': 125000, 'Cósmico': 250000,
 });
+// 0.9.82: cada herói já fundido no herói da esquerda deixa as próximas fusões
+// nele 1% mais caras (juros compostos: 100 fusões = ×2,7). O contador fica
+// no herói que recebe (hero.fusionCount).
+const FUSION_COST_GROWTH = 1.01;
+function heroFusionMultiplier(left, extra = 0) {
+  return FUSION_COST_GROWTH ** (((left && left.fusionCount) || 0) + extra);
+}
 
 // Custo de fusão de um herói: o da raridade + o de todos que já foram
 // fundidos nele (acumulativo). Ex.: Comum que recebeu 3 Cósmicos custa
@@ -469,6 +476,7 @@ function createHero({ name, heroName, rarity = 'Comum', stats, abilities = [], l
     // Custo de fusão acumulado (0.9.9f): soma do custo de todos os heróis já
     // fundidos neste. Fica junto do custo da raridade (heroFusionCost).
     fusionCostExtra: 0,
+    fusionCount: 0, // 0.9.82: quantos heróis já foram fundidos neste
     stars: 0, // Elevação (0.9.9g)
     ascensions: 0, // Ascensão (0.9.12)
     rerolls: 0,    // Re-Rolls de habilidade feitos (0.9.12)

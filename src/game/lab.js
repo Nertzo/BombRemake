@@ -9,8 +9,10 @@ class GameLabPart {
   // Funde vários heróis da direita no da esquerda, um por um.
   // Retorna o total ganho, ou null se algum não puder ser fundido.
   // 0.9.9f: custa a soma de heroFusionCost dos heróis da direita.
-  fusionCost(rights) {
-    return rights.reduce((sum, r) => sum + heroFusionCost(r), 0);
+  // 0.9.82: com o herói da esquerda, cada fusão sai 1% mais cara que a
+  // anterior (heroFusionMultiplier), contando as que ele já recebeu.
+  fusionCost(rights, left = null) {
+    return rights.reduce((sum, r, i) => sum + Math.ceil(heroFusionCost(r) * heroFusionMultiplier(left, i)), 0);
   }
 
   fusionEssenceCost(rights) {
@@ -22,7 +24,7 @@ class GameLabPart {
     if (!rights.every((r) => this.canFuse(left, r))) return null;
     const essence = this.fusionEssenceCost(rights);
     if (this.essence.coins + 1e-9 < essence) return null;
-    if (!this.wallet.spend(this.fusionCost(rights))) return null;
+    if (!this.wallet.spend(this.fusionCost(rights, left))) return null;
     if (essence) this.essence.spend(essence);
     const total = { poder: 0, velocidade: 0, estamina: 0 };
     for (const r of rights) {
@@ -48,6 +50,7 @@ class GameLabPart {
     }
     // O custo de quem foi fundido passa a fazer parte do custo do herói.
     left.fusionCostExtra = (left.fusionCostExtra || 0) + heroFusionCost(right);
+    left.fusionCount = (left.fusionCount || 0) + 1;
     this.removeOwnedHero(right);
     return gained;
   }
