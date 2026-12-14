@@ -313,6 +313,20 @@ function heroStatLimit(hero) {
   return RARITY_STAT_LIMITS[hero.rarity] || Infinity;
 }
 
+// Reciclar (0.9.87): herói do Depósito reciclado vira moedas e Essência,
+// pela raridade: [moedas, Essência].
+const HERO_RECYCLE_REWARD = Object.freeze({
+  'Comum': [2, 1], 'Incomum': [15, 7], 'Raro': [50, 20], 'Lendário': [150, 70], 'Imortal': [300, 95],
+  'Arcano': [500, 150], 'Além': [2000, 500], 'Celestial': [5000, 1500], 'Divino': [10000, 4500], 'Cósmico': [15000, 7500],
+});
+function heroRecycleReward(hero) {
+  const [coins, essence] = HERO_RECYCLE_REWARD[hero.rarity] || [0, 0];
+  return { coins, essence };
+}
+function heroesRecycleReward(list) {
+  return list.reduce((s, h) => { const r = heroRecycleReward(h); s.coins += r.coins; s.essence += r.essence; return s; }, { coins: 0, essence: 0 });
+}
+
 // Custo em moedas para descartar um herói na Fusão (lado direito, 0.9.9f).
 const FUSION_COIN_COST = Object.freeze({
   // 0.9.82: ×5 dos valores da 0.9.13

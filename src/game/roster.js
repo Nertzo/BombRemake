@@ -195,6 +195,17 @@ class GameRosterPart {
     return true;
   }
 
+  // Recicla um herói do Depósito (0.9.87): sai do jogo e vira moedas e
+  // Essência pela raridade. Retorna { coins, essence } ou null.
+  recycleDepotHero(hero) {
+    if (!this.depot.includes(hero)) return null;
+    const reward = heroRecycleReward(hero);
+    this.deleteDepotHero(hero);
+    if (reward.coins) this.wallet.add(reward.coins);
+    if (reward.essence) this.essence.add(reward.essence);
+    return reward;
+  }
+
   // Exclui um herói do Depósito de vez.
   deleteDepotHero(hero) {
     const idx = this.depot.indexOf(hero);
