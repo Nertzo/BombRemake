@@ -303,14 +303,18 @@ function loadGame() {
 // (heróis trabalham, recarregam a Bateria e concluem mapas).
 
 const OFFLINE_MIN_SECONDS = 10;            // menos que isso não conta
-const OFFLINE_MAX_SECONDS = 24 * 60 * 60;  // limite de 24 horas
+const OFFLINE_MAX_SECONDS = 24 * 60 * 60;  // limite base de 24 horas
+// 0.9.86: cada ponto de Renascer soma +2 horas ao limite (24 → 26 → 28 ...).
+function offlineMaxSeconds(game) {
+  return OFFLINE_MAX_SECONDS + rebirthBonuses(game.rebirths || 0).offlineHours * 3600;
+}
 const OFFLINE_STEP_SECONDS = 0.2;          // passo da simulação
 const OFFLINE_CHUNK_MS = 25;               // trabalho por pedaço, para a tela não travar
 
 function offlineSecondsFor(game) {
   if (!game.lastSavedAt) return 0;
   const away = (Date.now() - game.lastSavedAt) / 1000;
-  return away >= OFFLINE_MIN_SECONDS ? Math.min(away, OFFLINE_MAX_SECONDS) : 0;
+  return away >= OFFLINE_MIN_SECONDS ? Math.min(away, offlineMaxSeconds(game)) : 0;
 }
 
 // Simula `seconds` de jogo em pedaços. onProgress(0..1) a cada pedaço;
@@ -364,7 +368,7 @@ function simulateOffline(game, seconds, onProgress, onDone) {
       onDone({
         seconds: done + estimated,
         estimated,
-        capped: seconds >= OFFLINE_MAX_SECONDS,
+        capped: seconds >= offlineMaxSeconds(game),
         coins: game.wallet.coins - before.coins,
         essence: game.essence.coins - before.essence,
         mapsCleared: game.mapsCompleted - before.maps,

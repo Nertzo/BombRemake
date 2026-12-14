@@ -34,7 +34,7 @@ function onReturn() {
     for (let t = 0; t < away; t += OFFLINE_STEP_SECONDS) game.update(Math.min(OFFLINE_STEP_SECONDS, away - t));
     autosave();
   } else {
-    runOfflineProgress(Math.min(away, OFFLINE_MAX_SECONDS));
+    runOfflineProgress(Math.min(away, offlineMaxSeconds(game)));
   }
 }
 
@@ -93,7 +93,7 @@ function runOfflineProgress(seconds) {
         ${events.length ? `<div class="muted" style="text-align:left">${events.slice(-MAX_EVENTS).map((ev) => `• ${ev.text}`).join('<br>')}
           ${events.length > MAX_EVENTS ? `<br>… e mais ${events.length - MAX_EVENTS} recompensa(s)` : ''}</div>` : ''}
         ${r.estimated ? `<p class="muted">Calculado na hora pelo ritmo dos seus heróis nos últimos ${Math.min(game.rateLogMinutes, RATE_LOG_MINUTES)} minutos de jogo.</p>` : ''}
-        ${r.capped ? `<p class="muted">O progresso offline vai até ${OFFLINE_MAX_SECONDS / 3600} horas.</p>` : ''}`;
+        ${r.capped ? `<p class="muted">O progresso offline vai até ${offlineMaxSeconds(game) / 3600} horas (24 h + 2 h por ponto de Renascer).</p>` : ''}`;
       $('offline-ok').hidden = false;
       renderPanels();
     });

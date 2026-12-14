@@ -18,6 +18,7 @@ function rebirthBonusRows(count, gain = 1) {
     ['Heróis raros (Raro, Lendário, Imortal e Arcano, cada)', pp(now.rareHero / 100), pp(next.rareHero / 100)],
     ['Giro da Roleta no baú de ouro', pp(now.spinTicket), pp(next.spinTicket)],
     ['Cupom de desconto nos blocos', pp(now.coupon), pp(next.coupon)],
+    ['Limite do progresso offline', `${24 + now.offlineHours} h`, `${24 + next.offlineHours} h`],
   ];
 }
 
