@@ -115,7 +115,7 @@ function buildGlossary() {
     </ul>`));
 
   sections.push(infoSection(infoTitle('raridades', 'Raridades'), infoTable(
-    ['Raridade', 'Chance na Loja', 'Atributos base', 'Bombas / Range', 'Habilidades', 'Limite de Status', 'Custo na Fusão', 'Dá na Fusão', 'Evoluir custa'],
+    ['Raridade', 'Chance na Loja', 'Atributos base', 'Bombas / Range', 'Habilidades', 'Limite de Status', 'Custo na Fusão', 'Dá na Fusão', 'Evoluir custa', 'Reciclar dá'],
     Rarity.map((r) => {
       const def = RARITY_DEFS[r];
       const chance = currentRarityChances().find((c) => c.rarity === r).chance;
@@ -130,9 +130,10 @@ function buildGlossary() {
         `${fmtN(FUSION_COIN_COST[r])}${FUSION_ESSENCE_COST[r] ? ` + ${fmtN(FUSION_ESSENCE_COST[r])} Essências` : ''}`,
         `+${FUSION_STAT_GAIN[r]} em cada`,
         next ? `${fmtN(EVOLUTION_COIN_COST[r])}${evolutionEssenceCost(r) ? ` + ${fmtN(evolutionEssenceCost(r))} Essências` : ''} → ${next}` : '—',
+        `${fmtN(HERO_RECYCLE_REWARD[r][0])} moedas + ${fmtN(HERO_RECYCLE_REWARD[r][1])} Essências`,
       ];
     }),
-  ) + `<p class="muted">Limite de Status: o máximo de Poder, Velocidade e Estamina (base + Fusão) de cada raridade. O bônus de Upgrade pode passar do limite.</p>`));
+  ) + `<p class="muted">Limite de Status: o máximo de Poder, Velocidade e Estamina (base + Fusão) de cada raridade. O bônus de Upgrade pode passar do limite. Reciclar: no Depósito de Heróis, o herói sai do jogo e vira moedas e Essência.</p>`));
 
   sections.push(infoSection(infoTitle('habilidades', 'Habilidades'), `<p>Cada herói nasce com habilidades sorteadas, no número da raridade dele (Comum 1 … Cósmico 10), sem repetir.</p>`
     + Object.values(Ability).map((a) => `

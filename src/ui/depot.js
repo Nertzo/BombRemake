@@ -1,4 +1,7 @@
-// Depósito de Heróis (lista, Alocar, Excluir).
+// Depósito de Heróis (lista, Alocar, Reciclar).
+// 0.9.87: "Excluir" virou "Reciclar": o herói sai e vira moedas e Essência pela raridade.
+
+const recycleText = (r) => `+${fmtCost(r.coins)} moedas e +${fmtEssence(r.essence)} Essências`;
 // (Parte do antigo main.js, dividido na 0.9.29. Veja docs/ARQUITETURA.md.)
 
 // ---------- Depósito (aba Heróis) ----------
@@ -60,7 +63,7 @@ function renderDepot() {
       <div class="depot-row">${heroInfoBlock(h)}
         <button class="primary" data-depot-act="swap" data-id="${h.id}">Alocar</button>
         <button class="secondary" data-depot-act="equip" data-id="${h.id}">Equipamento</button>
-        <button class="danger" data-depot-act="delete" data-id="${h.id}">${confirming ? 'Confirmar exclusão' : 'Excluir'}</button>
+        <button class="danger" data-depot-act="delete" data-id="${h.id}" title="Reciclar: ${recycleText(heroRecycleReward(h))}">${confirming ? 'Confirmar' : 'Reciclar'}</button>
       </div>`;
   }).join('') : emptyBox('O Depósito de Heróis está vazio.'));
 }
@@ -125,16 +128,17 @@ $('depot-list').addEventListener('click', (e) => {
   } else if (pendingDeleteId !== id) {
     pendingDeleteId = id; // primeiro clique: pede confirmação
   } else {
-    game.deleteDepotHero(hero);
+    const reward = game.recycleDepotHero(hero);
     pendingDeleteId = null;
+    if (reward) showToast(`${hero.name} foi reciclado: ${recycleText(reward)}.`);
   }
   saveGame(game);
   renderDepot();
   renderPanels();
 });
-// Exclusão em lote (0.9.33): abre os heróis do Depósito em cartas, com os
-// mesmos botões de marcar da Fusão (Marcar todos, um por raridade, Limpar)
-// e o filtro de ordem. Pede confirmação antes de excluir.
+// Reciclagem em lote (0.9.33; Reciclar desde a 0.9.87): abre os heróis do
+// Depósito em cartas, com os mesmos botões de marcar da Fusão (Marcar todos,
+// um por raridade, Limpar) e o filtro de ordem. Pede confirmação antes.
 function updateDepotBulkButton() {
   const btn = $('depot-bulk-delete');
   btn.disabled = !game.depot.length || swapDepotId !== null;
@@ -143,25 +147,28 @@ function updateDepotBulkButton() {
 $('depot-bulk-delete').addEventListener('click', () => {
   if (!game.depot.length) return;
   openCardPicker({
-    title: 'Excluir heróis do Depósito',
-    note: 'Marque os heróis do Depósito de Heróis que serão excluídos. Você confirma no próximo passo.',
+    title: 'Reciclar heróis do Depósito',
+    note: 'Marque os heróis do Depósito de Heróis que serão reciclados (viram moedas e Essência). Você confirma no próximo passo.',
+    extra: (h) => `<span class="fusion-cost" title="Recompensa por reciclar"><span class="coin"></span> ${fmtCost(heroRecycleReward(h).coins)} + ${essenceIcon()} ${fmtEssence(heroRecycleReward(h).essence)}</span>`,
     candidates: () => [...game.depot],
     multi: true,
     selected: [],
     tools: rarityMarkTools(),
     summary: (picked) => (picked.length
-      ? `${picked.length} herói(s) marcado(s) para excluir · ${Rarity.filter((r) => picked.some((h) => h.rarity === r)).map((r) => `${r} ${picked.filter((h) => h.rarity === r).length}`).join(' · ')}`
+      ? `${picked.length} herói(s) marcado(s) · ${Rarity.filter((r) => picked.some((h) => h.rarity === r)).map((r) => `${r} ${picked.filter((h) => h.rarity === r).length}`).join(' · ')} · ${recycleText(heroesRecycleReward(picked))}`
       : 'Nenhum herói marcado'),
     onOk: (ids) => {
       const set = new Set(ids);
       const doomed = game.depot.filter((h) => set.has(h.id));
       if (!doomed.length) return;
-      showMessage('Excluir heróis?', `${doomed.length} herói(s) do Depósito de Heróis serão excluídos para sempre. Essa ação não pode ser desfeita.`, {
-        okLabel: `Excluir ${doomed.length}`,
+      const total = heroesRecycleReward(doomed);
+      showMessage('Reciclar heróis?', `${doomed.length} herói(s) do Depósito de Heróis serão reciclados e saem do jogo para sempre. Você recebe ${recycleText(total)}.`, {
+        okLabel: `Reciclar ${doomed.length}`,
         onOk: () => {
-          for (const h of doomed) game.deleteDepotHero(h);
+          let got = { coins: 0, essence: 0 };
+          for (const h of doomed) { const r = game.recycleDepotHero(h); if (r) { got.coins += r.coins; got.essence += r.essence; } }
           pendingDeleteId = null;
-          showToast(`${doomed.length} herói(s) excluído(s) do Depósito de Heróis.`);
+          showToast(`${doomed.length} herói(s) reciclado(s): ${recycleText(got)}.`);
           saveGame(game);
           renderDepot();
           renderPanels();

@@ -76,7 +76,7 @@ function renderStatsPage() {
     ${statsRow('Heróis conseguidos', statsInt(st.heroesObtained))}
     ${statsRow('No Banco de Heróis', `${game.heroes.length}/${HERO_LIMIT}`)}
     ${statsRow('No Depósito de Heróis', `${game.depot.length}/${DEPOT_LIMIT}`)}
-    ${statsRow('Heróis excluídos', statsInt(st.heroesDeleted))}
+    ${statsRow('Heróis reciclados', statsInt(st.heroesDeleted))}
     ${byRarity}
   </div>`);
 
