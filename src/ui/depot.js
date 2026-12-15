@@ -9,6 +9,9 @@ const recycleText = (r) => `+${fmtCost(r.coins)} moedas e +${fmtEssence(r.essenc
 let pendingDeleteId = null; // herói esperando o clique de confirmação da exclusão
 let swapDepotId = null;     // herói do Depósito escolhido para Alocar
 let swapOrder = 'worst';    // 0.9.43: ordem da lista do Alocar (piores status primeiro)
+const DEPOT_PAGE = 60;      // 0.9.90: cartas por página no Depósito
+let depotShown = DEPOT_PAGE;
+let depotSort = 'rarity-desc';
 
 function heroInfoBlock(h, extra = '') {
   return `
@@ -54,23 +57,43 @@ function renderDepot() {
     return;
   }
 
-  $('depot-note').textContent = `${game.depot.length}/${DEPOT_LIMIT} heróis guardados. `
-    + 'Heróis do Depósito de Heróis ficam fora do jogo (não trabalham). Quando abre vaga no Banco de Heróis, o herói de maior Tier do Depósito entra sozinho. "Alocar" coloca o herói direto num espaço vazio do Banco de Heróis; com o Banco cheio, escolha um herói ativo para trocar. Também podem ser usados na Fusão e na Evolução.';
-  const sorted = [...game.depot].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity) || a.id - b.id);
-  setHTML('depot-list', sorted.length ? sorted.map((h) => {
-    const confirming = pendingDeleteId === h.id;
-    return `
-      <div class="depot-row">${heroInfoBlock(h)}
+  $('depot-note').textContent = `${game.depot.length.toLocaleString('pt-BR')}/${DEPOT_LIMIT.toLocaleString('pt-BR')} heróis guardados. `
+    + 'Heróis do Depósito de Heróis ficam fora do jogo (não trabalham). Quando abre vaga no Banco de Heróis, o herói de maior Tier do Depósito entra sozinho (menos os que você depositou). "Alocar" coloca o herói direto num espaço vazio do Banco de Heróis; com o Banco cheio, escolha um herói ativo para trocar. Também podem ser usados na Fusão e na Evolução.';
+  // 0.9.90: grade de cartas, em páginas (o Depósito vai até 10.000 heróis).
+  const sorted = sortHeroes(game.depot, depotSort);
+  const shown = sorted.slice(0, depotShown);
+  setHTML('depot-list', sorted.length ? `
+    <div class="depot-tools"><select id="depot-sort">${CARD_SORTS.map((o) => `<option value="${o.id}"${o.id === depotSort ? ' selected' : ''}>${o.label}</option>`).join('')}</select></div>
+    <div class="depot-grid">${shown.map(depotCard).join('')}</div>
+    ${sorted.length > shown.length ? `<button type="button" class="secondary card-more" data-depot-act="more">Mostrar mais (${(sorted.length - shown.length).toLocaleString('pt-BR')})</button>` : ''}`
+    : emptyBox('O Depósito de Heróis está vazio. Use "Depositar" para guardar heróis do Banco aqui.'));
+}
+
+// Carta do Depósito: a carta do herói (raridade e habilidades), o nível e
+// os atributos resumidos, e os botões.
+function depotCard(h) {
+  const confirming = pendingDeleteId === h.id;
+  const n = (k) => heroStat(h, k).toLocaleString('pt-BR');
+  return `
+    <div class="depot-card" style="--rc:${rarityColor(h.rarity)}">
+      ${heroCardTile(h, { cls: 'small' })}
+      <div class="depot-card-stats">
+        <span>Nv. ${h.level}${h.keepInDepot ? ' · <span title="Depositado por você: não volta sozinho ao Banco">guardado</span>' : ''}</span>
+        <span>${statIcon('poder')}${n('poder')} ${statIcon('velocidade')}${n('velocidade')} ${statIcon('estamina')}${n('estamina')}</span>
+        <span>${statIcon('bombas')}${heroBombCount(h)} ${statIcon('distancia')}${heroBombRange(h)}</span>
+      </div>
+      <div class="depot-card-actions">
         <button class="primary" data-depot-act="swap" data-id="${h.id}">Alocar</button>
-        <button class="secondary" data-depot-act="equip" data-id="${h.id}">Equipamento</button>
+        <button class="secondary" data-depot-act="equip" data-id="${h.id}">Equipar</button>
         <button class="danger" data-depot-act="delete" data-id="${h.id}" title="Reciclar: ${recycleText(heroRecycleReward(h))}">${confirming ? 'Confirmar' : 'Reciclar'}</button>
-      </div>`;
-  }).join('') : emptyBox('O Depósito de Heróis está vazio.'));
+      </div>
+    </div>`;
 }
 
 $('open-depot').addEventListener('click', () => {
   pendingDeleteId = null;
   swapDepotId = null;
+  depotShown = DEPOT_PAGE;
   renderDepot();
   $('depot-modal').classList.add('open');
 });
@@ -80,6 +103,11 @@ $('depot-list').addEventListener('click', (e) => {
   if (!btn || btn.disabled) return;
   const id = Number(btn.dataset.id);
   const act = btn.dataset.depotAct;
+  if (act === 'more') {
+    depotShown += DEPOT_PAGE;
+    renderDepot();
+    return;
+  }
   if (act === 'equip') {
     const hero = game.depot.find((h) => h.id === id);
     if (hero) openEquipment(hero);
@@ -185,4 +213,37 @@ $('depot-list').addEventListener('change', (e) => {
   if (e.target.id !== 'depot-swap-order') return;
   swapOrder = e.target.value;
   renderDepot();
+});
+
+$('depot-list').addEventListener('change', (e) => {
+  if (e.target.id !== 'depot-sort') return;
+  depotSort = e.target.value;
+  depotShown = DEPOT_PAGE;
+  renderDepot();
+});
+
+// Depositar (0.9.90): escolhe heróis do Banco para guardar no Depósito.
+$('depot-deposit').addEventListener('click', () => {
+  if (!game.heroes.length) { showMessage('Banco de Heróis vazio', 'Não há heróis no Banco de Heróis para depositar.'); return; }
+  if (game.isDepotFull) { showMessage('Depósito de Heróis cheio', 'Você atingiu o limite máximo no Depósito de Heróis.'); return; }
+  openCardPicker({
+    title: 'Depositar heróis do Banco',
+    note: 'Marque os heróis do Banco de Heróis que vão para o Depósito. Eles ficam guardados e só voltam ao Banco pelo "Alocar" (não voltam sozinhos nem pelo Treinador).',
+    candidates: () => [...game.heroes],
+    multi: true,
+    selected: [],
+    tools: rarityMarkTools(),
+    summary: (picked) => (picked.length ? `${picked.length} herói(s) marcado(s) para depositar` : 'Nenhum herói marcado'),
+    onOk: (ids) => {
+      const set = new Set(ids);
+      let moved = 0;
+      for (const h of game.heroes.filter((x) => set.has(x.id))) if (game.depositHero(h)) moved++;
+      if (!moved) return;
+      if (!game.heroes.some((h) => h.id === bankSelectedId)) bankSelectedId = null;
+      showToast(`${moved} herói(s) depositado(s) no Depósito de Heróis.`);
+      saveGame(game);
+      renderDepot();
+      renderPanels();
+    },
+  });
 });

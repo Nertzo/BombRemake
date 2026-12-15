@@ -31,7 +31,7 @@ const HeroLocation = Object.freeze({
 
 const HERO_LIMIT = 15;                     // máximo de heróis no Banco de Heróis
 const MAP_ACTIVE_LIMIT = 10;               // máximo de heróis ativos no mapa
-const DEPOT_LIMIT = 1000;                  // máximo de heróis no Depósito (0.9.8v: era 300)
+const DEPOT_LIMIT = 10000;                 // máximo de heróis no Depósito (0.9.90; antes 1.000, e 300 até a 0.9.8v)
 
 // Onde um herói novo foi parar.
 const HeroPlace = Object.freeze({

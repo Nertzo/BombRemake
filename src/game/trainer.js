@@ -33,7 +33,7 @@ class GameTrainerPart {
     t.arrivals = 0;
     t.checks = (t.checks || 0) + 1;
     // Só os heróis do Depósito que passam nos filtros, ordenados uma vez.
-    const pool = this.depot.filter((h) => trainerAccepts(t.filters, h))
+    const pool = this.depot.filter((h) => !h.keepInDepot && trainerAccepts(t.filters, h))
       .sort((a, b) => heroPower(b) - heroPower(a));
     for (const best of pool) {
       if (!this.heroes.length) break;

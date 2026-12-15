@@ -137,6 +137,7 @@ class GameRosterPart {
     const idx = this.depot.indexOf(hero);
     if (idx === -1 || this.isHeroLimitReached) return false;
     this.depot.splice(idx, 1);
+    hero.keepInDepot = false;
     hero.thinkCooldown = 0;
     hero.state = 'trabalhando';
     this.addHero(hero);
@@ -150,6 +151,7 @@ class GameRosterPart {
     const total = (h) => heroStat(h, 'poder') + heroStat(h, 'velocidade') + heroStat(h, 'estamina');
     let best = null;
     for (const h of this.depot) {
+      if (h.keepInDepot) continue; // depositado pelo jogador: só sai pelo Alocar (0.9.90)
       if (!best) { best = h; continue; }
       const d = Rarity.indexOf(h.rarity) - Rarity.indexOf(best.rarity) || total(h) - total(best) || best.id - h.id;
       if (d > 0) best = h;
@@ -192,6 +194,20 @@ class GameRosterPart {
       // Célula com objeto (o herói que saiu atravessava blocos): vai para outra vazia.
       if (!this.map.isEmpty(x, y)) this.placeHeroRandomly(depotHero);
     }
+    return true;
+  }
+
+  // Depositar (0.9.90): leva um herói do Banco para o Depósito. Ele fica
+  // marcado (keepInDepot) para não voltar sozinho ao Banco nem pelo
+  // Treinador; sai do Depósito só pelo Alocar. Retorna true se foi.
+  depositHero(hero) {
+    const idx = this.heroes.indexOf(hero);
+    if (idx === -1 || this.isDepotFull) return false;
+    releaseFocus(hero);
+    this.heroes.splice(idx, 1);
+    hero.state = 'trabalhando';
+    this.addToDepot(hero);
+    hero.keepInDepot = true;
     return true;
   }
 
