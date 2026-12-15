@@ -159,8 +159,9 @@ class GameRosterPart {
     return best;
   }
 
-  // 0.9.3v: com vaga no Banco de Heróis, o Depósito preenche sozinho, sempre
-  // com o herói de maior Tier. Retorna os heróis alocados.
+  // 0.9.3v: com vaga no Banco de Heróis, aloca do Depósito o herói de maior
+  // Tier. Desde a 0.9.91 só o Treinador chama isto (não roda mais sozinho).
+  // Retorna os heróis alocados.
   autoAllocateFromDepot() {
     const moved = [];
     while (!this.isHeroLimitReached && this.depot.length) {

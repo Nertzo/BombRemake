@@ -256,7 +256,9 @@ class Game {
       this.regenEnergy(hero, dt);
       if (hero.autoRest && isBatteryFull(hero) && !this.isMapFull) this.sendToMap(hero);
     }
-    this.autoAllocateFromDepot();
+    // 0.9.91: o Depósito não preenche mais vagas do Banco sozinho; só o
+    // Treinador (runTrainer) ou o jogador (Alocar). Loja, jaula e recompensas
+    // já entregam heróis no Banco primeiro.
     this.runTrainer(dt);
 
     // Todos os baús e jaulas destruídos: mapa concluído. Gera um novo sozinho

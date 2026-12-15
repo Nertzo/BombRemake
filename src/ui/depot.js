@@ -9,8 +9,9 @@ const recycleText = (r) => `+${fmtCost(r.coins)} moedas e +${fmtEssence(r.essenc
 let pendingDeleteId = null; // herói esperando o clique de confirmação da exclusão
 let swapDepotId = null;     // herói do Depósito escolhido para Alocar
 let swapOrder = 'worst';    // 0.9.43: ordem da lista do Alocar (piores status primeiro)
-const DEPOT_PAGE = 60;      // 0.9.90: cartas por página no Depósito
-let depotShown = DEPOT_PAGE;
+// 0.9.91: grade de 7 colunas no PC e 5 no celular, 100 linhas por página.
+const depotPage = () => (document.body.classList.contains('mobile') ? 5 : 7) * 100;
+let depotShown = 0;
 let depotSort = 'rarity-desc';
 
 function heroInfoBlock(h, extra = '') {
@@ -58,9 +59,10 @@ function renderDepot() {
   }
 
   $('depot-note').textContent = `${game.depot.length.toLocaleString('pt-BR')}/${DEPOT_LIMIT.toLocaleString('pt-BR')} heróis guardados. `
-    + 'Heróis do Depósito de Heróis ficam fora do jogo (não trabalham). Quando abre vaga no Banco de Heróis, o herói de maior Tier do Depósito entra sozinho (menos os que você depositou). "Alocar" coloca o herói direto num espaço vazio do Banco de Heróis; com o Banco cheio, escolha um herói ativo para trocar. Também podem ser usados na Fusão e na Evolução.';
+    + 'Heróis do Depósito de Heróis ficam fora do jogo (não trabalham). Vagas no Banco de Heróis não são preenchidas sozinhas: use "Alocar" ou o Treinador. "Alocar" coloca o herói direto num espaço vazio do Banco de Heróis; com o Banco cheio, escolha um herói ativo para trocar. Também podem ser usados na Fusão e na Evolução.';
   // 0.9.90: grade de cartas, em páginas (o Depósito vai até 10.000 heróis).
   const sorted = sortHeroes(game.depot, depotSort);
+  depotShown = Math.max(depotShown, depotPage());
   const shown = sorted.slice(0, depotShown);
   setHTML('depot-list', sorted.length ? `
     <div class="depot-tools"><select id="depot-sort">${CARD_SORTS.map((o) => `<option value="${o.id}"${o.id === depotSort ? ' selected' : ''}>${o.label}</option>`).join('')}</select></div>
@@ -75,7 +77,7 @@ function depotCard(h) {
   const confirming = pendingDeleteId === h.id;
   const n = (k) => heroStat(h, k).toLocaleString('pt-BR');
   return `
-    <div class="depot-card" style="--rc:${rarityColor(h.rarity)}">
+    <div class="depot-card" data-depot-card="${h.id}" style="--rc:${rarityColor(h.rarity)}">
       ${heroCardTile(h, { cls: 'small' })}
       <div class="depot-card-stats">
         <span>Nv. ${h.level}${h.keepInDepot ? ' · <span title="Depositado por você: não volta sozinho ao Banco">guardado</span>' : ''}</span>
@@ -93,18 +95,58 @@ function depotCard(h) {
 $('open-depot').addEventListener('click', () => {
   pendingDeleteId = null;
   swapDepotId = null;
-  depotShown = DEPOT_PAGE;
+  depotShown = depotPage();
   renderDepot();
   $('depot-modal').classList.add('open');
 });
 $('depot-close').addEventListener('click', () => $('depot-modal').classList.remove('open'));
+// Celular (0.9.91): tocar na carta abre as ações do herói numa janela.
+function openDepotSheet(hero) {
+  $('depot-sheet-title').textContent = hero.name;
+  const confirming = pendingDeleteId === hero.id;
+  const card = depotCard(hero);
+  const wrap = document.createElement('div');
+  wrap.innerHTML = card;
+  const stats = wrap.querySelector('.depot-card-stats').outerHTML;
+  setHTML('depot-sheet-body', `
+    <div class="depot-sheet-card">${heroCardTile(hero, { cls: 'small' })}${stats}</div>
+    <div class="depot-sheet-actions">
+      <button class="primary" data-depot-act="swap" data-id="${hero.id}">Alocar</button>
+      <button class="secondary" data-depot-act="equip" data-id="${hero.id}">Equipar</button>
+      <button class="danger" data-depot-act="delete" data-id="${hero.id}" title="Reciclar: ${recycleText(heroRecycleReward(hero))}">${confirming ? 'Confirmar' : 'Reciclar'}</button>
+    </div>
+    <p class="muted" style="text-align:center">Reciclar dá ${recycleText(heroRecycleReward(hero))}.</p>`);
+  $('depot-sheet-modal').classList.add('open');
+}
+$('depot-sheet-close').addEventListener('click', () => { pendingDeleteId = null; $('depot-sheet-modal').classList.remove('open'); });
+$('depot-sheet-body').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-depot-act]');
+  if (!btn) return;
+  const id = Number(btn.dataset.id);
+  handleDepotAction(btn);
+  const hero = game.depot.find((h) => h.id === id);
+  // Reciclar: o 1º toque pede confirmação na mesma janela; nas outras ações a janela fecha.
+  if (hero && btn.dataset.depotAct === 'delete' && pendingDeleteId === id) openDepotSheet(hero);
+  else $('depot-sheet-modal').classList.remove('open');
+});
+
 $('depot-list').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-depot-act]');
+  if (!btn && document.body.classList.contains('mobile')) {
+    const card = e.target.closest('[data-depot-card]');
+    const hero = card && game.depot.find((h) => h.id === Number(card.dataset.depotCard));
+    if (hero) { pendingDeleteId = null; openDepotSheet(hero); }
+    return;
+  }
+  handleDepotAction(btn);
+});
+
+function handleDepotAction(btn) {
   if (!btn || btn.disabled) return;
   const id = Number(btn.dataset.id);
   const act = btn.dataset.depotAct;
   if (act === 'more') {
-    depotShown += DEPOT_PAGE;
+    depotShown += depotPage();
     renderDepot();
     return;
   }
@@ -163,7 +205,7 @@ $('depot-list').addEventListener('click', (e) => {
   saveGame(game);
   renderDepot();
   renderPanels();
-});
+}
 // Reciclagem em lote (0.9.33; Reciclar desde a 0.9.87): abre os heróis do
 // Depósito em cartas, com os mesmos botões de marcar da Fusão (Marcar todos,
 // um por raridade, Limpar) e o filtro de ordem. Pede confirmação antes.
@@ -218,7 +260,7 @@ $('depot-list').addEventListener('change', (e) => {
 $('depot-list').addEventListener('change', (e) => {
   if (e.target.id !== 'depot-sort') return;
   depotSort = e.target.value;
-  depotShown = DEPOT_PAGE;
+  depotShown = depotPage();
   renderDepot();
 });
 
@@ -228,7 +270,7 @@ $('depot-deposit').addEventListener('click', () => {
   if (game.isDepotFull) { showMessage('Depósito de Heróis cheio', 'Você atingiu o limite máximo no Depósito de Heróis.'); return; }
   openCardPicker({
     title: 'Depositar heróis do Banco',
-    note: 'Marque os heróis do Banco de Heróis que vão para o Depósito. Eles ficam guardados e só voltam ao Banco pelo "Alocar" (não voltam sozinhos nem pelo Treinador).',
+    note: 'Marque os heróis do Banco de Heróis que vão para o Depósito. Eles ficam guardados e só voltam ao Banco pelo "Alocar" (o Treinador não os traz de volta). A vaga no Banco fica aberta.',
     candidates: () => [...game.heroes],
     multi: true,
     selected: [],

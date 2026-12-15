@@ -28,6 +28,21 @@ class GameTrainerPart {
       if (this.isMapFull) break;
       if (isBatteryFull(hero)) this.sendToMap(hero);
     }
+    // 0.9.91: vaga no Banco: só o Treinador traz heróis do Depósito sozinho —
+    // os melhores que passam nos filtros e que o jogador não guardou
+    // (Depositar). Olha a cada 2 segundos.
+    t.fillClock = (t.fillClock || 0) - dt;
+    if (!this.isHeroLimitReached && t.fillClock <= 0) {
+      t.fillClock = 2;
+      const pool = this.depot.filter((h) => !h.keepInDepot && trainerAccepts(t.filters, h))
+        .sort((a, b) => heroPower(b) - heroPower(a));
+      for (const hero of pool) {
+        if (this.isHeroLimitReached) break;
+        if (!this.allocateFromDepot(hero)) break;
+        t.swaps++;
+        this.pushEvent(`Treinador: ${hero.name} (${hero.rarity}) saiu do Depósito para a vaga no Banco.`);
+      }
+    }
     if (!t.pending && t.arrivals < t.batch) return;
     t.pending = false;
     t.arrivals = 0;
