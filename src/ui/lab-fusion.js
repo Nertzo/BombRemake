@@ -1,4 +1,6 @@
-// Laboratório: Fusão (esquerda/direita, pilha de cartas, custo).
+// Laboratório: aba Evolução (esquerda/direita, pilha de cartas, custo).
+// 0.9.89: esta mecânica se chamava Fusão; agora é Evolução (o nome Fusão foi
+// para a aba que junta 10 heróis em 1 da raridade seguinte). Ids internos 'fusion'.
 // (Parte do antigo main.js, dividido na 0.9.29. Veja docs/ARQUITETURA.md.)
 
 // ---------- Laboratório · Fusão (aba Heróis) ----------
@@ -116,15 +118,15 @@ function renderFusion() {
   btn.disabled = !ok;
   btn.className = fusionConfirming && ok ? 'danger' : 'primary';
   const costTxt = valid ? ` · ${fmtCost(cost)} moedas${essCost ? ` + ${fmtEssence(essCost)} Essências` : ''}` : '';
-  btn.textContent = fusionConfirming && ok ? `Confirmar fusão${costTxt}`
-    : (rights.length > 1 ? `Fundir ${rights.length} heróis` : 'Fundir') + costTxt;
+  btn.textContent = fusionConfirming && ok ? `Confirmar evolução${costTxt}`
+    : (rights.length > 1 ? `Evoluir com ${rights.length} heróis` : 'Evoluir') + costTxt;
 }
 
 $('open-lab').addEventListener('click', () => {
   fusionConfirming = false;
   evolutionConfirming = false;
   lastFusionText = '';
-  lastEvolutionText = '';
+  rfusionText = '';
   renderLab();
   $('lab-modal').classList.add('open');
 });
@@ -149,7 +151,7 @@ $('fusion-confirm').addEventListener('click', () => {
   if (!left || !rights.length || !rights.every((r) => game.canFuse(left, r))) return;
   if (isHeroAtStatLimit(left)) { showStatLimit(); return; }
   const cost = game.fusionCost(rights, left);
-  if (game.wallet.coins + 1e-9 < cost) { showMessage('Moedas insuficientes', `Essa fusão custa ${fmtCost(cost)} moedas.`); return; }
+  if (game.wallet.coins + 1e-9 < cost) { showMessage('Moedas insuficientes', `Essa Evolução custa ${fmtCost(cost)} moedas.`); return; }
   if (!fusionConfirming && fusionNeedsConfirm(rights)) {
     fusionConfirming = true; // primeiro clique: pede confirmação (algum Lendário ou acima)
     renderFusion();
@@ -159,10 +161,10 @@ $('fusion-confirm').addEventListener('click', () => {
   if (!gained) return;
   if (rights.some((r) => r.id === selectedId)) selectedId = null;
   fusionConfirming = false;
-  fusionRightIds = []; // o herói da esquerda continua escolhido para a próxima fusão
+  fusionRightIds = []; // o herói da esquerda continua escolhido para a próxima Evolução
   saveGame(game);
-  // O Laboratório continua aberto para fundir de novo.
-  const who = rights.length === 1 ? `${rights[0].name} (${rights[0].rarity}) foi fundido` : `${rights.length} heróis foram fundidos`;
+  // O Laboratório continua aberto para evoluir de novo.
+  const who = rights.length === 1 ? `${rights[0].name} (${rights[0].rarity}) foi usado` : `${rights.length} heróis foram usados`;
   lastFusionText = `✔ ${who} em ${left.name}: `
     + FUSION_STATS.map((k) => `${statIcon(k)}+${gained[k]}`).join(' · ')
     + ` · <span class="coin"></span> -${fmtCost(cost)}`;
@@ -205,12 +207,12 @@ $('fusion-right-pick').addEventListener('click', () => {
   const left = findOwnedHero(fusionLeftId);
   if (!left) return;
   openCardPicker({
-    title: 'Escolher heróis para fundir',
-    note: `Marque os heróis que serão fundidos em ${left.name} (e destruídos).`,
+    title: 'Escolher heróis para a Evolução',
+    note: `Marque os heróis que serão usados para evoluir ${left.name} (e destruídos).`,
     candidates: () => fusionCandidates().filter((h) => h.id !== fusionLeftId),
     multi: true,
     selected: fusionRightIds,
-    extra: (h) => `<span class="fusion-cost" title="Custo para fundir este herói"><span class="coin"></span> ${fmtCost(Math.ceil(heroFusionCost(h) * heroFusionMultiplier(left)))}${heroFusionEssenceCost(h) ? ` + ${essenceIcon()} ${fmtEssence(heroFusionEssenceCost(h))}` : ''} · dá +${FUSION_STAT_GAIN[h.rarity]} em cada</span>`,
+    extra: (h) => `<span class="fusion-cost" title="Custo para usar este herói na Evolução"><span class="coin"></span> ${fmtCost(Math.ceil(heroFusionCost(h) * heroFusionMultiplier(left)))}${heroFusionEssenceCost(h) ? ` + ${essenceIcon()} ${fmtEssence(heroFusionEssenceCost(h))}` : ''} · dá +${FUSION_STAT_GAIN[h.rarity]} em cada</span>`,
     tools: rarityMarkTools(),
     summary: (picked) => {
       if (!picked.length) return 'Nenhum herói marcado';

@@ -55,29 +55,32 @@ class GameLabPart {
     return gained;
   }
 
-  // ---------- Laboratório · Evolução em lote (0.9.83) ----------
-  // Evolui de uma vez, em cascata, os heróis de uma raridade até outra:
-  // em cada raridade, a cada 11 heróis o mais forte é o principal e os 10
-  // mais fracos são gastos; os que evoluem entram na raridade seguinte.
-  // Para quando faltam heróis, moedas ou Essência.
+  // ---------- Laboratório · Fusão de raridade (0.9.89) ----------
+  // 10 heróis da mesma raridade viram 1 herói NOVO, sorteado, da raridade
+  // seguinte (sem herói principal). Em cascata até a raridade escolhida:
+  // os heróis criados entram na raridade seguinte e são fundidos de novo.
+  // Gasta primeiro os mais fracos; sobram os mais fortes. Custa moedas pela
+  // raridade gastada e, do Além em diante, Essência pela raridade criada.
   // useBank: false = só heróis do Depósito; true = Depósito e Banco.
-  evolutionBatchPool(useBank = false) {
+  // (Até a 0.9.88 isto se chamava Evolução e precisava de um herói principal.)
+  rarityFusionPool(useBank = false) {
     return useBank ? [...this.depot, ...this.heroes] : [...this.depot];
   }
 
-  planEvolutionBatch(from, to, useBank = false) {
-    const fi = Rarity.indexOf(from);
-    const ti = Rarity.indexOf(to);
-    if (fi < 0 || ti <= fi) return null;
-    const pool = this.evolutionBatchPool(useBank);
+  // Plano para chegar à raridade `target`: { steps: [{ from, to, have, count }],
+  // coins, essence, stop, final } — final = heróis `target` criados.
+  planRarityFusion(target, useBank = false) {
+    const ti = Rarity.indexOf(target);
+    if (ti <= 0) return null;
+    const pool = this.rarityFusionPool(useBank);
     let coins = this.wallet.coins + 1e-9;
     let ess = this.essence.coins + 1e-9;
     const plan = { steps: [], coins: 0, essence: 0, stop: null, final: 0 };
     let carried = 0;
-    for (let i = fi; i < ti; i++) {
+    for (let i = 0; i < ti; i++) {
       const r = Rarity[i];
       const have = pool.filter((h) => h.rarity === r).length + carried;
-      let count = Math.floor(have / (EVOLUTION_COST + 1));
+      let count = Math.floor(have / EVOLUTION_COST);
       const c = EVOLUTION_COIN_COST[r];
       const e = evolutionEssenceCost(r);
       const byCoins = Math.floor(coins / c);
@@ -92,33 +95,53 @@ class GameLabPart {
       plan.essence += count * e;
       plan.steps.push({ from: r, to: Rarity[i + 1], have, count });
       carried = count;
-      if (plan.stop || !count) break;
+      if (plan.stop) break;
     }
-    plan.final = carried;
+    plan.final = plan.steps.length === ti ? carried : 0;
     return plan;
   }
 
-  evolveBatch(from, to, useBank = false) {
-    const plan = this.planEvolutionBatch(from, to, useBank);
-    if (!plan || !plan.steps.length || !plan.steps[0].count) return null;
+  // Faz a Fusão em cascata até `target`. Retorna { steps, final, created } ou null.
+  fuseRarity(target, useBank = false) {
+    const plan = this.planRarityFusion(target, useBank);
+    if (!plan || !plan.steps.some((st) => st.count)) return null;
     const power = (h) => FUSION_STATS.reduce((s, k) => s + heroStat(h, k), 0);
     const done = [];
+    let created = [];
     for (const step of plan.steps) {
-      if (!step.count) break;
-      const list = this.evolutionBatchPool(useBank).filter((h) => h.rarity === step.from)
-        .sort((a, b) => power(b) - power(a) || a.id - b.id);
-      const mains = list.slice(0, step.count);
-      const spare = list.slice(step.count).reverse(); // mais fracos primeiro
+      if (!step.count) { done.push({ ...step }); created = []; continue; }
+      const list = this.rarityFusionPool(useBank).filter((h) => h.rarity === step.from)
+        .sort((a, b) => power(a) - power(b) || a.id - b.id); // mais fracos primeiro
       let n = 0;
-      for (const main of mains) {
-        const sacrifices = spare.splice(0, EVOLUTION_COST);
-        if (sacrifices.length < EVOLUTION_COST || !this.evolveHero(main, sacrifices)) break;
+      created = [];
+      for (let k = 0; k < step.count; k++) {
+        const group = list.slice(k * EVOLUTION_COST, (k + 1) * EVOLUTION_COST);
+        const essCost = evolutionEssenceCost(step.from);
+        if (group.length < EVOLUTION_COST || this.essence.coins + 1e-9 < essCost
+          || !this.wallet.spend(EVOLUTION_COIN_COST[step.from])) break;
+        if (essCost) this.essence.spend(essCost);
+        for (const h of group) this.removeOwnedHero(h);
+        // O herói novo fica no Depósito (onde os 10 saíram) para seguir na cascata;
+        // com o Banco incluído, vai para onde houver vaga, como qualquer herói ganho.
+        const data = randomHeroData(this.rng, step.to);
+        let hero;
+        if (!useBank) {
+          hero = createHero(data);
+          this.addToDepot(hero);
+          this.stats.heroesObtained++;
+          this.stats.heroesByRarity[hero.rarity] = (this.stats.heroesByRarity[hero.rarity] || 0) + 1;
+        } else {
+          hero = this.grantHero(data).hero;
+        }
+        created.push(hero);
+        this.stats.evolutions++;
         n++;
       }
       done.push({ ...step, count: n });
       if (n < step.count) break;
     }
-    return { steps: done, final: done.length ? done[done.length - 1].count : 0 };
+    const final = done.length === plan.steps.length ? done[done.length - 1].count : 0;
+    return { steps: done, final, created: final ? created : [] };
   }
 
   // ---------- Laboratório · Evolução (0.9.8v) ----------
