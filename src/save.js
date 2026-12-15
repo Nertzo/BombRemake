@@ -55,6 +55,7 @@ function serializeHero(h) {
     upgradeBonus: h.upgradeBonus,
     fusionCostExtra: h.fusionCostExtra || 0,
     fusionCount: h.fusionCount || 0,
+    keepInDepot: !!h.keepInDepot,
     stars: h.stars || 0,
     ascensions: h.ascensions || 0,
     rerolls: h.rerolls || 0,
@@ -92,7 +93,7 @@ function restoreHero(d) {
     if (st > 0) energy = (energy / (st * 2)) * staminaToEnergy(st);
   }
   // 0.8v: Quantidade de Bombas e Range da Bomba vêm da raridade (createHero).
-  Object.assign(h, { id: d.id, energy, location: d.location, state: d.state, autoRest: !!d.autoRest, houseFavorite: !!d.houseFavorite, x: d.x, y: d.y, fusionCostExtra: Math.max(0, Number(d.fusionCostExtra) || 0), fusionCount: Math.max(0, Math.floor(Number(d.fusionCount) || 0)),
+  Object.assign(h, { id: d.id, energy, location: d.location, state: d.state, autoRest: !!d.autoRest, houseFavorite: !!d.houseFavorite, x: d.x, y: d.y, fusionCostExtra: Math.max(0, Number(d.fusionCostExtra) || 0), fusionCount: Math.max(0, Math.floor(Number(d.fusionCount) || 0)), keepInDepot: !!d.keepInDepot,
     stars: Math.max(0, Math.min(HERO_MAX_STARS, Math.floor(Number(d.stars) || 0))),
     ascensions: Math.max(0, Math.floor(Number(d.ascensions) || 0)),
     rerolls: Math.max(0, Math.floor(Number(d.rerolls) || 0)) });

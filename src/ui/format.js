@@ -29,7 +29,7 @@ function statText(h, key) {
   const eq = h.equipment ? heroEquipStat(h, key) : 0;
   const extra = fusion + up + eq;
   const asc = ASCENSION_STATS.includes(key) && h.ascensions ? ' title="Valor base com Ascensão"' : '';
-  const parts = [fusion && `Fusão +${fusion}`, up && `Upgrade +${up}`, eq && `Equipamentos +${eq}`].filter(Boolean).join(' · ');
+  const parts = [fusion && `Evolução +${fusion}`, up && `Upgrade +${up}`, eq && `Equipamentos +${eq}`].filter(Boolean).join(' · ');
   return `<span${asc}>${heroBaseStat(h, key)}</span>`
     + (extra ? `<span class="stat-extra" title="Bônus: ${parts}">${upArrow()}${extra}</span>` : '');
 }

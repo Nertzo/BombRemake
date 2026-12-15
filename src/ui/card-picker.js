@@ -24,11 +24,13 @@ function heroTotalStats(h) {
 function sortHeroes(list, sortId) {
   const [key, dir] = sortId.split('-');
   const sign = dir === 'asc' ? 1 : -1;
-  const value = (h) => (key === 'rarity' ? Rarity.indexOf(h.rarity) : heroStat(h, key));
-  return [...list].sort((a, b) => sign * (value(a) - value(b))
-    || Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity)
-    || heroTotalStats(b) - heroTotalStats(a)
-    || a.id - b.id);
+  // 0.9.90: calcula as chaves uma vez (o Depósito pode ter 10.000 heróis).
+  const keyed = list.map((h) => ({
+    h, r: Rarity.indexOf(h.rarity), t: heroTotalStats(h),
+    v: key === 'rarity' ? Rarity.indexOf(h.rarity) : heroStat(h, key),
+  }));
+  keyed.sort((a, b) => sign * (a.v - b.v) || b.r - a.r || b.t - a.t || a.h.id - b.h.id);
+  return keyed.map((k) => k.h);
 }
 
 // Melhor herói (topo da pilha): maior raridade, depois maiores status.

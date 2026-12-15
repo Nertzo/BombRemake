@@ -1,16 +1,17 @@
-// Laboratório: Evolução e abas do Laboratório.
+// Laboratório: abas do Laboratório e a aba Fusão (fusão de raridade).
 // (Parte do antigo main.js, dividido na 0.9.29. Veja docs/ARQUITETURA.md.)
+//
+// 0.9.89: os nomes trocaram. "Fusão" agora é juntar 10 heróis da mesma
+// raridade para criar 1 herói novo da raridade seguinte (antes "Evolução",
+// com herói principal). "Evolução" é a antiga Fusão (o herói da esquerda
+// ganha atributos dos da direita), em src/ui/lab-fusion.js.
+// Por compatibilidade, os ids internos continuam: 'evolution' = aba Fusão e
+// 'fusion' = aba Evolução.
 
-// ---------- Laboratório: Evolução (0.9.8v) ----------
-// O herói principal sobe 1 raridade gastando EVOLUTION_COST heróis da mesma
-// raridade. Além, Celestial, Divino e Cósmico não saem na Loja
-// (só aqui ou, desde a 0.9.9g, na Roleta).
-
-let labTab = 'fusion';
-let evolutionMainId = null;
-let evolutionIds = new Set();
+let labTab = 'evolution'; // abre na Fusão
 let evolutionConfirming = false;
-let lastEvolutionText = '';
+let rfusionTarget = null;
+let rfusionText = '';
 
 // Abas do Laboratório: Fusão, Evolução, Re-Roll e Ascensão (0.9.12).
 const LAB_TABS = ['fusion', 'evolution', 'reroll', 'ascension'];
@@ -35,207 +36,88 @@ function nextRarity(rarity) {
   return Rarity[Rarity.indexOf(rarity) + 1] || null;
 }
 
-// Heróis da mesma raridade do principal (Banco e Depósito), mais fracos primeiro.
-function evolutionCandidates(main) {
-  if (!main) return [];
-  const power = (h) => FUSION_STATS.reduce((s, k) => s + heroStat(h, k), 0);
-  return fusionCandidates()
-    .filter((h) => h !== main && h.rarity === main.rarity)
-    .sort((a, b) => power(a) - power(b) || a.id - b.id);
-}
+// ---------- Aba Fusão: 10 heróis → 1 da raridade seguinte (0.9.89) ----------
 
-function evolutionPicked(main) {
-  return evolutionCandidates(main).filter((h) => evolutionIds.has(h.id));
-}
+function rfusionUseBank() { return $('rfusion-bank').checked; }
 
-function updateEvolutionStatus() {
-  const main = findOwnedHero(evolutionMainId);
-  const picked = evolutionPicked(main);
-  const n = picked.length;
-  $('evolution-count').textContent = main
-    ? `${n}/${EVOLUTION_COST} heróis ${main.rarity} marcados${n > EVOLUTION_COST ? ` · desmarque ${n - EVOLUTION_COST}` : ''}`
-    : '';
-  if (!main) setHTML('evolution-list', '');
-  else if (evolutionCandidates(main).length) setHTML('evolution-list', n ? heroDeck(picked) : '');
-  const ok = !!main && game.canEvolve(main, picked);
-  const evoCost = main ? EVOLUTION_COIN_COST[main.rarity] : 0;
-  const essCost = main ? evolutionEssenceCost(main.rarity) : 0;
-  const enough = game.wallet.coins + 1e-9 >= evoCost;
-  const enoughEss = game.essence.coins + 1e-9 >= essCost;
-  let preview = '';
-  if (main && nextRarity(main.rarity)) {
-    const to = nextRarity(main.rarity);
-    const def = RARITY_DEFS[to];
-    const range = (k) => `${def.stats[k][0]}–${def.stats[k][1]}`;
-    preview = `<div><b>${main.rarity}</b> → <b style="color:${rarityColor(to)}">${to}</b> · limite de Status ${RARITY_STAT_LIMITS[main.rarity].toLocaleString('pt-BR')} → <b>${RARITY_STAT_LIMITS[to].toLocaleString('pt-BR')}</b></div>`
-      + `<div>Base nova: ${statIcon('poder')}${range('poder')} · ${statIcon('velocidade')}${range('velocidade')} · ${statIcon('estamina')}${range('estamina')} (nunca diminui) · ${statIcon('bombas')}<b>${def.stats.bombas[0]}</b> · ${statIcon('distancia')}<b>${def.stats.distancia[0]}</b> · Habilidades <b>${def.abilityCount}</b></div>`
-      + `<div class="muted">Os bônus de Fusão e Upgrade continuam. ${n === EVOLUTION_COST ? `${EVOLUTION_COST} heróis ${main.rarity} serão destruídos.` : ''}</div>`
-      + `<div class="${enough ? '' : 'error-text'}">Custo: <span class="coin"></span> <b>${fmtCost(evoCost)}</b>${enough ? '' : ` · faltam ${fmtCost(evoCost - game.wallet.coins)} moedas`}</div>`
-      + (essCost ? `<div class="${enoughEss ? '' : 'error-text'}">+ ${essenceIcon()} <b>${fmtEssence(essCost)}</b> Essências${enoughEss ? '' : ` · faltam ${fmtEssence(essCost - game.essence.coins)}`}</div>` : '');
-  }
-  setHTML('evolution-preview', preview);
-  setHTML('evolution-result', lastEvolutionText);
-  const btn = $('evolution-confirm');
-  btn.disabled = !ok;
-  btn.className = evolutionConfirming && ok ? 'danger' : 'primary';
-  const evoTxt = main && nextRarity(main.rarity) ? ` · ${fmtCost(evoCost)} moedas${essCost ? ` + ${fmtEssence(essCost)} Essências` : ''}` : '';
-  btn.textContent = (evolutionConfirming && ok ? 'Confirmar evolução' : 'Evoluir') + evoTxt;
+// A partir do Lendário pede confirmação (gasta heróis raros).
+function rfusionNeedsConfirm(plan) {
+  return plan.steps.some((st) => st.count && Rarity.indexOf(st.from) >= Rarity.indexOf('Lendário'));
 }
 
 function renderEvolution() {
-  if (!findOwnedHero(evolutionMainId)) evolutionMainId = null;
-  const main = findOwnedHero(evolutionMainId);
-  // Cósmico é o topo: não evolui.
-  const top = fusionCandidates().filter((h) => !nextRarity(h.rarity)).map((h) => h.id);
-  $('evolution-main-pick').textContent = main ? 'Trocar herói' : 'Escolher um Herói';
-  setHTML('evolution-main-info', main
-    ? selectedHeroSlot(main) + `<div class="muted">Evolui para <b>${nextRarity(main.rarity)}</b> gastando ${EVOLUTION_COST} heróis ${main.rarity} e <span class="coin"></span> ${fmtCost(EVOLUTION_COIN_COST[main.rarity])}${evolutionEssenceCost(main.rarity) ? ` + ${essenceIcon()} ${fmtEssence(evolutionEssenceCost(main.rarity))}` : ''}.</div>`
-    : '<div class="muted">Escolha o herói que vai evoluir.</div>');
-  const list = evolutionCandidates(main);
-  const valid = new Set(list.map((h) => h.id));
-  for (const id of [...evolutionIds]) if (!valid.has(id)) evolutionIds.delete(id);
-  $('evolution-tools').hidden = !main || !list.length;
-  if (main && !list.length) setHTML('evolution-list', emptyBox(`Nenhum outro herói ${main.rarity} no Banco ou no Depósito de Heróis.`));
-  $('evolution-need').textContent = main && list.length < EVOLUTION_COST
-    ? `Você tem ${list.length} de ${EVOLUTION_COST} heróis ${main.rarity} necessários.` : '';
-  updateEvolutionStatus();
-  renderEvolutionBatch();
-}
-
-$('evolution-main-pick').addEventListener('click', () => {
-  openCardPicker({
-    title: 'Escolher herói principal',
-    note: 'O herói principal sobe 1 raridade. Cósmico é o topo e não aparece aqui.',
-    candidates: () => fusionCandidates().filter((h) => nextRarity(h.rarity)),
-    selected: evolutionMainId ? [evolutionMainId] : [],
-    onOk: ([id]) => {
-      if (id !== evolutionMainId) evolutionIds.clear();
-      evolutionMainId = id;
-      evolutionConfirming = false;
-      autoMarkEvolution(); // 0.9.83: já marca os 10 mais fracos
-      renderEvolution();
-    },
-  });
-});
-$('evolution-pick').addEventListener('click', () => {
-  const main = findOwnedHero(evolutionMainId);
-  if (!main) return;
-  openCardPicker({
-    title: `Escolher ${EVOLUTION_COST} heróis ${main.rarity}`,
-    note: `Marque ${EVOLUTION_COST} heróis ${main.rarity}: eles serão destruídos para evoluir ${main.name}.`,
-    candidates: () => evolutionCandidates(main),
-    multi: true,
-    selected: [...evolutionIds],
-    tools: [
-      { label: `Marcar ${EVOLUTION_COST} mais fracos`, run: (list, sel) => { sel.clear(); for (const h of evolutionCandidates(main).slice(0, EVOLUTION_COST)) sel.add(h.id); } },
-      { label: 'Limpar', run: (list, sel) => sel.clear() },
-    ],
-    summary: (picked) => `${picked.length}/${EVOLUTION_COST} heróis ${main.rarity} marcados${picked.length > EVOLUTION_COST ? ` · desmarque ${picked.length - EVOLUTION_COST}` : ''}`,
-    onOk: (ids) => {
-      evolutionIds = new Set(ids);
-      evolutionConfirming = false;
-      updateEvolutionStatus();
-    },
-  });
-});
-function autoMarkEvolution() {
-  const main = findOwnedHero(evolutionMainId);
-  const list = evolutionCandidates(main);
-  evolutionIds = new Set(list.length >= EVOLUTION_COST ? list.slice(0, EVOLUTION_COST).map((h) => h.id) : []);
-}
-$('evolution-auto').addEventListener('click', () => {
-  autoMarkEvolution();
-  evolutionConfirming = false;
-  updateEvolutionStatus();
-});
-$('evolution-clear').addEventListener('click', () => {
-  evolutionIds.clear();
-  evolutionConfirming = false;
-  updateEvolutionStatus();
-});
-$('evolution-confirm').addEventListener('click', () => {
-  const main = findOwnedHero(evolutionMainId);
-  const picked = evolutionPicked(main);
-  if (!main || !game.canEvolve(main, picked)) return;
-  // 0.9.83: Comum, Incomum e Raro evoluem direto; do Lendário para cima pede confirmação.
-  if (!evolutionConfirming && Rarity.indexOf(main.rarity) >= Rarity.indexOf('Lendário')) {
-    evolutionConfirming = true; // primeiro clique: pede confirmação
-    updateEvolutionStatus();
-    return;
-  }
-  const result = game.evolveHero(main, picked);
-  evolutionConfirming = false;
-  if (!result) return;
-  if (picked.some((h) => h.id === selectedId)) selectedId = null;
-  evolutionIds.clear();
-  if (nextRarity(main.rarity)) autoMarkEvolution(); // 0.9.83: já deixa os próximos 10 marcados
-  saveGame(game);
-  lastEvolutionText = `✔ ${main.name} evoluiu: ${result.from} → <b>${result.to}</b>! `
-    + FUSION_STATS.map((k) => `${statIcon(k)}${heroStat(main, k)}`).join(' · ');
-  showToast(`${main.name} evoluiu para ${result.to}!`);
-  renderEvolution();
-  renderPanels();
-});
-
-// ---------- Evolução em lote, em cascata (0.9.83) ----------
-let evoBatchConfirming = false;
-let evoBatchText = '';
-
-function evoBatchUseBank() { return $('evo-batch-bank').checked; }
-
-function renderEvolutionBatch() {
-  const fromSel = $('evo-batch-from');
-  const toSel = $('evo-batch-to');
-  const pool = game.evolutionBatchPool(evoBatchUseBank());
+  const useBank = rfusionUseBank();
+  const pool = game.rarityFusionPool(useBank);
   const countOf = (r) => pool.filter((h) => h.rarity === r).length;
-  const prevFrom = fromSel.value;
-  const prevTo = toSel.value;
-  fromSel.innerHTML = Rarity.slice(0, -1).map((r) => `<option value="${r}">${r} (${countOf(r)})</option>`).join('');
-  fromSel.value = Rarity.includes(prevFrom) && prevFrom !== Rarity[Rarity.length - 1] ? prevFrom
-    : (Rarity.slice(0, -1).find((r) => countOf(r) > EVOLUTION_COST) || Rarity[0]);
-  const fi = Rarity.indexOf(fromSel.value);
-  toSel.innerHTML = Rarity.slice(fi + 1).map((r) => `<option value="${r}">${r}</option>`).join('');
-  toSel.value = Rarity.indexOf(prevTo) > fi ? prevTo : Rarity[fi + 1];
-  const plan = game.planEvolutionBatch(fromSel.value, toSel.value, evoBatchUseBank());
-  const btn = $('evo-batch-run');
-  const total = plan ? plan.steps.reduce((s, st) => s + st.count, 0) : 0;
-  if (!plan || !total) {
-    const need = EVOLUTION_COST + 1;
-    setHTML('evo-batch-preview', `<div class="muted">Precisa de pelo menos ${need} heróis ${fromSel.value} ${evoBatchUseBank() ? 'no Banco e no Depósito' : 'no Depósito'} (você tem ${countOf(fromSel.value)})${plan && plan.stop ? `, e de ${plan.stop} para a primeira evolução` : ''}.</div>`);
+  const have = Rarity.filter((r) => countOf(r)).map((r) => `${rarityIcon(r)}${r} ${fmtCost(countOf(r))}`);
+  setHTML('rfusion-have', `Você tem ${useBank ? 'no Banco e no Depósito' : 'no Depósito'}: ${have.length ? have.join(' · ') : 'nenhum herói'}.`);
+
+  // Um botão por raridade (menos Comum): quantos heróis dela dá para criar agora.
+  const plans = {};
+  for (const r of Rarity.slice(1)) plans[r] = game.planRarityFusion(r, useBank);
+  if (rfusionTarget && !(plans[rfusionTarget] && plans[rfusionTarget].final)) rfusionTarget = null;
+  setHTML('rfusion-targets', Rarity.slice(1).map((r) => {
+    const n = plans[r].final;
+    return `<button class="secondary${rfusionTarget === r ? ' active' : ''}" data-rfusion="${r}" ${n ? '' : 'disabled'}>
+      <span>${rarityIcon(r)}${r}</span><span class="rf-count">${n ? `×${fmtCost(n)}` : '—'}</span></button>`;
+  }).join(''));
+
+  const btn = $('evolution-confirm');
+  const plan = rfusionTarget ? plans[rfusionTarget] : null;
+  if (!plan) {
+    setHTML('rfusion-preview', `<div class="muted">Escolha acima a raridade que você quer criar. O número mostra quantos dá para fazer agora com os seus heróis${useBank ? '' : ' do Depósito'}, moedas e Essência.</div>`);
     btn.disabled = true;
     btn.className = 'primary';
-    btn.textContent = 'Evoluir em lote';
+    btn.textContent = 'Fundir';
   } else {
     const used = plan.steps.reduce((s, st) => s + st.count * EVOLUTION_COST, 0);
-    const last = plan.steps.filter((st) => st.count).pop();
-    setHTML('evo-batch-preview', `<ul class="evo-batch-steps">${plan.steps.map((st) =>
-      `<li>${st.from} → <b style="color:${rarityColor(st.to)}">${st.to}</b>: <b>${st.count}</b> evolução(ões) (de ${st.have} heróis ${st.from})</li>`).join('')}</ul>`
-      + `<div>Resultado: <b>${plan.final}</b> herói(s) <b style="color:${rarityColor(last.to)}">${last.to}</b>${last.to !== toSel.value ? ` · não chega em ${toSel.value}` : ''} · ${fmtN(used)} heróis gastos.</div>`
+    const steps = plan.steps.filter((st) => st.count);
+    setHTML('rfusion-preview', `<ul class="evo-batch-steps">${steps.map((st) =>
+      `<li>${fmtCost(st.count * EVOLUTION_COST)} ${st.from} → <b style="color:${rarityColor(st.to)}">${fmtCost(st.count)} ${st.to}</b></li>`).join('')}</ul>`
+      + `<div>Resultado: <b>${fmtCost(plan.final)}</b> herói(s) <b style="color:${rarityColor(rfusionTarget)}">${rfusionTarget}</b> novo(s) · ${fmtCost(used)} heróis usados (os mais fracos primeiro).</div>`
       + `<div>Custo: <span class="coin"></span> <b>${fmtCost(plan.coins)}</b>${plan.essence ? ` + ${essenceIcon()} <b>${fmtEssence(plan.essence)}</b>` : ''}</div>`
-      + (plan.stop ? `<div class="error-text">Para antes por falta de ${plan.stop}.</div>` : ''));
+      + (plan.stop ? `<div class="error-text">Limitado pela falta de ${plan.stop}.</div>` : ''));
     btn.disabled = false;
-    btn.className = evoBatchConfirming ? 'danger' : 'primary';
-    btn.textContent = evoBatchConfirming ? `Confirmar: ${total} evoluções` : `Evoluir em lote · ${total} evoluções`;
+    btn.className = evolutionConfirming ? 'danger' : 'primary';
+    btn.textContent = evolutionConfirming
+      ? `Confirmar: ${fmtCost(plan.final)} ${rfusionTarget}`
+      : `Fundir · ${fmtCost(plan.final)} ${rfusionTarget} · ${fmtCost(plan.coins)} moedas${plan.essence ? ` + ${fmtEssence(plan.essence)} Essências` : ''}`;
   }
-  setHTML('evo-batch-result', evoBatchText);
+  setHTML('rfusion-result', rfusionText);
 }
 
-for (const id of ['evo-batch-from', 'evo-batch-to', 'evo-batch-bank']) {
-  $(id).addEventListener('change', () => { evoBatchConfirming = false; renderEvolutionBatch(); });
-}
-$('evo-batch-run').addEventListener('click', () => {
-  const from = $('evo-batch-from').value;
-  const to = $('evo-batch-to').value;
-  if (!evoBatchConfirming) { evoBatchConfirming = true; renderEvolutionBatch(); return; }
-  evoBatchConfirming = false;
-  const result = game.evolveBatch(from, to, evoBatchUseBank());
-  if (!result) { renderEvolutionBatch(); return; }
+$('rfusion-targets').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-rfusion]');
+  if (!b || b.disabled) return;
+  rfusionTarget = b.dataset.rfusion;
+  evolutionConfirming = false;
+  renderEvolution();
+});
+$('rfusion-bank').addEventListener('change', () => { evolutionConfirming = false; renderEvolution(); });
+
+$('evolution-confirm').addEventListener('click', () => {
+  if (!rfusionTarget) return;
+  const useBank = rfusionUseBank();
+  const plan = game.planRarityFusion(rfusionTarget, useBank);
+  if (!plan || !plan.final) { renderEvolution(); return; }
+  if (!evolutionConfirming && rfusionNeedsConfirm(plan)) {
+    evolutionConfirming = true; // primeiro clique: pede confirmação (gasta Lendário ou acima)
+    renderEvolution();
+    return;
+  }
+  evolutionConfirming = false;
+  const target = rfusionTarget;
+  const result = game.fuseRarity(target, useBank);
+  if (!result) { renderEvolution(); return; }
   if (!findOwnedHero(selectedId)) selectedId = null;
   saveGame(game);
-  const total = result.steps.reduce((s, st) => s + st.count, 0);
-  const last = result.steps.filter((st) => st.count).pop();
-  evoBatchText = `✔ ${total} evoluções: ${result.steps.map((st) => `${st.count}× ${st.from} → ${st.to}`).join(' · ')}. Agora você tem ${result.final} herói(s) ${last.to} novo(s).`;
-  showToast(`Evolução em lote: ${result.final} herói(s) ${last.to}!`);
+  const steps = result.steps.filter((st) => st.count);
+  rfusionText = `✔ Fusão: ${steps.map((st) => `${fmtCost(st.count * EVOLUTION_COST)} ${st.from} → ${fmtCost(st.count)} ${st.to}`).join(' · ')}.`;
+  if (result.created.length) {
+    const best = result.created.slice(0, 8).map((h) => `${heroPortrait(h)}<b>${h.name}</b>`).join(' ');
+    rfusionText += `<div>Novos ${target}: ${best}${result.created.length > 8 ? ` e mais ${result.created.length - 8}` : ''}</div>`;
+  }
+  showToast(`Fusão: ${fmtCost(result.final)} herói(s) ${target} novo(s)!`);
   renderEvolution();
   renderPanels();
 });

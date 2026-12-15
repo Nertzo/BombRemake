@@ -85,9 +85,9 @@ function renderStatsPage() {
     <div class="stats">${statsLine(best)}</div></div></div>`) : '';
 
   const lab = statsBox('Laboratório e melhorias', `<div class="stats-grid">
-    ${statsRow('Fusões', statsInt(st.fusions))}
-    ${statsRow('Heróis fundidos', statsInt(st.heroesFused))}
-    ${statsRow('Evoluções', statsInt(st.evolutions))}
+    ${statsRow('Fusões (10 heróis → 1)', statsInt(st.evolutions))}
+    ${statsRow('Evoluções', statsInt(st.fusions))}
+    ${statsRow('Heróis usados na Evolução', statsInt(st.heroesFused))}
     ${statsRow('Upgrades', statsInt(st.upgrades))}
     ${statsRow('Elevações (Estrelas)', statsInt(st.elevations))}
     ${statsRow('Ascensões', statsInt(st.ascensions))}

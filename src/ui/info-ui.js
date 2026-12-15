@@ -95,18 +95,18 @@ function buildGlossary() {
       <li>Quando todos os baús e jaulas do mapa acabam, o mapa é concluído e outro é gerado.</li>
       <li>Os heróis miram sempre o baú ou jaula livre mais próximo, pela melhor rota. Blocos soltos são a última prioridade.</li>
       <li><b>Banco de Heróis:</b> até ${HERO_LIMIT} heróis, dos quais até ${MAP_ACTIVE_LIMIT} trabalham no mapa ao mesmo tempo.</li>
-      <li><b>Depósito de Heróis:</b> até ${fmtN(DEPOT_LIMIT)} heróis guardados, fora do jogo. Quando abre vaga no Banco, o herói de maior raridade do Depósito entra sozinho.</li>
+      <li><b>Depósito de Heróis:</b> até ${fmtN(DEPOT_LIMIT)} heróis guardados, fora do jogo. Vagas no Banco não são preenchidas sozinhas a partir do Depósito: só pelo Alocar ou pelo Treinador (que não traz de volta os heróis que você depositou). Loja, jaula e recompensas entregam no Banco primeiro.</li>
       <li>O jogo continua rendendo com a página fechada: ao voltar, o progresso do tempo fora é calculado.</li>
       <li><b>${infoIcon(MENU_ICONS.treinador)}Treinador</b> (aba Heróis, ${fmtN(TRAINER_PRICE)} moedas, pagamento único): com vaga no mapa, manda trabalhar quem está descansando com a Bateria 100%; e troca o herói de melhores status do Depósito pelo de piores status do Banco. Ele olha só os status (Poder + Velocidade + Estamina), nunca a Energia. A troca é validada quando o Depósito recebe heróis novos (a cada 1, 5, 10, 25 ou 50, você escolhe; padrão ${TRAINER_DEFAULT_BATCH}). Clicando de novo no Treinador você configura filtros de raridade e de habilidade: no Depósito ele só considera heróis com uma raridade marcada e pelo menos uma habilidade marcada.</li>
     </ul>`, true));
 
   sections.push(infoSection(infoTitle('atributos', 'Atributos'), Object.keys(ATTRIBUTE_GLOSSARY).map((k) => `
     <div class="info-row">${statIcon(k)}<div><b>${ATTRIBUTES[k].label}</b><br>${ATTRIBUTE_GLOSSARY[k]}</div></div>`).join('')
-    + `<p class="muted">Nos cartões, o número verde depois da seta é a soma dos bônus de Fusão, Upgrade e Equipamentos; passe o mouse (ou toque) para ver cada um.</p>`));
+    + `<p class="muted">Nos cartões, o número verde depois da seta é a soma dos bônus de Evolução, Upgrade e Equipamentos; passe o mouse (ou toque) para ver cada um.</p>`));
 
   sections.push(infoSection(infoTitle('bateria', 'Bateria e Energia'), `
     <ul>
-      <li>Cada bomba colocada gasta <b>1 de Energia</b> da Bateria (Bateria: 50 de Energia por ponto de Estamina até 30, 5 por ponto de 31 a 50 e 2 por ponto acima de 50, contando base, Fusão, Upgrade e Ascensão).</li>
+      <li>Cada bomba colocada gasta <b>1 de Energia</b> da Bateria (Bateria: 50 de Energia por ponto de Estamina até 30, 5 por ponto de 31 a 50 e 2 por ponto acima de 50, contando base, Evolução, Upgrade e Ascensão).</li>
       <li><b>Trabalhando no mapa</b> o herói não recarrega sozinho; só as habilidades de recarga funcionam.</li>
       <li><b>Descanso:</b> recarrega ${pctN(REST_RECHARGE_PCT, 1)} da Bateria máxima por minuto, cerca de 3h20 do zero ao cheio (+ habilidades).</li>
       <li><b>Casa:</b> recarrega uma porcentagem da Bateria máxima do herói por minuto, conforme o tier (veja "Casas"), + habilidades. Assim, heróis com Bateria grande não demoram mais para encher.</li>
@@ -115,14 +115,14 @@ function buildGlossary() {
     </ul>`));
 
   sections.push(infoSection(infoTitle('raridades', 'Raridades'), infoTable(
-    ['Raridade', 'Chance na Loja', 'Atributos base', 'Bombas / Range', 'Habilidades', 'Limite de Status', 'Custo na Fusão', 'Dá na Fusão', 'Evoluir custa', 'Reciclar dá'],
+    ['Raridade', 'Chance na Loja', 'Atributos base', 'Bombas / Range', 'Habilidades', 'Limite de Status', 'Custo na Evolução', 'Dá na Evolução', 'Fundir 10 custa', 'Reciclar dá'],
     Rarity.map((r) => {
       const def = RARITY_DEFS[r];
       const chance = currentRarityChances().find((c) => c.rarity === r).chance;
       const next = Rarity[Rarity.indexOf(r) + 1];
       return [
         rarityLabel(r),
-        chance > 0 ? `${fmtN(chance, 3)}%` : '<span class="muted">Evolução / Roleta</span>',
+        chance > 0 ? `${fmtN(chance, 3)}%` : '<span class="muted">Fusão / Roleta</span>',
         `${def.stats.poder[0]}–${def.stats.poder[1]}`,
         `${def.stats.bombas[0]} / ${def.stats.distancia[0]}`,
         def.abilityCount,
@@ -133,7 +133,7 @@ function buildGlossary() {
         `${fmtN(HERO_RECYCLE_REWARD[r][0])} moedas + ${fmtN(HERO_RECYCLE_REWARD[r][1])} Essências`,
       ];
     }),
-  ) + `<p class="muted">Limite de Status: o máximo de Poder, Velocidade e Estamina (base + Fusão) de cada raridade. O bônus de Upgrade pode passar do limite. Reciclar: no Depósito de Heróis, o herói sai do jogo e vira moedas e Essência.</p>`));
+  ) + `<p class="muted">Limite de Status: o máximo de Poder, Velocidade e Estamina (base + Evolução) de cada raridade. O bônus de Upgrade pode passar do limite. Reciclar: no Depósito de Heróis, o herói sai do jogo e vira moedas e Essência.</p>`));
 
   sections.push(infoSection(infoTitle('habilidades', 'Habilidades'), `<p>Cada herói nasce com habilidades sorteadas, no número da raridade dele (Comum 1 … Cósmico 10), sem repetir.</p>`
     + Object.values(Ability).map((a) => `
@@ -150,19 +150,14 @@ function buildGlossary() {
     </ul>
     <p><b>Elevação:</b> dá 1 Estrela, até o limite da raridade: ${Rarity.map((r) => `${r} ${ELEVATION_STAR_LIMITS[r]}`).join(' · ')}. Cada Estrela libera +${LEVELS_PER_STAR} níveis de Upgrade. As Estrelas aparecem em 5 posições que mudam de cor a cada conjunto de 5: ${STAR_SET_NAMES.map((n, i) => `<b style="color:${STAR_SET_COLORS[i]}">${n}</b>`).join(' › ')}.</p>
     ${infoTable(['Estrela', 'Visual', 'Custo', 'Nível máximo'], ELEVATION_COSTS.map((c, i) => [`${i + 1}`, starsBadge({ stars: i + 1 }), `${fmtN(c)} Essências`, fmtN(HERO_MAX_LEVEL + LEVELS_PER_STAR * (i + 1))]))}
-    <p class="muted">As Estrelas são do herói: não passam para outro na Fusão nem na Evolução.</p>`));
+    <p class="muted">As Estrelas são do herói: não passam para outro na Evolução nem na Fusão.</p>`));
 
   sections.push(infoSection(infoTitle('lab', 'Laboratório: Fusão, Evolução, Re-Roll e Ascensão'), `
-    <p><b>Fusão:</b> os heróis da direita são destruídos e o da esquerda ganha um valor fixo em Poder, Velocidade e Estamina pela raridade de cada um (${Rarity.map((r) => `${r} +${FUSION_STAT_GAIN[r]}`).join(', ')}), até o limite de Status da raridade; o que passar se perde. <b>Custo:</b> o da raridade de cada herói fundido (tabela acima), e cada herói já fundido no da esquerda deixa as próximas fusões nele 1% mais caras (100 fusões = ×2,7).</p>
+    <p><b>Fusão:</b> junte <b>${EVOLUTION_COST} heróis da mesma raridade</b> para criar <b>1 herói novo, sorteado, da raridade seguinte</b> (não precisa de herói principal). Na aba, cada botão de raridade mostra quantos heróis dela dá para criar agora: o jogo funde em cascata, a partir das raridades abaixo (ex.: 900 Comuns = 90 Incomuns ou 9 Raros). Usa primeiro os mais fracos, do Depósito (ou também do Banco, se marcar). Custa moedas pela raridade gastada e, para Além, Celestial, Divino e Cósmico, também Essência (tabela "Raridades"). Gastar Lendário ou acima pede confirmação.</p>
+    <p><b>Evolução:</b> os heróis da direita são destruídos e o da esquerda ganha um valor fixo em Poder, Velocidade e Estamina pela raridade de cada um (${Rarity.map((r) => `${r} +${FUSION_STAT_GAIN[r]}`).join(', ')}), até o limite de Status da raridade; o que passar se perde. <b>Custo:</b> o da raridade de cada herói usado (tabela acima), e cada herói já usado no da esquerda deixa as próximas Evoluções nele 1% mais caras (100 heróis = ×2,7).</p>
     <ul>
-      <li>Cada herói da direita custa moedas pela raridade (tabela "Raridades"), mais o custo de todos os heróis que já foram fundidos nele.</li>
-      <li>Fusões com Lendário ou acima na direita pedem confirmação.</li>
-    </ul>
-    <p><b>Evolução:</b> o herói principal sobe 1 raridade gastando <b>${EVOLUTION_COST} heróis da mesma raridade</b> e moedas; para Além, Celestial, Divino e Cósmico, também Essência (tabela "Raridades").</p>
-    <ul>
-      <li>Os atributos base são sorteados de novo na faixa da raridade nova e nunca diminuem.</li>
-      <li>Quantidade de Bombas, Range e número de habilidades passam a ser os da raridade nova (as habilidades novas são sorteadas).</li>
-      <li>Os bônus de Fusão e Upgrade e as Estrelas continuam. Além, Celestial, Divino e Cósmico não saem na Loja.</li>
+      <li>Cada herói da direita custa moedas pela raridade (tabela "Raridades"), mais o custo de todos os heróis que já foram usados nele.</li>
+      <li>Evoluções com Lendário ou acima na direita pedem confirmação.</li>
     </ul>
     <p><b>Re-Roll de Habilidade:</b> troca todas as habilidades do herói por outras sorteadas, no número da raridade. Custa ${fmtN(REROLL_BASE_COST)} moedas e dobra a cada Re-Roll do mesmo herói.</p>
     <p><b>Ascensão:</b> gasta Essência e soma ao <b>valor base</b> de Poder, Velocidade e Estamina (fica fora do limite de Status). O ganho cresce junto com o custo: ${[...ASCENSION_TIERS].reverse().map((t, i, a) => `${t.from}ª${a[i + 1] ? ` à ${a[i + 1].from - 1}ª` : ' em diante'}: <b>+${t.gain}</b> por ${fmtN(t.cost)} Essências`).join(' · ')}. Ao lado do nível do herói aparece ${pixelStar('ascensao')}N (Ascensões feitas).</p>
@@ -173,7 +168,7 @@ function buildGlossary() {
     <p>O bônus dos equipamentos soma aos atributos do herói e fica fora do limite de Status. Cabeça: Estamina · Mãos: Poder · Pés: Velocidade · Peito: os três, com valor menor.</p>
     ${infoTable(['Raridade', 'Cabeça / Mãos / Pés', 'Peito (cada)', 'Reciclar'], Rarity.map((r, i) => [rarityLabel(r), `+${EQUIP_MAIN_VALUES[i]}`, `+${EQUIP_SHIRT_VALUES[i]}`, `${fmtN(ITEM_RECYCLE_ESSENCE[i])} Essências`]))}
     <p><b>Inventário:</b> cada Box é uma grade ${INVENTORY_COLS}x${INVENTORY_ROWS} (${INVENTORY_BOX_SIZE} itens). Começa com ${INVENTORY_START_BOXES} Box; cada Box nova custa ${fmtN(INVENTORY_BOX_PRICE)} moedas. "Organizar" ordena da maior raridade para a menor. "Reciclar" desfaz os itens marcados em Essência (Shift+Click marca tudo entre dois itens).</p>
-    <p class="muted">Quando um herói sai do jogo (Fusão, Evolução ou exclusão), os itens dele voltam para o Inventário; sem espaço, são reciclados em Essência. O Renascer zera Inventário, itens e Box.</p>
+    <p class="muted">Quando um herói sai do jogo (Fusão, Evolução ou Reciclar), os itens dele voltam para o Inventário; sem espaço, são reciclados em Essência. O Renascer zera Inventário, itens e Box.</p>
     <p><b>Artefatos:</b> nascem com poderes sorteados, sem repetir: ${Rarity.map((r, i) => `${r} ${ARTIFACT_POWER_COUNT[i]}`).join(' · ')}. O valor de cada poder vem da raridade do Artefato, e vários Artefatos no mesmo herói somam. Os ganhos de moeda e Essência valem para o que esse herói quebra e somam por fora do debuff do Renascer. "Slot de Habilidade" dá habilidades extras sorteadas enquanto o Artefato estiver equipado.</p>
     ${infoTable(['Poder', ...Rarity.map((r) => rarityIcon(r))], Object.values(ArtifactPower).map((p) => [
       ARTIFACT_POWER_TEXT[p].replace('{v}', 'X').replace('+X', '+X'),
@@ -194,7 +189,7 @@ function buildGlossary() {
       [infoSprite(DUNGEON_SPRITES.block), 'Bloco', '1', `${pctN(COUPON_DROP_CHANCE, 1)} de chance de cupom · ${pctN(BLOCK_DROP_CHANCE, 0)} de chance de 0,01 moeda + ${essenceIcon()} 0,01 Essência`, pctN(spawnChance(ObjectType.DESTRUTIVO))],
       [infoSprite(DUNGEON_SPRITES.wall), 'Parede', 'Indestrutível', '—', 'Fixa'],
     ],
-  ) + `<p>${essenceIcon()} <b>Essência:</b> moeda azul nova. Todo baú dá um valor sorteado entre 0,01 e 1,00 (também sai na Roleta). Ela paga a Elevação (50 Essências na 1ª Estrela e +50 a cada uma), a Ascensão e a Evolução para Além, Celestial, Divino e Cósmico.</p>
+  ) + `<p>${essenceIcon()} <b>Essência:</b> moeda azul nova. Todo baú dá um valor sorteado entre 0,01 e 1,00 (também sai na Roleta). Ela paga a Elevação (50 Essências na 1ª Estrela e +50 a cada uma), a Ascensão e a Fusão para Além, Celestial, Divino e Cósmico.</p>
     <p><b>Cupons de desconto</b> (só para comprar heróis na Loja): ${COUPONS.map((c) => `${c.discount}% (${fmtN(c.chance)}% dos cupons)`).join(' · ')}.</p>
     <p><b>Vida cresce com os mapas:</b> a cada mapa concluído, a vida de blocos, baús e jaulas sobe ${pctN(MAP_HP_GROWTH_PER_MAP, 0)} (sem juros: 100 mapas = 2x). Agora: ${pctN(mapHpMultiplier(game.mapsCompleted) - 1, 0)} a mais. A tabela mostra a vida do mapa nº 1.</p>
     <p class="muted">"Chance por célula": de cada célula livre do mapa. As habilidades Raridade de Baú, Chance de Baú e Chance de Jaula mudam essas chances no próximo mapa.</p>`));
