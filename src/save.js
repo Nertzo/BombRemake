@@ -154,6 +154,8 @@ function serializeGame(game) {
     upgradeQuantity: game.upgradeQuantity,
     trainer: { owned: game.trainer.owned, active: game.trainer.active, swaps: game.trainer.swaps, arrivals: game.trainer.arrivals, batch: game.trainer.batch, filters: game.trainer.filters },
     cagedHeroes: game.cagedHeroes,
+    redKeys: game.redKeys || 0,       // 0.9.92
+    adventure: game.adventure,        // 0.9.92
     rateLog: (game.rateLog || []).map(packIncomeMinute), // ritmo recente (0.9.85)
     heroes: game.heroes.map(serializeHero),
     depot: game.depot.map(serializeHero),
@@ -205,6 +207,11 @@ function restoreGame(data) {
   game.shop.selectCoupon(data.selectedCoupon || 0);
   game.mapsCompleted = data.mapsCompleted || 0;
   game.stats = restoreStats(data.stats, { maps: game.mapsCompleted }); // 0.9.34
+  game.redKeys = Math.max(0, Math.floor(Number(data.redKeys) || 0));
+  if (data.adventure && Number(data.adventure.phase) >= 1) {
+    game.adventure = { phase: Math.floor(data.adventure.phase), cleared: Math.max(0, Math.floor(Number(data.adventure.cleared) || 0)),
+      boxes: Array.isArray(data.adventure.boxes) && data.adventure.boxes.length === 5 ? data.adventure.boxes.map((v) => Math.max(0, Number(v) || 0)) : [0, 0, 0, 0, 0] };
+  }
   game.rateLog = Array.isArray(data.rateLog) ? data.rateLog.map(unpackIncomeMinute).filter(Boolean).slice(-RATE_LOG_MINUTES) : [];
   // Saves antigos tinham Missões Diárias: a semana começa do zero.
   if (data.missions && data.missions.week) {

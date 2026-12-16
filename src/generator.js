@@ -76,6 +76,18 @@ function populateMap(map, rng = Math.random, bonuses = {}) {
     }
   }
   ensurePriorityObject(map, rng);
+  placeRedChest(map, rng);
+}
+
+// Baú Vermelho (0.9.92): 1% de chance por mapa, no máximo 1. Entra no lugar
+// de um bloco (Objeto_Destrutivo) sorteado.
+const RED_CHEST_CHANCE = 0.01;
+function placeRedChest(map, rng = Math.random) {
+  if (rng() >= RED_CHEST_CHANCE) return;
+  const spots = [];
+  map.cells.forEach((o, i) => { if (o && o.type === ObjectType.DESTRUTIVO) spots.push(i); });
+  if (!spots.length) return;
+  map.cells[spots[Math.floor(rng() * spots.length)]] = createObject(AdventureChestType.VERMELHO);
 }
 
 // Vida dos objetos cresce com os mapas concluídos (0.9.81): +1% por mapa,
