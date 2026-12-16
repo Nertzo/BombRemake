@@ -10,8 +10,9 @@
 function advBlockChance() {
   const total = SPAWN_TABLE.reduce((s, e) => s + e.chance, 0);
   const block = SPAWN_TABLE.find((e) => e.type === ObjectType.DESTRUTIVO).chance;
-  return FILL_CHANCE * (block / total);
+  return FILL_CHANCE * (block / total) * ADV_BLOCK_FACTOR;
 }
+const ADV_BLOCK_FACTOR = 0.8; // 1.0.0: 20% menos blocos que o Caça ao Tesouro
 
 const ADV_DIRS = Object.freeze({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] });
 
@@ -34,7 +35,7 @@ class AdventureRun {
       // Vida = Estamina do herói; as bombas dele tiram o Poder inteiro dela.
       hp: Math.max(1, Math.round(heroStat(hero, 'estamina'))), maxHp: Math.max(1, Math.round(heroStat(hero, 'estamina'))), invul: 0,
       shield: advHeroShield(hero), maxShield: advHeroShield(hero), // 0.9.96: só contra as próprias bombas
-      // 0.9.95: Velocidade 1 a 300 → 1 a 7 células/s, em linha reta; 300+ = teto.
+      // 1.0.0: sem teto, igual ao Caça ao Tesouro (tilesPerSecond).
       speed: advHeroSpeed(heroStat(hero, 'velocidade')),
       // Dano de cada explosão = Poder do herói (mais Poder, mais dano).
       bombs: heroBombCount(hero), range: heroBombRange(hero), power: Math.max(1, heroStat(hero, 'poder')),
@@ -175,15 +176,46 @@ class AdventureRun {
   }
 
   // ---------- Movimento em grade (jogador e inimigos) ----------
+  // Avança o passo atual e devolve o tempo que sobrou depois de chegar na
+  // célula (1.0.0): esse resto já vai para o próximo passo, sem tranco.
   stepMover(m, dt, speed) {
-    if (!m.move) return;
+    if (!m.move) return 0;
     m.move.t += speed * dt;
     m.walk += dt;
+    let left = 0;
     if (m.move.t >= 1) {
+      left = (m.move.t - 1) / speed;
       m.x = m.move.x; m.y = m.move.y; m.move = null;
     }
     m.px = m.move ? m.x + (m.move.x - m.x) * m.move.t : m.x;
     m.py = m.move ? m.y + (m.move.y - m.y) * m.move.t : m.y;
+    return left;
+  }
+
+  // Jogador (1.0.0): virar para trás no meio do passo vale na hora, e o
+  // tempo que sobra ao chegar numa célula já continua para a próxima.
+  movePlayer(dt, dir) {
+    const p = this.player;
+    if (dir) p.dir = dir;
+    if (p.move && dir) {
+      const [dx, dy] = ADV_DIRS[dir];
+      if (dx === -(p.move.x - p.x) && dy === -(p.move.y - p.y)) {
+        const ox = p.x, oy = p.y;
+        p.x = p.move.x; p.y = p.move.y;
+        p.move = { x: ox, y: oy, t: 1 - p.move.t };
+      }
+    }
+    let budget = dt;
+    for (let guard = 0; guard < 200 && budget > 0; guard++) {
+      if (!p.move) {
+        if (!dir) break;
+        const [dx, dy] = ADV_DIRS[dir];
+        if (this.blocked(p.x + dx, p.y + dy)) break;
+        this.startMove(p, p.x + dx, p.y + dy);
+      }
+      budget = this.stepMover(p, budget, p.speed);
+    }
+    if (!p.move && !dir) p.walk = 0;
   }
 
   startMove(m, x, y) {
@@ -309,20 +341,18 @@ class AdventureRun {
     p.invul = Math.max(0, p.invul - dt);
     if (input.bomb) this.placeBomb();
     // Jogador: anda de célula em célula; pode sair da bomba em que está.
-    if (!p.move && input.dir) {
-      const [dx, dy] = ADV_DIRS[input.dir];
-      p.dir = input.dir;
-      if (!this.blocked(p.x + dx, p.y + dy)) this.startMove(p, p.x + dx, p.y + dy);
-    }
-    this.stepMover(p, dt, p.speed);
-    if (!p.move && !input.dir) p.walk = 0;
+    this.movePlayer(dt, input.dir || null);
 
     for (const e of this.enemies) {
-      if (!e.move) {
-        const next = this.chooseEnemyStep(e);
-        if (next) this.startMove(e, next.x, next.y);
+      let budget = dt;
+      for (let guard = 0; guard < 4 && budget > 0; guard++) {
+        if (!e.move) {
+          const next = this.chooseEnemyStep(e);
+          if (!next) break;
+          this.startMove(e, next.x, next.y);
+        }
+        budget = this.stepMover(e, budget, e.speed);
       }
-      this.stepMover(e, dt, e.speed);
       // Dano por contato (encostar ou atravessar).
       const reach = 0.6 * (e.boss ? e.boss.scale * 0.8 : 1);
       if (Math.abs(e.px - p.px) < reach && Math.abs(e.py - p.py) < reach) this.hurtPlayer(e.boss ? e.boss.contactDamage : ADV_ENEMY.contactDamage);
