@@ -7,13 +7,23 @@
 const ADV_COLS = 29;           // mapa: 29 x 11
 const ADV_ROWS = 11;
 const ADV_VIEW_COLS = 24;      // a câmera mostra 24 x 11
-const ADV_LIVES = 5;
+// 0.9.95: a vida do herói é a Estamina (1 ponto = 1 de vida).
 const ADV_PHASES_PER_WORLD = 10;
-const ADV_FUSE_SECONDS = 2.5;      // pavio das bombas na Aventura (o jogador joga ao vivo)
+const ADV_FUSE_SECONDS = 5; // 0.9.95: 5 s, igual ao pavio do Caça ao Tesouro (BOMB_FUSE_SECONDS)
 const ADV_HIT_INVULNERABLE = 1.2;  // segundos sem tomar dano depois de um golpe
 const ADV_SPAWN_SAFE = 3;          // células livres em volta do início do jogador
 
 // ---------- Fases ----------
+
+// Velocidade do herói (0.9.95): de 1 a 300 de Velocidade, sobe em linha reta
+// de 1 até o teto de 7 células por segundo; de 300 em diante fica no teto.
+const ADV_SPEED_MIN = 1;
+const ADV_SPEED_MAX = 7;
+const ADV_SPEED_CAP_AT = 300;
+function advHeroSpeed(velocidade) {
+  const v = Math.max(1, Math.min(ADV_SPEED_CAP_AT, velocidade));
+  return ADV_SPEED_MIN + ((ADV_SPEED_MAX - ADV_SPEED_MIN) * (v - 1)) / (ADV_SPEED_CAP_AT - 1);
+}
 
 function advWorld(phase) { return Math.floor((phase - 1) / ADV_PHASES_PER_WORLD) + 1; }
 function advStage(phase) { return ((phase - 1) % ADV_PHASES_PER_WORLD) + 1; }

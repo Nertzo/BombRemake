@@ -121,7 +121,7 @@ function renderAdventureHub() {
   setHTML('adv-detail', h ? `
     <div class="bd-head">${heroPortrait(h)}<div><b>${h.name}</b><br><span style="color:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span> · Nv. ${h.level}</div></div>
     <div class="stats" style="margin-top:8px">${statsLine(h)}</div>
-    <div class="muted" style="margin-top:6px">Poder = dano de cada explosão · Velocidade = rapidez do herói (igual ao Caça ao Tesouro) · Bombas e Range iguais ao do Caça ao Tesouro · ${ADV_LIVES} vidas.</div>
+    <div class="muted" style="margin-top:6px">Vida = Estamina (${Math.round(heroStat(h, 'estamina')).toLocaleString('pt-BR')}) · Poder = dano de cada explosão (a sua tira o Poder inteiro da sua vida) · Velocidade ${advHeroSpeed(heroStat(h, 'velocidade')).toFixed(1).replace('.', ',')} células/s (teto aos 300) · Bombas e Range iguais aos do Caça ao Tesouro.</div>
     <div class="adv-abilities"><b>Habilidades</b>${[...h.abilities].map((a) => `<span>${abilityIcon(a)} ${a}</span>`).join('') || '<span class="muted">Sem habilidades</span>'}</div>
     <div class="muted" style="margin-top:6px">As habilidades ainda não têm efeito na Aventura.</div>` : '<div class="muted">Escolha um herói.</div>');
 
@@ -316,10 +316,11 @@ function renderAdventureHud() {
   const p = run.player;
   const boss = run.enemies.find((e) => e.boss);
   const active = run.bombs.filter((b) => b.owner === 'player').length;
-  const key = [run.phase, p.lives, run.enemies.length, active, run.essence.toFixed(2), boss ? Math.ceil(boss.hp) : -1, run.portalActive, run.portal.revealed].join('|');
+  const key = [run.phase, Math.ceil(p.hp), run.enemies.length, active, run.essence.toFixed(2), boss ? Math.ceil(boss.hp) : -1, run.portalActive, run.portal.revealed].join('|');
   if (key === advHudKey) return;
   advHudKey = key;
-  const hearts = Array.from({ length: ADV_LIVES }, (_, i) => `<img src="${i < p.lives ? ADV_HEART_URL : ADV_HEART_EMPTY_URL}" alt="">`).join('');
+  const hearts = `<img src="${ADV_HEART_URL}" alt=""> <b>${Math.ceil(p.hp).toLocaleString('pt-BR')}</b>/${p.maxHp.toLocaleString('pt-BR')}
+    <span class="adv-hp-bar"><div style="width:${(100 * p.hp) / p.maxHp}%"></div></span>`;
   const portal = run.portalActive ? '<b style="color:#7ff0ff">Portal ativo!</b>'
     : run.enemies.length === 0 ? '<b style="color:#7ff0ff">Ache o portal: o bloco dele pisca</b>'
     : run.portal.revealed ? `Portal achado (desativado)${run.portal.indestructible ? ' · indestrutível' : ''}` : 'Portal escondido';

@@ -31,9 +31,10 @@ class AdventureRun {
     this.buildMap();
     this.player = {
       x: 0, y: 0, px: 0, py: 0, move: null, dir: 'down', walk: 0,
-      lives: ADV_LIVES, invul: 0,
-      // 0.9.93: mesma velocidade do Caça ao Tesouro (tilesPerSecond), sem mínimo nem teto.
-      speed: tilesPerSecond(heroStat(hero, 'velocidade')),
+      // Vida = Estamina do herói; as bombas dele tiram o Poder inteiro dela.
+      hp: Math.max(1, Math.round(heroStat(hero, 'estamina'))), maxHp: Math.max(1, Math.round(heroStat(hero, 'estamina'))), invul: 0,
+      // 0.9.95: Velocidade 1 a 300 → 1 a 7 células/s, em linha reta; 300+ = teto.
+      speed: advHeroSpeed(heroStat(hero, 'velocidade')),
       // Dano de cada explosão = Poder do herói (mais Poder, mais dano).
       bombs: heroBombCount(hero), range: heroBombRange(hero), power: Math.max(1, heroStat(hero, 'poder')),
     };
@@ -260,7 +261,7 @@ class AdventureRun {
       const inFire = (px, py) => ex.cells.some((c) => c.x === Math.round(px) && c.y === Math.round(py));
       if (!ex.hit.has('player') && inFire(p.px, p.py)) {
         ex.hit.add('player');
-        this.hurtPlayer();
+        this.hurtPlayer(ex.power); // a explosão tira o dano inteiro (Poder) da vida
       }
       for (const e of this.enemies) {
         if (ex.hit.has(e.id) || !inFire(e.px, e.py)) continue;
@@ -281,13 +282,13 @@ class AdventureRun {
     this.popups.push({ x: e.px, y: e.py, text: `+${got.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, color: ESSENCE_COLOR, timer: 1.2 });
   }
 
-  hurtPlayer() {
+  hurtPlayer(damage = 1) {
     const p = this.player;
     if (p.invul > 0 || this.state !== 'playing') return;
-    p.lives--;
+    p.hp = Math.max(0, p.hp - damage);
     p.invul = ADV_HIT_INVULNERABLE;
-    this.popups.push({ x: p.px, y: p.py - 0.5, text: '-1 vida', color: '#ff5a5a', timer: 1 });
-    if (p.lives <= 0) this.state = 'lost';
+    this.popups.push({ x: p.px, y: p.py - 0.5, text: `-${Math.round(damage).toLocaleString('pt-BR')}`, color: '#ff5a5a', timer: 1 });
+    if (p.hp <= 0) this.state = 'lost';
   }
 
   // ---------- Quadro ----------
@@ -315,7 +316,7 @@ class AdventureRun {
       this.stepMover(e, dt, e.speed);
       // Dano por contato (encostar ou atravessar).
       const reach = 0.6 * (e.boss ? e.boss.scale * 0.8 : 1);
-      if (Math.abs(e.px - p.px) < reach && Math.abs(e.py - p.py) < reach) this.hurtPlayer();
+      if (Math.abs(e.px - p.px) < reach && Math.abs(e.py - p.py) < reach) this.hurtPlayer(e.boss ? e.boss.contactDamage : ADV_ENEMY.contactDamage);
     }
 
     for (const b of [...this.bombs]) {
