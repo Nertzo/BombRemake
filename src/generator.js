@@ -76,13 +76,16 @@ function populateMap(map, rng = Math.random, bonuses = {}) {
     }
   }
   ensurePriorityObject(map, rng);
-  placeRedChest(map, rng);
+  placeRedChest(map, rng, bonuses.redKeys || 0);
 }
 
-// Baú Vermelho (0.9.92; 5% na 1.0.0): 5% de chance por mapa, no máximo 1. Entra no lugar
-// de um bloco (Objeto_Destrutivo) sorteado.
-const RED_CHEST_CHANCE = 0.05;
-function placeRedChest(map, rng = Math.random) {
+// Baú Vermelho (0.9.92; 25% na 1.0.4): 25% de chance por mapa, no máximo 1.
+// Entra no lugar de um bloco (Objeto_Destrutivo) sorteado. Com 5 chaves ou
+// mais guardadas ele não aparece; volta quando o jogador tiver menos de 5.
+const RED_CHEST_CHANCE = 0.25;
+const RED_KEY_CAP = 5;
+function placeRedChest(map, rng = Math.random, redKeys = 0) {
+  if (redKeys >= RED_KEY_CAP) return;
   if (rng() >= RED_CHEST_CHANCE) return;
   const spots = [];
   map.cells.forEach((o, i) => { if (o && o.type === ObjectType.DESTRUTIVO) spots.push(i); });

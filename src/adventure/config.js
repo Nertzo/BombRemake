@@ -22,10 +22,10 @@ function advHeroShield(hero) {
   return Math.max(0, Math.round(heroStat(hero, 'estamina') * ADV_SHIELD_PER_STAMINA));
 }
 
-// Velocidade do herói (0.9.95; de volta na 1.0.3): de 1 a 300 de Velocidade,
-// sobe em linha reta de 1 até o teto de 7 células por segundo; de 300 em
-// diante fica no teto.
-const ADV_SPEED_MIN = 1;
+// Velocidade do herói (0.9.95; de volta na 1.0.3; piso 2,5 na 1.0.4): de 1 a
+// 300 de Velocidade, sobe em linha reta de 2,5 até o teto de 7 células por
+// segundo; de 300 em diante fica no teto.
+const ADV_SPEED_MIN = 2.5;
 const ADV_SPEED_MAX = 7;
 const ADV_SPEED_CAP_AT = 300;
 function advHeroSpeed(velocidade) {
@@ -37,6 +37,18 @@ function advHeroSpeed(velocidade) {
 // Escudo que sobraram, e só dá para trocar de herói quando ele morre.
 // Herói morto fica fora da Aventura por 24 horas.
 const ADV_DEATH_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+// Na morte a jornada recomeça da primeira fase (1-1).
+
+// Vida máxima na Aventura: Estamina (+20% com +Vida, 1.0.4).
+function advHeroMaxHp(hero) {
+  const bonus = hero.abilities.has(Ability.VIDA_EXTRA) ? 1 + ABILITY_VALUES.vidaExtraBonus : 1;
+  return Math.max(1, Math.round(heroStat(hero, 'estamina') * bonus));
+}
+
+// Baú de Chefão (1.0.4): vencer o chefão (fase 10 de cada mundo) dá de 1 a 10
+// caixas, cada uma com o tier sorteado na tabela normal.
+const ADV_BOSS_BOXES_MIN = 1;
+const ADV_BOSS_BOXES_MAX = 10;
 
 function advWorld(phase) { return Math.floor((phase - 1) / ADV_PHASES_PER_WORLD) + 1; }
 function advStage(phase) { return ((phase - 1) % ADV_PHASES_PER_WORLD) + 1; }

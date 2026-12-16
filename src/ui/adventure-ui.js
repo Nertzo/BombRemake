@@ -130,7 +130,7 @@ function renderAdventureHub() {
   setHTML('adv-detail', h ? `
     <div class="bd-head">${heroPortrait(h)}<div><b>${h.name}</b><br><span style="color:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span> · Nv. ${h.level}</div></div>
     <div class="stats" style="margin-top:8px">${statsLine(h)}</div>
-    ${jHere ? `<div style="margin-top:6px">Em jornada · Vida <b>${Math.ceil(journey.hp).toLocaleString('pt-BR')}</b> · Escudo <b>${Math.ceil(journey.shield).toLocaleString('pt-BR')}</b></div>` : ''}
+    ${jHere ? `<div style="margin-top:6px">Em jornada · Vida <b>${Math.ceil(journey.hp).toLocaleString('pt-BR')}</b>/${advHeroMaxHp(h).toLocaleString('pt-BR')} · Escudo <b>${Math.ceil(journey.shield).toLocaleString('pt-BR')}</b></div>` : ''}
     <div class="adv-abilities"><b>Habilidades</b>${[...h.abilities].map((a) => `<span>${abilityIcon(a)} ${a}</span>`).join('') || '<span class="muted">Sem habilidades</span>'}</div>
     <div class="muted" style="margin-top:6px">As habilidades ainda não têm efeito na Aventura.</div>` : '<div class="muted">Escolha um herói.</div>');
 
@@ -220,6 +220,7 @@ function startAdventureLoop() {
     if (!advRun) return;
     if (!advPaused && advRun.state === 'playing') {
       advRun.update(dt, { dir: advKeys[advKeys.length - 1] || null, bomb: advBombQueued });
+      game.syncAdventureRun(advRun); // 1.0.4: vida e Escudo vão para o save
       advBombQueued = false;
     }
     // Fim (vitória, derrota ou Desistir): entrega o resultado uma vez só.
@@ -359,11 +360,21 @@ function endAdventureRun() {
   const ov = $('adv-overlay');
   ov.hidden = false;
   // 1.0.0: na vitória só avisa da caixa; ela vai fechada para o Inventário.
-  if (res.won) {
+  const healed = res.healed > 0 ? `<div>${abilityIcon(Ability.REGENERACAO)} Regeneração: +${Math.round(res.healed).toLocaleString('pt-BR')} de vida</div>` : '';
+  if (res.won && res.boss) {
+    const bossImg = SPRITES[AdventureChestType.CHEFAO] ? `<img class="loot-box" src="${SPRITES[AdventureChestType.CHEFAO].toDataURL()}" alt="">` : lootBoxImg(res.tier);
+    ov.innerHTML = `<h2>Chefão derrotado! Fase ${advPhaseLabel(run.phase)} concluída!</h2>
+      <div class="adv-box-stage" style="--glow:#ff4a4a">${bossImg}</div>
+      <div>Baú de Chefão: você ganhou <b>${res.tiers.length} caixa(s)</b>! Elas foram para o Inventário.</div>
+      <div class="adv-box-row">${res.tiers.map((t) => `<span>${lootBoxImg(t)}T${t}</span>`).join('')}</div>
+      ${healed}
+      <div class="adv-actions"><button class="primary" id="adv-continue">Continuar · ${advPhaseLabel(game.adventure.phase)}</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
+  } else if (res.won) {
     const tier = res.tier;
     ov.innerHTML = `<h2>Fase ${advPhaseLabel(run.phase)} concluída!</h2>
       <div class="adv-box-stage" style="--glow:${LOOT_BOX_GLOW[tier - 1]}">${lootBoxImg(tier)}</div>
       <div>Você ganhou uma <b>Caixa Tier ${tier}</b>! Ela foi para o Inventário.</div>
+      ${healed}
       <div class="adv-actions"><button class="primary" id="adv-continue">Continuar · ${advPhaseLabel(game.adventure.phase)}</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
   } else if (res.gaveUp) {
     ov.innerHTML = `<h2>Você desistiu</h2><p>Fase ${advPhaseLabel(run.phase)} · a chave foi gasta e não há recompensa.</p>
@@ -371,7 +382,7 @@ function endAdventureRun() {
       <div class="adv-actions"><button class="primary" id="adv-continue">Continuar</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
   } else {
     ov.innerHTML = `<h2>Derrota</h2><p>Fase ${advPhaseLabel(run.phase)} · a chave foi gasta.</p>
-      <div>${run.hero.name} morreu: fica fora da Aventura por 24 horas.</div>
+      <div>${run.hero.name} morreu: fica fora da Aventura por 24 horas, e a jornada recomeça da fase 1-1.</div>
       <div>${essenceIcon()} +${fmtEssence(res.essence)} Essências · ${res.kills} inimigo(s) derrotado(s)</div>
       <div class="adv-actions"><button class="primary" id="adv-continue">Continuar</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
   }

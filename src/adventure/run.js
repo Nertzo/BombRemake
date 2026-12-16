@@ -34,7 +34,7 @@ class AdventureRun {
     this.player = {
       x: 0, y: 0, px: 0, py: 0, move: null, dir: 'down', walk: 0,
       // Vida = Estamina do herói; as bombas dele tiram o Poder inteiro dela.
-      hp: Math.max(1, Math.round(heroStat(hero, 'estamina'))), maxHp: Math.max(1, Math.round(heroStat(hero, 'estamina'))), invul: 0,
+      hp: advHeroMaxHp(hero), maxHp: advHeroMaxHp(hero), invul: 0, // +Vida: +20% (1.0.4)
       shield: advHeroShield(hero), maxShield: advHeroShield(hero), // 0.9.96: só contra as próprias bombas
       // 0.9.95: Velocidade 1 a 300 → 1 a 7 células/s, em linha reta; 300+ = teto.
       speed: advHeroSpeed(heroStat(hero, 'velocidade')),
@@ -325,11 +325,13 @@ class AdventureRun {
     const p = this.player;
     if (p.invul > 0 || this.state !== 'playing') return;
     if (ownBomb && p.shield > 0) {
-      const absorbed = Math.min(p.shield, damage);
-      p.shield -= absorbed;
-      damage -= absorbed;
-      this.popups.push({ x: p.px, y: p.py - 0.8, text: `Escudo -${Math.round(absorbed).toLocaleString('pt-BR')}`, color: '#7fd0ff', timer: 1 });
-      if (damage <= 0) { p.invul = ADV_HIT_INVULNERABLE; return; }
+      // Escudo Reforçado (1.0.4): cada ponto de dano gasta 20% menos Escudo.
+      const cost = this.hero.abilities.has(Ability.ESCUDO_REFORCADO) ? 1 - ABILITY_VALUES.escudoReforcadoReducao : 1;
+      const spent = Math.min(p.shield, damage * cost);
+      p.shield -= spent;
+      damage = Math.max(0, damage - spent / cost);
+      this.popups.push({ x: p.px, y: p.py - 0.8, text: `Escudo -${Math.round(spent).toLocaleString('pt-BR')}`, color: '#7fd0ff', timer: 1 });
+      if (damage <= 1e-9) { p.invul = ADV_HIT_INVULNERABLE; return; }
     }
     p.hp = Math.max(0, p.hp - damage);
     p.invul = ADV_HIT_INVULNERABLE;

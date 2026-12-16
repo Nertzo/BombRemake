@@ -180,7 +180,10 @@ class GameOfflinePart {
       this.stats.coupons += coupons;
       const spins = count(acc.spins);
       this.wheel.extraSpins += spins;
-      this.redKeys = (this.redKeys || 0) + count(acc.keys); // Baú Vermelho (0.9.92)
+      // Baú Vermelho (0.9.92): com 5 chaves ele para de aparecer (1.0.4).
+      const keys0 = this.redKeys || 0;
+      this.redKeys = Math.max(keys0, Math.min(RED_KEY_CAP, keys0 + count(acc.keys)));
+      this.stats.redKeys += this.redKeys - keys0;
       const perks = count(acc.perks);
       this.upgradePerks += perks;
       this.stats.perks += perks;

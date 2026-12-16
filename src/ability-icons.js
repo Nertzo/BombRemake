@@ -1,4 +1,4 @@
-// Ícones das 15 habilidades (0.9.9h), em pixel art no estilo RPG das
+// Ícones das habilidades (0.9.9h), em pixel art no estilo RPG das
 // referências: moldura laranja com cantos arredondados, fundo com raios de
 // luz na cor do ícone e o desenho no centro. Cada ícone é uma grade de 24x24
 // "pixels" gerada por código (sem imagens externas), ampliada sem suavização.
@@ -90,6 +90,21 @@ function blitAt(api, canvas, ox, oy) {
 // ---------- Peças pequenas ----------
 
 const ICON_GREEN = { K: '#0b4416', G: '#2fc84a', L: '#a8ff8c', W: '#ffffff' };
+
+// Coração (13x12) das habilidades de vida da Aventura (1.0.4).
+const ICON_HEART_ROWS = [
+  '.KKK...KKK...',
+  'KRLRK.KRRRK..',
+  'KLWRRKRRRRDK.',
+  'KRLRRRRRRRDK.',
+  'KRRRRRRRRRDK.',
+  '.KRRRRRRRDK..',
+  '..KRRRRRDK...',
+  '...KRRRDK....',
+  '....KRDK.....',
+  '.....KK......',
+];
+const ICON_HEART_PAL = { K: '#3a0610', R: '#e43141', L: '#ff9aa2', W: '#ffffff', D: '#9a1424' };
 
 // Losango verde de brilho (5x5).
 function drawGem(api, x, y) {
@@ -396,6 +411,39 @@ const ABILITY_ICON_DRAW = {
     drawAt(api, 3, 3, drawCoinIcon);
     drawUpArrow(api, 15, 13);
   },
+  // +Vida (1.0.4): coração vermelho com o "+" verde.
+  [Ability.VIDA_EXTRA](api) {
+    drawIconBackground(api, '#ffe0e0', '#b02030');
+    api.grid(ICON_HEART_ROWS, ICON_HEART_PAL, 4, 5);
+    drawPlusBadge(api, 14, 13);
+  },
+  // Escudo Reforçado (1.0.4): escudo azul com borda de metal e rebites.
+  [Ability.ESCUDO_REFORCADO](api) {
+    drawIconBackground(api, '#d8f0ff', '#1e5ab8');
+    api.grid([
+      '..KKKKKKKKKK..',
+      '.KMMMMMMMMMMK.',
+      'KMWBBBBBBBBDMK',
+      'KMBLBBBBBBBDMK',
+      'KMBBBBWWBBBDMK',
+      'KMBBBWLLWBBDMK',
+      'KMBBBWLLWBBDMK',
+      'KMBBBBWWBBBDMK',
+      '.KMBBBBBBBDMK.',
+      '.KMBBBBBBDDMK.',
+      '..KMBBBBDDMK..',
+      '...KMBBDDMK...',
+      '....KMDDMK....',
+      '.....KMMK.....',
+      '......KK......',
+    ], { K: '#0e1a2e', M: '#b8c4cc', W: '#ffffff', B: '#3a86e0', L: '#9ad0ff', D: '#1e4a9a' }, 5, 4);
+  },
+  // Regeneração (1.0.4): coração com a seta verde subindo.
+  [Ability.REGENERACAO](api) {
+    drawIconBackground(api, '#e8ffe0', '#1a8a3a');
+    api.grid(ICON_HEART_ROWS, ICON_HEART_PAL, 4, 5);
+    drawUpArrow(api, 14, 12);
+  },
   // Bomba Fantasma (0.9.44): bomba no centro, azulada e 20% transparente.
   [Ability.BOMBA_FANTASMA](api) {
     drawIconBackground(api, '#fff6e0', '#2a8a7a');
@@ -436,6 +484,9 @@ const ABILITY_DESCRIPTIONS = {
   [Ability.CHANCE_JAULA]: '+5% de jaulas no próximo mapa.',
   [Ability.MAIS_GANHO]: '+10% de moedas nos baús que este herói destrói.',
   [Ability.BOMBA_FANTASMA]: 'Coloca bomba onde já tem bomba; todos atravessam e ela não pode ser chutada.',
+  [Ability.VIDA_EXTRA]: 'Modo Aventura: +20% de vida.',
+  [Ability.ESCUDO_REFORCADO]: 'Modo Aventura: o dano no Escudo cai 20%.',
+  [Ability.REGENERACAO]: 'Modo Aventura: recupera 10% da vida ao concluir uma fase.',
 };
 
 // Ícone de uma habilidade com o nome e a descrição num balão (mouse ou

@@ -216,6 +216,7 @@ function restoreGame(data) {
       // 1.0.3: jornada em andamento e herói morto descansando 24 h
       journey: data.adventure.journey && Number.isFinite(data.adventure.journey.heroId)
         ? { heroId: data.adventure.journey.heroId, hp: Math.max(1, Number(data.adventure.journey.hp) || 1), shield: Math.max(0, Number(data.adventure.journey.shield) || 0) } : null,
+      inRun: data.adventure.inRun && Number.isFinite(data.adventure.inRun.heroId) ? { phase: Number(data.adventure.inRun.phase) || 1, heroId: data.adventure.inRun.heroId } : null,
       cooldowns: Object.fromEntries(Object.entries(data.adventure.cooldowns || {}).filter(([, t]) => Number(t) > Date.now()).map(([k, t]) => [k, Number(t)])) };
   }
   game.rateLog = Array.isArray(data.rateLog) ? data.rateLog.map(unpackIncomeMinute).filter(Boolean).slice(-RATE_LOG_MINUTES) : [];
@@ -282,6 +283,7 @@ function restoreGame(data) {
   for (const h of game.mapHeroes) {
     if (!game.map.inBounds(h.x, h.y) || !game.map.isEmpty(h.x, h.y)) game.placeHeroRandomly(h);
   }
+  game.resolveInterruptedAdventure(); // 1.0.4: fase da Aventura aberta quando o jogo fechou
   return game;
 }
 

@@ -100,7 +100,28 @@ function renderStatsPage() {
     ${statsRow('Pontos de Renascer', statsInt(game.rebirths))}
   </div>`);
 
-  const html = top + money + chests + map + heroes + bestBox + lab + extra
+  // Modo Aventura (1.0.4)
+  const adv = game.adventure;
+  const advBoxes = adv.boxes.reduce((s, n) => s + n, 0);
+  const adventure = statsBox('Modo Aventura', `<div class="stats-grid">
+    ${statsRow('Fase atual', advPhaseLabel(adv.phase))}
+    ${statsRow('Maior fase concluída', st.advBestPhase ? advPhaseLabel(st.advBestPhase) : '—')}
+    ${statsRow('Fases concluídas', statsInt(adv.cleared || 0))}
+    ${statsRow('Fases jogadas', statsInt(st.adventureRuns))}
+    ${statsRow('Chefões derrotados', statsInt(st.advBosses))}
+    ${statsRow('Inimigos derrotados', statsInt(st.advKills))}
+    ${statsRow('Mortes', statsInt(st.advDeaths))}
+    ${statsRow('Desistências', statsInt(st.advGiveUps))}
+    ${statsRow(`${essenceIcon()} Essências na Aventura`, statsMoney(st.advEssence))}
+    ${statsRow('Chaves Vermelhas achadas', statsInt(st.redKeys))}
+    ${statsRow('Chaves guardadas', `${statsInt(game.redKeys || 0)}/${RED_KEY_CAP}`)}
+    ${statsRow('Caixas ganhas', statsInt(advBoxes))}
+    ${statsRow('Caixas abertas', statsInt(st.advBoxesOpened))}
+    ${statsRow('Itens das caixas', statsInt(st.advItems))}
+  </div>
+  <div class="stats-chests">${adv.boxes.map((n, i) => `<div class="stats-chest" title="Caixa Tier ${i + 1}">${lootBoxImg(i + 1, 'stats-loot')}<b>${statsInt(n)}</b></div>`).join('')}</div>`);
+
+  const html = top + money + chests + map + heroes + bestBox + lab + extra + adventure
     + `<div class="muted stats-note">Contando desde ${since}. As estatísticas são da conta inteira: não zeram no Renascer. Tempo de jogo inclui o progresso enquanto você esteve fora.</div>`;
   if (html !== lastStatsHtml) {
     lastStatsHtml = html;
