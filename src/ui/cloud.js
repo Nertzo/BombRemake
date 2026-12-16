@@ -187,10 +187,12 @@ async function cloudSignIn(email, password) {
   if (error) throw error;
 }
 
-async function cloudSignUp(email, password) {
+// Retorna true se a conta precisa de confirmação por e-mail antes do login.
+async function cloudSignUp(email, password, { quiet = false } = {}) {
   const { data, error } = await cloud.client.auth.signUp({ email, password, options: { emailRedirectTo: cloudRedirect() } });
   if (error) throw error;
-  if (!data.session) showMessage('Confirme o seu e-mail', `Enviamos um link de confirmação para ${email}. Abra o link e depois entre com o e-mail e a senha.`);
+  if (!data.session && !quiet) showMessage('Confirme o seu e-mail', `Enviamos um link de confirmação para ${email}. Abra o link e depois entre com o e-mail e a senha.`);
+  return !data.session;
 }
 
 async function cloudResetPassword(email) {
@@ -203,6 +205,7 @@ async function cloudSignOut() {
   // Envia o progresso antes de sair (sem internet, sai assim mesmo).
   try { await cloudUpload(); } catch { /* sem internet */ }
   await cloud.client.auth.signOut();
+  openAuthScreen(); // 1.0.11: volta para a tela de conta (o jogo continua por trás)
 }
 
 // ---------- Tela (Configurações -> Conta) ----------
@@ -301,18 +304,22 @@ async function initCloud() {
         const before = cloud.user && cloud.user.id;
         cloud.user = session ? session.user : null;
         if (event === 'PASSWORD_RECOVERY') cloudAskNewPassword();
-        // Entrou (ou trocou de conta): compara os saves. Fora do callback (regra do Supabase).
-        if (cloud.user && cloud.user.id !== before) setTimeout(cloudSyncOnLogin, 0);
+        // Entrou (ou trocou de conta): compara os saves (pode baixar o da nuvem e
+        // recarregar) e depois fecha a tela de conta. Fora do callback (regra do Supabase).
+        if (cloud.user && cloud.user.id !== before) setTimeout(async () => { await cloudSyncOnLogin(); closeAuthScreen(); }, 0);
         renderCloud();
       });
     }
     const { data } = await cloud.client.auth.getSession();
     cloud.user = data.session ? data.session.user : null;
     cloud.state = 'ready';
+    // Sessão guardada que expirou: pede o login de novo.
+    if (!cloud.user && !authGuestChosen()) openAuthScreen();
     renderCloud();
   } catch (err) {
     cloud.state = 'error';
     cloud.lastError = cloudErrorText(err);
+    if (authOpen) setAuthNote('Sem conexão com o servidor de contas agora. Você pode jogar sem conta e entrar depois em Configurações → Conta.', 'error');
     renderCloud();
   }
 }
@@ -330,4 +337,117 @@ function cloudAskNewPassword() {
 setInterval(() => { if (document.visibilityState === 'visible') cloudPeriodicSync(); }, CLOUD_SYNC_SECONDS * 1000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudPeriodicSync(); });
 $('open-settings').addEventListener('click', () => setTimeout(renderCloud, 0));
-initCloud();
+
+// ---------- Tela de conta (1.0.11) ----------
+// Aparece ao abrir o jogo, antes da escolha de modo e do pop-up do primeiro
+// herói, até o jogador entrar, criar conta ou escolher "Jogar sem conta"
+// (escolha lembrada neste aparelho). Quem já está logado não vê a tela.
+const AUTH_GUEST_KEY = 'bomber-idle-guest';
+const authQueue = [];
+let authOpen = false;
+let authTab = 'signin';
+let authBusy = false;
+
+const authGuestChosen = () => { try { return localStorage.getItem(AUTH_GUEST_KEY) === '1'; } catch { return false; } };
+const authHasStoredSession = () => { try { return !!localStorage.getItem('bomber-idle-auth'); } catch { return false; } };
+
+// Roda `fn` quando a tela de conta fechar (ou já, se ela não estiver aberta).
+function whenAuthDone(fn) {
+  if (authOpen) authQueue.push(fn);
+  else fn();
+}
+
+function openAuthScreen() {
+  if (!cloudConfigured()) return;
+  authOpen = true;
+  $('auth-screen').classList.add('open');
+  document.body.classList.add('mode-open');
+  setAuthTab('signin');
+}
+
+function closeAuthScreen() {
+  if (!authOpen) return;
+  authOpen = false;
+  $('auth-screen').classList.remove('open');
+  while (authQueue.length) authQueue.shift()();
+}
+
+function setAuthNote(text, kind = '') {
+  const el = $('auth-note');
+  el.textContent = text;
+  el.className = `auth-note${kind ? ` ${kind}` : ''}`;
+}
+
+function setAuthTab(tab) {
+  authTab = tab;
+  document.querySelectorAll('[data-auth-tab]').forEach((b) => b.classList.toggle('active', b.dataset.authTab === tab));
+  $('auth-pass2').hidden = tab !== 'signup';
+  $('auth-pass').autocomplete = tab === 'signup' ? 'new-password' : 'current-password';
+  $('auth-submit').textContent = tab === 'signup' ? 'Criar conta' : 'Entrar';
+  $('auth-forgot').hidden = tab === 'signup';
+  setAuthNote('');
+}
+
+function setAuthBusy(busy) {
+  authBusy = busy;
+  for (const id of ['auth-submit', 'auth-guest', 'auth-forgot']) $(id).disabled = busy;
+  if (busy) $('auth-submit').textContent = 'Aguarde...';
+  else $('auth-submit').textContent = authTab === 'signup' ? 'Criar conta' : 'Entrar';
+}
+
+document.querySelectorAll('[data-auth-tab]').forEach((b) => b.addEventListener('click', () => { if (!authBusy) setAuthTab(b.dataset.authTab); }));
+
+$('auth-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (authBusy) return;
+  const email = $('auth-email').value.trim();
+  const pass = $('auth-pass').value;
+  if (!email || !pass) { setAuthNote('Preencha o e-mail e a senha.', 'error'); return; }
+  if (authTab === 'signup' && pass !== $('auth-pass2').value) { setAuthNote('As duas senhas não são iguais.', 'error'); return; }
+  setAuthBusy(true);
+  setAuthNote('');
+  try {
+    await cloudInitPromise;
+    if (!cloud.client) throw new Error(cloud.lastError || 'Sem conexão com o servidor de contas.');
+    if (authTab === 'signup') {
+      const needsConfirm = await cloudSignUp(email, pass, { quiet: true });
+      if (needsConfirm) {
+        setAuthTab('signin');
+        $('auth-email').value = email;
+        setAuthNote(`Conta criada! Enviamos um link de confirmação para ${email}. Abra o link (veja também o spam) e depois clique em Entrar.`, 'ok');
+      }
+    } else {
+      await cloudSignIn(email, pass);
+      setAuthNote('Entrando...', 'ok'); // a tela fecha depois de sincronizar o save
+    }
+  } catch (err) {
+    setAuthNote(cloudErrorText(err), 'error');
+  } finally {
+    setAuthBusy(false);
+  }
+});
+
+$('auth-forgot').addEventListener('click', async () => {
+  const email = $('auth-email').value.trim();
+  if (!email) { setAuthNote('Escreva o seu e-mail acima e clique em "Esqueci a senha" de novo.', 'error'); return; }
+  setAuthBusy(true);
+  try {
+    await cloudInitPromise;
+    if (!cloud.client) throw new Error(cloud.lastError || 'Sem conexão com o servidor de contas.');
+    await cloud.client.auth.resetPasswordForEmail(email, { redirectTo: cloudRedirect() });
+    setAuthNote(`Se ${email} tiver conta, chegará um e-mail com o link para criar uma senha nova.`, 'ok');
+  } catch (err) {
+    setAuthNote(cloudErrorText(err), 'error');
+  } finally {
+    setAuthBusy(false);
+  }
+});
+
+$('auth-guest').addEventListener('click', () => {
+  try { localStorage.setItem(AUTH_GUEST_KEY, '1'); } catch { /* só não lembra */ }
+  closeAuthScreen();
+});
+
+// Sem sessão guardada e sem ter escolhido jogar sem conta: começa na tela de conta.
+if (cloudConfigured() && !authHasStoredSession() && !authGuestChosen()) openAuthScreen();
+const cloudInitPromise = initCloud();
