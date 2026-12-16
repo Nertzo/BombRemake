@@ -1,0 +1,312 @@
+// Modo Aventura (0.9.92): uma partida (uma fase). Sem tela: a interface
+// (src/ui/adventure-ui.js) chama update(dt, input) e desenha o estado.
+// Reaproveita do Caça ao Tesouro: GameMap (paredes), createObject, a regra de
+// preenchimento dos blocos (FILL_CHANCE e SPAWN_TABLE, sem baús), temas,
+// tilesPerSecond, heroStat/heroBombCount/heroBombRange e o formato de bombas
+// e explosões que drawBombs/drawExplosions já sabem desenhar.
+
+// Chance de uma célula livre virar bloco: a mesma do Caça ao Tesouro
+// (FILL_CHANCE × parte dos blocos na SPAWN_TABLE), já que aqui não há baús.
+function advBlockChance() {
+  const total = SPAWN_TABLE.reduce((s, e) => s + e.chance, 0);
+  const block = SPAWN_TABLE.find((e) => e.type === ObjectType.DESTRUTIVO).chance;
+  return FILL_CHANCE * (block / total);
+}
+
+const ADV_DIRS = Object.freeze({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] });
+
+class AdventureRun {
+  constructor({ hero, phase, rng = Math.random }) {
+    this.rng = rng;
+    this.hero = hero;
+    this.phase = phase;
+    this.boss = advIsBossPhase(phase);
+    this.time = 0;
+    this.state = 'playing'; // 'playing' | 'won' | 'lost'
+    this.essence = 0;
+    this.kills = 0;
+    this.bombs = [];
+    this.explosions = [];
+    this.popups = [];
+    this.buildMap();
+    this.player = {
+      x: 0, y: 0, px: 0, py: 0, move: null, dir: 'down', walk: 0,
+      lives: ADV_LIVES, invul: 0,
+      speed: Math.min(ADV_PLAYER_MAX_SPEED, Math.max(2.4, tilesPerSecond(heroStat(hero, 'velocidade')))),
+      bombs: heroBombCount(hero), range: heroBombRange(hero), power: Math.max(1, heroStat(hero, 'poder')),
+    };
+    this.enemyType = ENEMY_DEFS[Math.floor(rng() * ENEMY_DEFS.length)].id; // 1 tipo por fase
+    this.enemies = [];
+    this.spawnPhaseEnemies();
+  }
+
+  // ---------- Mapa ----------
+  buildMap() {
+    const map = new GameMap(ADV_COLS, ADV_ROWS);
+    map.theme = randomMapTheme();
+    const chance = advBlockChance();
+    for (let y = 0; y < map.rows; y++) {
+      for (let x = 0; x < map.cols; x++) {
+        if (!map.isEmpty(x, y) || x + y < ADV_SPAWN_SAFE) continue; // canto do jogador livre
+        if (this.rng() < chance) map.placeObject(x, y, createObject(ObjectType.DESTRUTIVO));
+      }
+    }
+    this.map = map;
+    // Portal: escondido em um dos blocos.
+    const blocks = [];
+    for (let y = 0; y < map.rows; y++) for (let x = 0; x < map.cols; x++) {
+      const o = map.getObject(x, y);
+      if (o && o.type === ObjectType.DESTRUTIVO && x + y > 6) blocks.push({ x, y });
+    }
+    const spot = blocks[Math.floor(this.rng() * blocks.length)] || { x: map.cols - 1, y: map.rows - 1 };
+    if (!map.getObject(spot.x, spot.y)) map.placeObject(spot.x, spot.y, createObject(ObjectType.DESTRUTIVO));
+    this.portal = { x: spot.x, y: spot.y, revealed: false, penalties: 0 };
+  }
+
+  get portalActive() {
+    return this.portal.revealed && this.enemies.length === 0;
+  }
+
+  // Célula bloqueada para andar: parede, bloco ou bomba (fora do mapa também).
+  blocked(x, y) {
+    if (!this.map.inBounds(x, y)) return true;
+    if (this.map.getObject(x, y)) return true;
+    return this.bombs.some((b) => b.x === x && b.y === y);
+  }
+
+  // ---------- Inimigos ----------
+  spawnPhaseEnemies() {
+    const n = ADV_ENEMY.minCount + Math.floor(this.rng() * (ADV_ENEMY.maxCount - ADV_ENEMY.minCount + 1));
+    if (this.boss) {
+      const def = ADV_BOSS_DEFS[Math.floor(this.rng() * ADV_BOSS_DEFS.length)];
+      this.spawnEnemy(this.freeFarCell(), { boss: def });
+      for (let i = 0; i < def.escorts; i++) this.spawnEnemy(this.freeFarCell());
+      this.baseCount = def.escorts + 1;
+    } else {
+      for (let i = 0; i < n; i++) this.spawnEnemy(this.freeFarCell());
+      this.baseCount = n;
+    }
+  }
+
+  // Célula vazia longe do jogador (para nascer inimigo).
+  freeFarCell(minDist = 8) {
+    const cells = [];
+    for (let y = 0; y < this.map.rows; y++) for (let x = 0; x < this.map.cols; x++) {
+      if (!this.map.getObject(x, y) && x + y >= minDist) cells.push({ x, y });
+    }
+    if (!cells.length) return { x: this.map.cols - 1, y: this.map.rows - 1 };
+    return cells[Math.floor(this.rng() * cells.length)];
+  }
+
+  spawnEnemy(cell, { boss = null, chase = false } = {}) {
+    const hp = advEnemyHp(this.phase) * (boss ? boss.hpMultiplier : 1);
+    this.enemies.push({
+      id: (this.nextEnemyId = (this.nextEnemyId || 0) + 1),
+      type: (boss && boss.sprite) || this.enemyType,
+      boss, x: cell.x, y: cell.y, px: cell.x, py: cell.y, move: null, dir: 'down', walk: 0,
+      hp, maxHp: hp,
+      speed: advEnemySpeed(this.phase) * (boss ? boss.speedMultiplier : 1),
+      chase: chase || !!(boss && boss.alwaysChase), // penalidade do portal e chefão: sempre perseguem
+      hitBy: new Set(),
+    });
+  }
+
+  // Linha de visão: mesma linha ou coluna, sem parede/bloco no meio.
+  seesPlayer(e) {
+    const p = this.player;
+    const ex = e.x, ey = e.y, tx = Math.round(p.px), ty = Math.round(p.py);
+    if (ex !== tx && ey !== ty) return false;
+    const dist = Math.abs(ex - tx) + Math.abs(ey - ty);
+    if (dist > ADV_ENEMY.sightCells) return false;
+    const sx = Math.sign(tx - ex), sy = Math.sign(ty - ey);
+    for (let i = 1; i < dist; i++) if (this.map.getObject(ex + sx * i, ey + sy * i)) return false;
+    return true;
+  }
+
+  // Próximo passo até o jogador (busca em largura), ou null.
+  stepToward(e) {
+    const cols = this.map.cols;
+    const key = (x, y) => y * cols + x;
+    const start = key(e.x, e.y);
+    const goal = key(Math.round(this.player.px), Math.round(this.player.py));
+    if (start === goal) return null;
+    const parent = new Map([[start, -1]]);
+    const queue = [start];
+    for (let qi = 0; qi < queue.length; qi++) {
+      const k = queue[qi];
+      if (k === goal) {
+        let cur = k;
+        while (parent.get(cur) !== start) cur = parent.get(cur);
+        return { x: cur % cols, y: Math.floor(cur / cols) };
+      }
+      const x = k % cols, y = Math.floor(k / cols);
+      for (const [dx, dy] of Object.values(ADV_DIRS)) {
+        const nx = x + dx, ny = y + dy, nk = key(nx, ny);
+        if (!this.map.inBounds(nx, ny) || parent.has(nk) || (nk !== goal && this.blocked(nx, ny))) continue;
+        parent.set(nk, k);
+        queue.push(nk);
+      }
+    }
+    return null;
+  }
+
+  chooseEnemyStep(e) {
+    let next = null;
+    if (e.chase) next = this.stepToward(e);
+    else if (this.seesPlayer(e)) {
+      const p = this.player;
+      next = { x: e.x + Math.sign(Math.round(p.px) - e.x), y: e.y + Math.sign(Math.round(p.py) - e.y) };
+      if (this.blocked(next.x, next.y)) next = null;
+    }
+    if (!next) {
+      // Passeio: segue na mesma direção quase sempre; senão, uma direção livre.
+      const free = Object.entries(ADV_DIRS).filter(([, [dx, dy]]) => !this.blocked(e.x + dx, e.y + dy));
+      if (!free.length) return null;
+      const same = free.find(([d]) => d === e.dir);
+      const [d, [dx, dy]] = same && this.rng() < 0.75 ? same : free[Math.floor(this.rng() * free.length)];
+      e.dir = d;
+      return { x: e.x + dx, y: e.y + dy };
+    }
+    return next;
+  }
+
+  // ---------- Movimento em grade (jogador e inimigos) ----------
+  stepMover(m, dt, speed) {
+    if (!m.move) return;
+    m.move.t += speed * dt;
+    m.walk += dt;
+    if (m.move.t >= 1) {
+      m.x = m.move.x; m.y = m.move.y; m.move = null;
+    }
+    m.px = m.move ? m.x + (m.move.x - m.x) * m.move.t : m.x;
+    m.py = m.move ? m.y + (m.move.y - m.y) * m.move.t : m.y;
+  }
+
+  startMove(m, x, y) {
+    const dx = x - m.x, dy = y - m.y;
+    m.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
+    m.move = { x, y, t: 0 };
+  }
+
+  // ---------- Bombas e explosões ----------
+  placeBomb() {
+    const p = this.player;
+    const cx = Math.round(p.px), cy = Math.round(p.py);
+    if (this.bombs.filter((b) => b.owner === 'player').length >= p.bombs) return false;
+    if (this.bombs.some((b) => b.x === cx && b.y === cy) || this.map.getObject(cx, cy)) return false;
+    this.bombs.push({ x: cx, y: cy, timer: ADV_FUSE_SECONDS, owner: 'player', range: p.range, power: p.power });
+    return true;
+  }
+
+  explode(bomb) {
+    this.bombs = this.bombs.filter((b) => b !== bomb);
+    const cells = [{ x: bomb.x, y: bomb.y }];
+    const portalWasOpen = this.portal.revealed;
+    let portalHit = portalWasOpen && bomb.x === this.portal.x && bomb.y === this.portal.y;
+    for (const [dx, dy] of Object.values(ADV_DIRS)) {
+      for (let i = 1; i <= bomb.range; i++) {
+        const x = bomb.x + dx * i, y = bomb.y + dy * i;
+        if (!this.map.inBounds(x, y)) break;
+        const obj = this.map.getObject(x, y);
+        if (obj && obj.type === ObjectType.PAREDE) break;
+        cells.push({ x, y });
+        if (portalWasOpen && x === this.portal.x && y === this.portal.y) portalHit = true;
+        const other = this.bombs.find((b) => b.x === x && b.y === y);
+        if (other) { other.timer = Math.min(other.timer, 0.05); break; } // reação em cadeia
+        if (obj) {
+          this.map.cells[this.map.index(x, y)] = null; // qualquer explosão destrói o bloco
+          if (x === this.portal.x && y === this.portal.y) this.portal.revealed = true;
+          break;
+        }
+      }
+    }
+    this.explosions.push({ cells, timer: EXPLOSION_VISUAL_SECONDS, power: bomb.power, hit: new Set() });
+    // Penalidade: explosão no portal já revelado = o dobro de inimigos da fase, perseguindo.
+    if (portalHit) {
+      this.portal.penalties++;
+      for (let i = 0; i < this.baseCount * 2; i++) this.spawnEnemy({ x: this.portal.x, y: this.portal.y }, { chase: true });
+      this.popups.push({ x: this.portal.x, y: this.portal.y, text: `+${this.baseCount * 2} inimigos!`, color: '#ff6a6a', timer: 1.6 });
+    }
+  }
+
+  // Dano das explosões ativas em quem estiver nas células (uma vez por explosão).
+  applyExplosionDamage() {
+    const p = this.player;
+    for (const ex of this.explosions) {
+      if (ex.timer < EXPLOSION_VISUAL_SECONDS - 0.4) continue; // só no começo do fogo
+      const inFire = (px, py) => ex.cells.some((c) => c.x === Math.round(px) && c.y === Math.round(py));
+      if (!ex.hit.has('player') && inFire(p.px, p.py)) {
+        ex.hit.add('player');
+        this.hurtPlayer();
+      }
+      for (const e of this.enemies) {
+        if (ex.hit.has(e.id) || !inFire(e.px, e.py)) continue;
+        ex.hit.add(e.id);
+        e.hp -= ex.power;
+        this.popups.push({ x: e.px, y: e.py - 0.4, text: `-${Math.round(ex.power).toLocaleString('pt-BR')}`, color: '#fff', timer: 0.7 });
+      }
+    }
+    for (const e of this.enemies.filter((x) => x.hp <= 0)) this.killEnemy(e);
+  }
+
+  killEnemy(e) {
+    this.enemies = this.enemies.filter((x) => x !== e);
+    this.kills++;
+    const [min, max] = e.boss ? e.boss.essence : [ADV_ENEMY.essenceMin, ADV_ENEMY.essenceMax];
+    const got = Math.round((min + this.rng() * (max - min)) * 100) / 100;
+    this.essence += got;
+    this.popups.push({ x: e.px, y: e.py, text: `+${got.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, color: ESSENCE_COLOR, timer: 1.2 });
+  }
+
+  hurtPlayer() {
+    const p = this.player;
+    if (p.invul > 0 || this.state !== 'playing') return;
+    p.lives--;
+    p.invul = ADV_HIT_INVULNERABLE;
+    this.popups.push({ x: p.px, y: p.py - 0.5, text: '-1 vida', color: '#ff5a5a', timer: 1 });
+    if (p.lives <= 0) this.state = 'lost';
+  }
+
+  // ---------- Quadro ----------
+  // input: { dir: 'up'|'down'|'left'|'right'|null, bomb: bool }
+  update(dt, input = {}) {
+    if (this.state !== 'playing') return;
+    this.time += dt;
+    const p = this.player;
+    p.invul = Math.max(0, p.invul - dt);
+    if (input.bomb) this.placeBomb();
+    // Jogador: anda de célula em célula; pode sair da bomba em que está.
+    if (!p.move && input.dir) {
+      const [dx, dy] = ADV_DIRS[input.dir];
+      p.dir = input.dir;
+      if (!this.blocked(p.x + dx, p.y + dy)) this.startMove(p, p.x + dx, p.y + dy);
+    }
+    this.stepMover(p, dt, p.speed);
+    if (!p.move && !input.dir) p.walk = 0;
+
+    for (const e of this.enemies) {
+      if (!e.move) {
+        const next = this.chooseEnemyStep(e);
+        if (next) this.startMove(e, next.x, next.y);
+      }
+      this.stepMover(e, dt, e.speed);
+      // Dano por contato (encostar ou atravessar).
+      const reach = 0.6 * (e.boss ? e.boss.scale * 0.8 : 1);
+      if (Math.abs(e.px - p.px) < reach && Math.abs(e.py - p.py) < reach) this.hurtPlayer();
+    }
+
+    for (const b of [...this.bombs]) {
+      b.timer -= dt;
+      if (b.timer <= 0 && this.bombs.includes(b)) this.explode(b);
+    }
+    this.applyExplosionDamage();
+    for (const ex of this.explosions) ex.timer -= dt;
+    this.explosions = this.explosions.filter((ex) => ex.timer > 0);
+    for (const pp of this.popups) pp.timer -= dt;
+    this.popups = this.popups.filter((pp) => pp.timer > 0);
+
+    // Portal ativo (todos os inimigos mortos e já revelado): entrar = fase concluída.
+    if (this.state === 'playing' && this.portalActive && !p.move
+      && p.x === this.portal.x && p.y === this.portal.y) this.state = 'won';
+  }
+}

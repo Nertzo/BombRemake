@@ -127,7 +127,7 @@ function drawModeArena() {
 }
 
 const MODE_CARDS = [
-  { id: 'aventura', name: 'AVENTURA', draw: drawModeAdventure, soon: true },
+  { id: 'aventura', name: 'AVENTURA', draw: drawModeAdventure, pcOnly: true }, // 0.9.92: aberto no PC
   { id: 'tesouro', name: 'CAÇA AO TESOURO', draw: drawModeTreasure },
   { id: 'arena', name: 'ARENA', draw: drawModeArena, locked: true },
 ];
@@ -144,6 +144,7 @@ function buildModeScreen() {
     btn.appendChild(art);
     if (m.locked) btn.insertAdjacentHTML('beforeend', '<span class="mode-lock-text">EM BREVE</span>');
     if (m.soon) btn.insertAdjacentHTML('beforeend', '<span class="mode-ribbon">EM BREVE</span>');
+    if (m.pcOnly) btn.insertAdjacentHTML('beforeend', '<span class="mode-ribbon pc-only-ribbon">SÓ NO PC</span>');
     btn.insertAdjacentHTML('beforeend', `<span class="mode-name">${m.name}</span>`);
     wrap.appendChild(btn);
   }
@@ -162,9 +163,14 @@ document.getElementById('mode-cards').addEventListener('click', (e) => {
   if (!card) return;
   const mode = card.dataset.mode;
   if (mode === 'tesouro') { setModeScreen(false); return; }
+  if (mode === 'aventura' && !document.body.classList.contains('mobile')) {
+    setModeScreen(false);
+    openAdventure();
+    return;
+  }
   card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
   showToast(mode === 'aventura'
-    ? 'Modo Aventura (PVE) em desenvolvimento: chega em breve!'
+    ? 'Modo Aventura: por enquanto só no PC.'
     : 'Modo Arena (PVP) chega quando o jogo tiver servidor online.');
 });
 document.getElementById('open-modes').addEventListener('click', () => setModeScreen(true));

@@ -22,7 +22,7 @@ const RATE_LOG_MINUTES = 180;          // ritmo dos últimos 180 minutos de jogo
 const RATE_MIN_MINUTES = 10;           // menos que isso: simula um pedaço antes
 const OFFLINE_ESTIMATE_SLICES = 48;    // fatias: o debuff do Renascer muda ao longo do tempo
 const CHEST_TYPES_ORDER = ['BauTier01', 'BauTier02', 'BauTier03', 'BauTier04', 'BauTier05'];
-const INCOME_FIELDS = ['coinBase', 'coinBonusW', 'essBase', 'essBonusW', 'maps', 'blocks', 'cages', 'coupons', 'spins', 'perks', 'energy', 'workSec', 'hpW'];
+const INCOME_FIELDS = ['coinBase', 'coinBonusW', 'essBase', 'essBonusW', 'maps', 'blocks', 'cages', 'coupons', 'spins', 'perks', 'energy', 'workSec', 'hpW', 'keys'];
 
 function emptyIncomeMinute() {
   const m = { chests: [0, 0, 0, 0, 0] };
@@ -145,7 +145,7 @@ class GameOfflinePart {
     const count = (x) => { const f = Math.floor(x); return f + (this.rng() < x - f ? 1 : 0); };
     try {
       let chestCoins = 0;
-      const acc = { blocks: 0, cages: 0, coupons: 0, spins: 0, perks: 0, chests: [0, 0, 0, 0, 0] };
+      const acc = { blocks: 0, cages: 0, coupons: 0, spins: 0, perks: 0, keys: 0, chests: [0, 0, 0, 0, 0] };
       for (let i = 0; i < OFFLINE_ESTIMATE_SLICES; i++) {
         // A vida dos objetos cresce 1% por mapa: rende menos por Energia a cada mapa.
         const hpFactor = loggedHp / mapHpMultiplier(this.mapsCompleted);
@@ -157,7 +157,7 @@ class GameOfflinePart {
         if (ess > 0) this.essence.add(ess);
         const maps = count(t.maps * part);
         for (let k = 0; k < maps; k++) this.completeMap();
-        for (const k of ['blocks', 'cages', 'coupons', 'spins', 'perks']) acc[k] += t[k] * part;
+        for (const k of ['blocks', 'cages', 'coupons', 'spins', 'perks', 'keys']) acc[k] += t[k] * part;
         t.chests.forEach((v, c) => { acc.chests[c] += v * part; });
       }
       let chests = 0;
@@ -180,6 +180,7 @@ class GameOfflinePart {
       this.stats.coupons += coupons;
       const spins = count(acc.spins);
       this.wheel.extraSpins += spins;
+      this.redKeys = (this.redKeys || 0) + count(acc.keys); // Baú Vermelho (0.9.92)
       const perks = count(acc.perks);
       this.upgradePerks += perks;
       this.stats.perks += perks;

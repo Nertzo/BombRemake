@@ -100,6 +100,8 @@ function doRebirth() {
   next.missions = game.missions;
   next.stats = game.stats; // Estatísticas são da conta: não zeram no Renascer
   next.upgradeQuantity = game.upgradeQuantity;
+  next.redKeys = game.redKeys;       // Modo Aventura (0.9.92): chaves e fases ficam com o jogador
+  next.adventure = game.adventure;
   next.applyRebirthGlobals();
   next.mapNumber = 0;
   next.newMap(); // o 1º mapa já com o bônus de baús raros
