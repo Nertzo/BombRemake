@@ -190,7 +190,7 @@ const RARITY_DEFS = Object.freeze({
 });
 
 // Habilidades (0.8.2v): cada raridade nasce com um número fixo de habilidades
-// (abilityCount), sorteadas sem repetir entre as 15: Comum 1, Incomum 2 ...
+// (abilityCount), sorteadas sem repetir entre todas: Comum 1, Incomum 2 ...
 // Além 7, Celestial 8, Divino 9, Cósmico 10.
 
 const Ability = Object.freeze({
@@ -212,6 +212,10 @@ const Ability = Object.freeze({
   MAIS_GANHO: 'Mais Ganho',                   // +10% de moedas nos baús que a bomba dele destrói
   // 0.9.44
   BOMBA_FANTASMA: 'Bomba Fantasma',           // bomba em célula que já tem bomba; todos atravessam; não pode ser chutada
+  // 1.0.4: só no Modo Aventura
+  VIDA_EXTRA: '+Vida',                        // +20% de vida na Aventura
+  ESCUDO_REFORCADO: 'Escudo Reforçado',       // o Escudo gasta 20% menos para segurar o mesmo dano
+  REGENERACAO: 'Regeneração',                 // recupera 10% da vida ao concluir uma fase da Aventura
 });
 
 const ABILITY_VALUES = Object.freeze({
@@ -229,6 +233,10 @@ const ABILITY_VALUES = Object.freeze({
   chanceBauBonus: 0.05,           // +5% de baús
   chanceJaulaBonus: 0.05,         // +5% de jaulas
   maisGanhoBonus: 0.10,           // +10% de moedas por baú destruído
+  // Modo Aventura (1.0.4)
+  vidaExtraBonus: 0.20,           // +Vida: +20% de vida
+  escudoReforcadoReducao: 0.20,   // Escudo Reforçado: o dano no Escudo cai 20%
+  regeneracaoPorFase: 0.10,       // Regeneração: +10% da vida máxima ao concluir uma fase
 });
 
 // Multiplicador de recarga da Bateria (Regeneração Acelerada).

@@ -102,6 +102,8 @@ function doRebirth() {
   next.upgradeQuantity = game.upgradeQuantity;
   next.redKeys = game.redKeys;       // Modo Aventura (0.9.92): chaves e fases ficam com o jogador
   next.adventure = game.adventure;
+  next.adventure.journey = null;     // 1.0.3: os heróis recomeçam, a jornada e o descanso também
+  next.adventure.cooldowns = {};
   next.applyRebirthGlobals();
   next.mapNumber = 0;
   next.newMap(); // o 1º mapa já com o bônus de baús raros

@@ -113,15 +113,24 @@ function renderAdventureHub() {
     return `${i ? '<span class="adv-link"></span>' : ''}<div class="adv-node ${cls}${boss ? ' boss' : ''}" title="${world}-${s}">${boss && bossImg ? `<img src="${bossImg}" alt="">` : `${world}-${s}`}</div>`;
   }).join(''));
 
-  if (!advSelectedHero()) advSelectedHeroId = (sortHeroes(game.heroes, 'rarity-desc')[0] || {}).id || null;
-  setHTML('adv-hero-grid', sortHeroes(game.heroes, 'rarity-desc').map((h) => pickCard(h, { picked: h.id === advSelectedHeroId })).join('')
-    || '<div class="muted">Nenhum herói no Banco de Heróis.</div>');
+  // 1.0.3: com jornada em andamento, só o herói dela pode jogar.
+  const journey = game.adventureJourney;
+  if (journey) advSelectedHeroId = journey.heroId;
+  if (!advSelectedHero()) advSelectedHeroId = (sortHeroes(game.heroes, 'rarity-desc').find((x) => !game.adventureCooldownLeft(x)) || sortHeroes(game.heroes, 'rarity-desc')[0] || {}).id || null;
+  setHTML('adv-hero-grid', sortHeroes(game.heroes, 'rarity-desc').map((h) => {
+    const cd = game.adventureCooldownLeft(h);
+    const locked = (journey && journey.heroId !== h.id) || cd > 0;
+    const extra = cd > 0 ? `<span class="adv-cd">Descansando · ${advFmtLeft(cd)}</span>`
+      : journey && journey.heroId === h.id ? '<span class="adv-cd on">Em jornada</span>' : '';
+    return pickCard(h, { picked: h.id === advSelectedHeroId, extra }).replace('class="pick-card', `class="pick-card${locked ? ' adv-locked' : ''}`);
+  }).join('') || '<div class="muted">Nenhum herói no Banco de Heróis.</div>');
 
   const h = advSelectedHero();
+  const jHere = journey && h && journey.heroId === h.id;
   setHTML('adv-detail', h ? `
     <div class="bd-head">${heroPortrait(h)}<div><b>${h.name}</b><br><span style="color:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span> · Nv. ${h.level}</div></div>
     <div class="stats" style="margin-top:8px">${statsLine(h)}</div>
-    <div class="muted" style="margin-top:6px">Vida = Estamina (${Math.round(heroStat(h, 'estamina')).toLocaleString('pt-BR')}) · Escudo = Estamina × ${ADV_SHIELD_PER_STAMINA} (${advHeroShield(h).toLocaleString('pt-BR')}), só contra as suas bombas · Poder = dano de cada explosão (a sua bate primeiro no Escudo) · Velocidade ${advHeroSpeed(heroStat(h, 'velocidade')).toFixed(1).replace('.', ',')} células/s (igual ao Caça ao Tesouro) · Bombas e Range iguais aos do Caça ao Tesouro.</div>
+    ${jHere ? `<div style="margin-top:6px">Em jornada · Vida <b>${Math.ceil(journey.hp).toLocaleString('pt-BR')}</b>/${advHeroMaxHp(h).toLocaleString('pt-BR')} · Escudo <b>${Math.ceil(journey.shield).toLocaleString('pt-BR')}</b></div>` : ''}
     <div class="adv-abilities"><b>Habilidades</b>${[...h.abilities].map((a) => `<span>${abilityIcon(a)} ${a}</span>`).join('') || '<span class="muted">Sem habilidades</span>'}</div>
     <div class="muted" style="margin-top:6px">As habilidades ainda não têm efeito na Aventura.</div>` : '<div class="muted">Escolha um herói.</div>');
 
@@ -133,13 +142,22 @@ function renderAdventureHub() {
   const ok = game.canStartAdventure(h);
   btn.disabled = !ok;
   btn.textContent = 'JOGAR · -1 Chave';
+  const cdLeft = h ? game.adventureCooldownLeft(h) : 0;
   $('adv-play-note').textContent = !h ? 'Escolha um herói do Banco.'
+    : journey && journey.heroId !== h.id ? 'Outro herói está em jornada: só dá para trocar quando ele morrer.'
+    : cdLeft > 0 ? `Esse herói morreu na Aventura: volta em ${advFmtLeft(cdLeft)}.`
     : (game.redKeys || 0) <= 0 ? 'Você precisa de 1 Chave Vermelha. Ela sai do Baú Vermelho no Caça ao Tesouro (' + Math.round(RED_CHEST_CHANCE * 100) + '% dos mapas).' : '';
+}
+
+function advFmtLeft(ms) {
+  const m = Math.ceil(ms / 60000);
+  return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
 }
 
 $('adv-hero-grid').addEventListener('click', (e) => {
   const card = e.target.closest('[data-pick-id]');
   if (!card) return;
+  if (game.adventureJourney) return; // jornada em andamento: herói travado
   advSelectedHeroId = Number(card.dataset.pickId);
   renderAdventureHub();
 });
@@ -189,7 +207,7 @@ function setAdventurePaused(p) {
   ov.innerHTML = `<h2>Pausa</h2><p>Fase ${advPhaseLabel(advRun.phase)}</p>
     <div class="adv-actions"><button class="primary" id="adv-resume">Continuar</button><button class="danger" id="adv-giveup">Desistir</button></div>`;
   $('adv-resume').onclick = () => setAdventurePaused(false);
-  $('adv-giveup').onclick = () => { advRun.state = 'lost'; advPaused = false; ov.hidden = true; };
+  $('adv-giveup').onclick = () => { advRun.gaveUp = true; advRun.state = 'lost'; advPaused = false; ov.hidden = true; };
 }
 
 // ---------- Loop e desenho ----------
@@ -202,6 +220,7 @@ function startAdventureLoop() {
     if (!advRun) return;
     if (!advPaused && advRun.state === 'playing') {
       advRun.update(dt, { dir: advKeys[advKeys.length - 1] || null, bomb: advBombQueued });
+      game.syncAdventureRun(advRun); // 1.0.4: vida e Escudo vão para o save
       advBombQueued = false;
     }
     // Fim (vitória, derrota ou Desistir): entrega o resultado uma vez só.
@@ -323,15 +342,12 @@ function renderAdventureHud() {
     <span class="adv-hp-bar"><div style="width:${(100 * p.hp) / p.maxHp}%"></div></span>
     <span title="Escudo: segura o dano das suas próprias bombas">${statIcon('estamina')}Escudo <b>${Math.ceil(p.shield).toLocaleString('pt-BR')}</b></span>
     <span class="adv-hp-bar adv-shield-bar"><div style="width:${p.maxShield ? (100 * p.shield) / p.maxShield : 0}%"></div></span>`;
-  const portal = run.portalActive ? '<b style="color:#7ff0ff">Portal ativo!</b>'
-    : run.enemies.length === 0 ? '<b style="color:#7ff0ff">Ache o portal: o bloco dele pisca</b>'
-    : run.portal.revealed ? `Portal achado (desativado)${run.portal.indestructible ? ' · indestrutível' : ''}` : 'Portal escondido';
   setHTML('adv-hud', `<span class="adv-hud-phase">${advPhaseLabel(run.phase)}</span>
     <span class="adv-hearts">${hearts}</span>
     <span>Inimigos: <b>${run.enemies.length}</b></span>
     <span>${statIcon('bombas')} ${p.bombs - active}/${p.bombs}</span>
     <span>${essenceIcon()} +${fmtEssence(run.essence)}</span>
-    ${boss ? `<span>Chefão</span><span class="adv-boss-bar"><div style="width:${Math.max(0, (100 * boss.hp) / boss.maxHp)}%"></div></span>` : `<span>${portal}</span>`}`);
+    ${boss ? `<span>Chefão</span><span class="adv-boss-bar"><div style="width:${Math.max(0, (100 * boss.hp) / boss.maxHp)}%"></div></span>` : ''}`);
 }
 
 // ---------- Fim da fase ----------
@@ -344,14 +360,29 @@ function endAdventureRun() {
   const ov = $('adv-overlay');
   ov.hidden = false;
   // 1.0.0: na vitória só avisa da caixa; ela vai fechada para o Inventário.
-  if (res.won) {
+  const healed = res.healed > 0 ? `<div>${abilityIcon(Ability.REGENERACAO)} Regeneração: +${Math.round(res.healed).toLocaleString('pt-BR')} de vida</div>` : '';
+  if (res.won && res.boss) {
+    const bossImg = SPRITES[AdventureChestType.CHEFAO] ? `<img class="loot-box" src="${SPRITES[AdventureChestType.CHEFAO].toDataURL()}" alt="">` : lootBoxImg(res.tier);
+    ov.innerHTML = `<h2>Chefão derrotado! Fase ${advPhaseLabel(run.phase)} concluída!</h2>
+      <div class="adv-box-stage" style="--glow:#ff4a4a">${bossImg}</div>
+      <div>Baú de Chefão: você ganhou <b>${res.tiers.length} caixa(s)</b>! Elas foram para o Inventário.</div>
+      <div class="adv-box-row">${res.tiers.map((t) => `<span>${lootBoxImg(t)}T${t}</span>`).join('')}</div>
+      ${healed}
+      <div class="adv-actions"><button class="primary" id="adv-continue">Continuar · ${advPhaseLabel(game.adventure.phase)}</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
+  } else if (res.won) {
     const tier = res.tier;
     ov.innerHTML = `<h2>Fase ${advPhaseLabel(run.phase)} concluída!</h2>
       <div class="adv-box-stage" style="--glow:${LOOT_BOX_GLOW[tier - 1]}">${lootBoxImg(tier)}</div>
       <div>Você ganhou uma <b>Caixa Tier ${tier}</b>! Ela foi para o Inventário.</div>
+      ${healed}
       <div class="adv-actions"><button class="primary" id="adv-continue">Continuar · ${advPhaseLabel(game.adventure.phase)}</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
+  } else if (res.gaveUp) {
+    ov.innerHTML = `<h2>Você desistiu</h2><p>Fase ${advPhaseLabel(run.phase)} · a chave foi gasta e não há recompensa.</p>
+      <div>${run.hero.name} segue na jornada com a vida e o Escudo que sobraram.</div>
+      <div class="adv-actions"><button class="primary" id="adv-continue">Continuar</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
   } else {
     ov.innerHTML = `<h2>Derrota</h2><p>Fase ${advPhaseLabel(run.phase)} · a chave foi gasta.</p>
+      <div>${run.hero.name} morreu: fica fora da Aventura por 24 horas, e a jornada recomeça da fase 1-1.</div>
       <div>${essenceIcon()} +${fmtEssence(res.essence)} Essências · ${res.kills} inimigo(s) derrotado(s)</div>
       <div class="adv-actions"><button class="primary" id="adv-continue">Continuar</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
   }

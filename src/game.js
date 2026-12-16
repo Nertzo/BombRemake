@@ -123,7 +123,7 @@ class Game {
     this.coinDrops = [];    // baús quebrados com moedas: a interface faz a moeda voar até a carteira
     this.errorLog = [];     // erros capturados (a interface mostra nas Configurações)
     this.redKeys = 0;       // Chaves Vermelhas (0.9.92): pagam partidas do Modo Aventura
-    this.adventure = { phase: 1, cleared: 0, boxes: [0, 0, 0, 0, 0], unopened: [0, 0, 0, 0, 0] }; // progresso do Modo Aventura
+    this.adventure = { phase: 1, cleared: 0, boxes: [0, 0, 0, 0, 0], unopened: [0, 0, 0, 0, 0], journey: null, cooldowns: {}, inRun: null }; // progresso do Modo Aventura
     this.cagedHeroes = [];  // heróis das jaulas quebradas, esperando "Libertar"
     this.depot = [];        // heróis guardados no Depósito (até DEPOT_LIMIT)
     this.inventory = createInventory(); // Inventário de itens (0.9.46)
@@ -170,7 +170,7 @@ class Game {
   newMap() {
     this.map = new GameMap();
     this.mapBonuses = this.spawnBonuses();
-    populateMap(this.map, this.rng, this.mapBonuses);
+    populateMap(this.map, this.rng, { ...this.mapBonuses, redKeys: this.redKeys || 0 }); // 1.0.4: limite de chaves
     scaleMapHp(this.map, mapHpMultiplier(this.mapsCompleted));
     this.map.theme = randomMapTheme();
     this.mapNumber++;
