@@ -91,19 +91,12 @@ const ADV_BOX_GUARANTEE_CHANCE = 0.5;
 const ADV_BOX_GUARANTEE_MIN = Object.freeze([null, 'Lendário', 'Imortal', 'Arcano', 'Além']);
 // Sprites das caixas: src/sprites/loot-boxes.js (próprios, não os baús; 0.9.94).
 
-// Raridade dos itens: a tabela dos heróis (RARITY_CHANCES) de Comum a Arcano
-// e, de Além a Cósmico, a distribuição antiga que o projeto já tinha para
-// as 4 raridades do topo (0,015 · 0,007 · 0,003 · 0,002 contra 0,04 do tier
-// abaixo), na mesma proporção sobre o Arcano atual. O Comum fica com o resto.
-const ADV_ITEM_RARITY_CHANCES = (() => {
-  const base = Object.fromEntries(RARITY_CHANCES.map((r) => [r.rarity, r.chance]));
-  const top = { 'Além': 0.015, 'Celestial': 0.007, 'Divino': 0.003, 'Cósmico': 0.002 };
-  const ratio = base['Arcano'] / 0.04;
-  for (const [r, v] of Object.entries(top)) base[r] = Math.round(v * ratio * 1e6) / 1e6;
-  const rest = Rarity.filter((r) => r !== 'Comum').reduce((s, r) => s + base[r], 0);
-  base['Comum'] = Math.round((100 - rest) * 1e6) / 1e6;
-  return Object.freeze(Rarity.map((r) => Object.freeze({ rarity: r, chance: base[r] })));
-})();
+// Raridade dos itens (0.9.92): fixa, separada da tabela dos heróis desde a
+// 1.0.5 (quando a Loja mudou para Comum 95%, os itens ficaram como estavam).
+const ADV_ITEM_RARITY_CHANCES = Object.freeze([
+  ['Comum', 95.580946], ['Incomum', 2.6667], ['Raro', 1.3333], ['Lendário', 0.2679], ['Imortal', 0.1339],
+  ['Arcano', 0.0103], ['Além', 0.003863], ['Celestial', 0.001803], ['Divino', 0.000773], ['Cósmico', 0.000515],
+].map(([rarity, chance]) => Object.freeze({ rarity, chance })));
 
 // Garantia: pesos entre as raridades altas. Raro a Arcano próximos entre si;
 // Além a Cósmico bem menores, caindo até o Cósmico. A tabela é filtrada pela

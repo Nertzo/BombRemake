@@ -120,9 +120,13 @@ function renderAdventureHub() {
   setHTML('adv-hero-grid', sortHeroes(game.heroes, 'rarity-desc').map((h) => {
     const cd = game.adventureCooldownLeft(h);
     const locked = (journey && journey.heroId !== h.id) || cd > 0;
-    const extra = cd > 0 ? `<span class="adv-cd">Descansando · ${advFmtLeft(cd)}</span>`
+    const until = Date.now() + cd;
+    const extra = cd > 0 ? `<span class="adv-cd">Volta em <span data-adv-until="${until}">${advFmtLeft(cd)}</span></span>`
       : journey && journey.heroId === h.id ? '<span class="adv-cd on">Em jornada</span>' : '';
-    return pickCard(h, { picked: h.id === advSelectedHeroId, extra }).replace('class="pick-card', `class="pick-card${locked ? ' adv-locked' : ''}`);
+    // 1.0.5: herói descansando mostra o tempo que falta em cima da carta.
+    const badge = cd > 0 ? `<span class="adv-cd-badge">Descansando<br><span data-adv-until="${until}">${advFmtLeft(cd)}</span></span>` : '';
+    return pickCard(h, { picked: h.id === advSelectedHeroId, extra }).replace('class="pick-card', `class="pick-card${locked ? ' adv-locked' : ''}`)
+      .replace(/<\/div>\s*$/, `${badge}</div>`);
   }).join('') || '<div class="muted">Nenhum herói no Banco de Heróis.</div>');
 
   const h = advSelectedHero();
@@ -132,7 +136,7 @@ function renderAdventureHub() {
     <div class="stats" style="margin-top:8px">${statsLine(h)}</div>
     ${jHere ? `<div style="margin-top:6px">Em jornada · Vida <b>${Math.ceil(journey.hp).toLocaleString('pt-BR')}</b>/${advHeroMaxHp(h).toLocaleString('pt-BR')} · Escudo <b>${Math.ceil(journey.shield).toLocaleString('pt-BR')}</b></div>` : ''}
     <div class="adv-abilities"><b>Habilidades</b>${[...h.abilities].map((a) => `<span>${abilityIcon(a)} ${a}</span>`).join('') || '<span class="muted">Sem habilidades</span>'}</div>
-    <div class="muted" style="margin-top:6px">As habilidades ainda não têm efeito na Aventura.</div>` : '<div class="muted">Escolha um herói.</div>');
+    <div class="muted" style="margin-top:6px">Na Aventura valem: +Vida, Escudo Reforçado, Regeneração, Explosão Atravessável, Atravessar Bloco e Bomba Fantasma. Artefatos: Bombas, Range, Dano em Criaturas e Dano em Chefões.</div>` : '<div class="muted">Escolha um herói.</div>');
 
   setHTML('adv-reward-info', `<p>Ao concluir a fase: <b>1 caixa</b> (Tier 1 a 5) com <b>1 a 10 itens</b> (Equipamento ou Artefato). Ela vai para o <b>Inventário</b>; abra lá.</p>
     <div class="adv-box-row">${ADV_BOX_CHANCES.map((c, i) => `<span title="Tier ${i + 1}: ${c}% · ${ADV_BOX_ITEMS[i]} item(ns)">${lootBoxImg(i + 1)}T${i + 1}</span>`).join('')}</div>
@@ -141,18 +145,31 @@ function renderAdventureHub() {
   const btn = $('adv-play');
   const ok = game.canStartAdventure(h);
   btn.disabled = !ok;
-  btn.textContent = 'JOGAR · -1 Chave';
+  btn.textContent = journey ? 'CONTINUAR JORNADA' : 'JOGAR · -1 Chave';
   const cdLeft = h ? game.adventureCooldownLeft(h) : 0;
   $('adv-play-note').textContent = !h ? 'Escolha um herói do Banco.'
     : journey && journey.heroId !== h.id ? 'Outro herói está em jornada: só dá para trocar quando ele morrer.'
     : cdLeft > 0 ? `Esse herói morreu na Aventura: volta em ${advFmtLeft(cdLeft)}.`
+    : journey ? 'A chave vale para a jornada inteira: as próximas fases são grátis até o herói morrer.'
     : (game.redKeys || 0) <= 0 ? 'Você precisa de 1 Chave Vermelha. Ela sai do Baú Vermelho no Caça ao Tesouro (' + Math.round(RED_CHEST_CHANCE * 100) + '% dos mapas).' : '';
 }
 
 function advFmtLeft(ms) {
-  const m = Math.ceil(ms / 60000);
-  return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 3600)}h${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}m${String(s % 60).padStart(2, '0')}s`;
 }
+
+// Contagem regressiva do descanso (1.0.5), a cada segundo, com o Hub aberto.
+setInterval(() => {
+  if ($('adventure-screen').hidden || $('adv-hub').hidden) return;
+  let ended = false;
+  for (const el of document.querySelectorAll('[data-adv-until]')) {
+    const left = Number(el.dataset.advUntil) - Date.now();
+    if (left <= 0) ended = true;
+    else el.textContent = advFmtLeft(left);
+  }
+  if (ended) renderAdventureHub();
+}, 1000);
 
 $('adv-hero-grid').addEventListener('click', (e) => {
   const card = e.target.closest('[data-pick-id]');
@@ -377,11 +394,11 @@ function endAdventureRun() {
       ${healed}
       <div class="adv-actions"><button class="primary" id="adv-continue">Continuar · ${advPhaseLabel(game.adventure.phase)}</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
   } else if (res.gaveUp) {
-    ov.innerHTML = `<h2>Você desistiu</h2><p>Fase ${advPhaseLabel(run.phase)} · a chave foi gasta e não há recompensa.</p>
+    ov.innerHTML = `<h2>Você desistiu</h2><p>Fase ${advPhaseLabel(run.phase)} · sem recompensa.</p>
       <div>${run.hero.name} segue na jornada com a vida e o Escudo que sobraram.</div>
       <div class="adv-actions"><button class="primary" id="adv-continue">Continuar</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
   } else {
-    ov.innerHTML = `<h2>Derrota</h2><p>Fase ${advPhaseLabel(run.phase)} · a chave foi gasta.</p>
+    ov.innerHTML = `<h2>Derrota</h2><p>Fase ${advPhaseLabel(run.phase)} · a jornada acabou.</p>
       <div>${run.hero.name} morreu: fica fora da Aventura por 24 horas, e a jornada recomeça da fase 1-1.</div>
       <div>${essenceIcon()} +${fmtEssence(res.essence)} Essências · ${res.kills} inimigo(s) derrotado(s)</div>
       <div class="adv-actions"><button class="primary" id="adv-continue">Continuar</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;

@@ -142,6 +142,7 @@ function serializeGame(game) {
     shopQuantity: game.shop.quantity,
     coupons: game.shop.coupons,
     selectedCoupon: game.shop.selectedCoupon,
+    shopPity: game.shop.pity,         // 1.0.5
     mapsCompleted: game.mapsCompleted,
     stats: game.stats,
     // Missões semanais (0.9.9a)
@@ -205,6 +206,7 @@ function restoreGame(data) {
   if (SHOP_QUANTITIES.includes(data.shopQuantity)) game.shop.quantity = data.shopQuantity;
   for (const c of COUPONS) game.shop.coupons[c.discount] = Math.max(0, (data.coupons && data.coupons[c.discount]) || 0);
   game.shop.selectCoupon(data.selectedCoupon || 0);
+  game.shop.pity = Math.max(0, Math.min(SHOP_PITY_ROLLS, Math.floor(Number(data.shopPity) || 0)));
   game.mapsCompleted = data.mapsCompleted || 0;
   game.stats = restoreStats(data.stats, { maps: game.mapsCompleted }); // 0.9.34
   game.redKeys = Math.max(0, Math.floor(Number(data.redKeys) || 0));

@@ -35,10 +35,10 @@ $('house-tier-select').addEventListener('change', (e) => {
   renderPanels();
 });
 
-// Chances com o bônus do Renascer (0.9.11), quando houver.
+// Chances com o bônus do Renascer (0.9.11), quando houver. 1.0.5: as 10 raridades.
 $('shop-chances').innerHTML = currentRarityChances()
-  .filter((r) => r.chance > 0) // Além e acima: só pela Fusão
-  .map((r) => `<span>${rarityIcon(r.rarity)}${r.rarity} · ${r.chance.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}%</span>`)
+  .filter((r) => r.chance > 0)
+  .map((r) => `<span>${rarityIcon(r.rarity)}${r.rarity} · ${r.chance.toLocaleString('pt-BR', { maximumFractionDigits: 6 })}%</span>`)
   .join('');
 
 const PLACE_LABELS = { [HeroPlace.DEPOSITO]: 'Depósito de Heróis', [HeroPlace.LIBERTAR]: 'Libertar' };
