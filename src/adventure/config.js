@@ -9,7 +9,7 @@ const ADV_ROWS = 11;
 const ADV_VIEW_COLS = 24;      // a câmera mostra 24 x 11
 // 0.9.95: a vida do herói é a Estamina (1 ponto = 1 de vida).
 const ADV_PHASES_PER_WORLD = 10;
-const ADV_FUSE_SECONDS = 5; // 0.9.95: 5 s, igual ao pavio do Caça ao Tesouro (BOMB_FUSE_SECONDS)
+const ADV_FUSE_SECONDS = 2.5; // 1.0.0: 2,5 s no Modo Aventura (o Caça ao Tesouro segue com BOMB_FUSE_SECONDS)
 const ADV_HIT_INVULNERABLE = 1.2;  // segundos sem tomar dano depois de um golpe
 const ADV_SPAWN_SAFE = 3;          // células livres em volta do início do jogador
 
