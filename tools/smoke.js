@@ -26,7 +26,7 @@ const server = http.createServer((req, res) => {
   let failed = false;
   for (const [name, opts] of [['PC', { viewport: { width: 1366, height: 800 } }], ['iPhone', devices['iPhone 13 Pro']]]) {
     const ctx = await browser.newContext(opts);
-    await ctx.addInitScript(() => localStorage.setItem('bomber-idle-dock-open', '1'));
+    await ctx.addInitScript(() => { localStorage.setItem('bomber-idle-dock-open', '1'); localStorage.setItem('bomber-idle-guest', '1'); });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));

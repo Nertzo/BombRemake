@@ -4,10 +4,14 @@
 // Compra que passou do limite e ficou sem escolha (ex.: a página foi fechada).
 if (game.pendingPurchase) openOverflow();
 
-if (starterHero) {
-  showHeroPopup(starterHero, 'Seu primeiro herói!', 'Presente de boas-vindas. Ele já está no mapa trabalhando.');
-} else {
-  const away = offlineSecondsFor(game);
-  if (away > 0) runOfflineProgress(away);
-}
+// 1.0.11: depois da tela de conta (se ela estiver aberta). Se o login baixar o
+// save da nuvem, a página recarrega antes disso.
+whenAuthDone(() => {
+  if (starterHero) {
+    showHeroPopup(starterHero, 'Seu primeiro herói!', 'Presente de boas-vindas. Ele já está no mapa trabalhando.');
+  } else {
+    const away = offlineSecondsFor(game);
+    if (away > 0) runOfflineProgress(away);
+  }
+});
 requestAnimationFrame(frame);
