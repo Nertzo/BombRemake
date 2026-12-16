@@ -119,3 +119,9 @@ O `smoke` precisa do Playwright (`npm i -D playwright` e
 - Scripts novos do jogo entram **dentro** do `<template id="game-scripts">` no `index.html` (o carregador os executa depois de ler o save). O `tools/version.js` e o `tools/check.js` continuam lendo as tags normalmente.
 - Antes de recarregar a página depois de salvar, use `flushSave().then(() => location.reload())`: a gravação no IndexedDB é assíncrona.
 - `sw.js` + `manifest.webmanifest` deixam o jogo instalável e abrindo sem internet (rede primeiro, cópia guardada só quando estiver offline).
+
+## Aviso de versão nova (1.0.12)
+
+- `node tools/version.js X` também grava o `version.json` (`{ version, build }`; build = o `?v=` dos scripts).
+- `src/ui/update-check.js` confere esse arquivo (30 s após abrir, a cada 5 min e ao voltar para a aba). Se o build do site for diferente do que está rodando, mostra a faixa "Nova versão disponível" com "Atualizar agora" (salva, envia para a nuvem se logado, recarrega) e "Depois" (30 min).
+- Sempre rode o `tools/version.js` antes de publicar, senão o aviso não aparece.
