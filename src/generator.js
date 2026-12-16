@@ -79,9 +79,9 @@ function populateMap(map, rng = Math.random, bonuses = {}) {
   placeRedChest(map, rng);
 }
 
-// Baú Vermelho (0.9.92): 1% de chance por mapa, no máximo 1. Entra no lugar
+// Baú Vermelho (0.9.92; 5% na 1.0.0): 5% de chance por mapa, no máximo 1. Entra no lugar
 // de um bloco (Objeto_Destrutivo) sorteado.
-const RED_CHEST_CHANCE = 0.01;
+const RED_CHEST_CHANCE = 0.05;
 function placeRedChest(map, rng = Math.random) {
   if (rng() >= RED_CHEST_CHANCE) return;
   const spots = [];

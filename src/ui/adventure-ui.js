@@ -134,7 +134,7 @@ function renderAdventureHub() {
   btn.disabled = !ok;
   btn.textContent = 'JOGAR · -1 Chave';
   $('adv-play-note').textContent = !h ? 'Escolha um herói do Banco.'
-    : (game.redKeys || 0) <= 0 ? 'Você precisa de 1 Chave Vermelha. Ela sai do Baú Vermelho no Caça ao Tesouro (1% dos mapas).' : '';
+    : (game.redKeys || 0) <= 0 ? 'Você precisa de 1 Chave Vermelha. Ela sai do Baú Vermelho no Caça ao Tesouro (' + Math.round(RED_CHEST_CHANCE * 100) + '% dos mapas).' : '';
 }
 
 $('adv-hero-grid').addEventListener('click', (e) => {

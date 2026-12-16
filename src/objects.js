@@ -84,7 +84,7 @@ const OBJECT_DEFS = Object.freeze({
     category: Category.BAU, rarity: 5,
     passage: Passage.COM_HABILIDADE, destructible: true, hpOptions: [1000], coins: 200,
   },
-  // Baú Vermelho (0.9.92): aparece no Caça ao Tesouro (1% por mapa, no máximo
+  // Baú Vermelho (0.9.92): aparece no Caça ao Tesouro (5% por mapa, no máximo
   // 1) e dá uma Chave Vermelha, que paga uma partida do Modo Aventura.
   [AdventureChestType.VERMELHO]: {
     category: Category.BAU, rarity: 3,
