@@ -121,11 +121,11 @@ function renderAdventureHub() {
   setHTML('adv-detail', h ? `
     <div class="bd-head">${heroPortrait(h)}<div><b>${h.name}</b><br><span style="color:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span> · Nv. ${h.level}</div></div>
     <div class="stats" style="margin-top:8px">${statsLine(h)}</div>
-    <div class="muted" style="margin-top:6px">Vida = Estamina (${Math.round(heroStat(h, 'estamina')).toLocaleString('pt-BR')}) · Escudo = Estamina × ${ADV_SHIELD_PER_STAMINA} (${advHeroShield(h).toLocaleString('pt-BR')}), só contra as suas bombas · Poder = dano de cada explosão (a sua bate primeiro no Escudo) · Velocidade ${advHeroSpeed(heroStat(h, 'velocidade')).toFixed(1).replace('.', ',')} células/s (teto aos 300) · Bombas e Range iguais aos do Caça ao Tesouro.</div>
+    <div class="muted" style="margin-top:6px">Vida = Estamina (${Math.round(heroStat(h, 'estamina')).toLocaleString('pt-BR')}) · Escudo = Estamina × ${ADV_SHIELD_PER_STAMINA} (${advHeroShield(h).toLocaleString('pt-BR')}), só contra as suas bombas · Poder = dano de cada explosão (a sua bate primeiro no Escudo) · Velocidade ${advHeroSpeed(heroStat(h, 'velocidade')).toFixed(1).replace('.', ',')} células/s (igual ao Caça ao Tesouro) · Bombas e Range iguais aos do Caça ao Tesouro.</div>
     <div class="adv-abilities"><b>Habilidades</b>${[...h.abilities].map((a) => `<span>${abilityIcon(a)} ${a}</span>`).join('') || '<span class="muted">Sem habilidades</span>'}</div>
     <div class="muted" style="margin-top:6px">As habilidades ainda não têm efeito na Aventura.</div>` : '<div class="muted">Escolha um herói.</div>');
 
-  setHTML('adv-reward-info', `<p>Ao concluir a fase: <b>1 caixa</b> (Tier 1 a 5) com <b>1 a 10 itens</b> (Equipamento ou Artefato).</p>
+  setHTML('adv-reward-info', `<p>Ao concluir a fase: <b>1 caixa</b> (Tier 1 a 5) com <b>1 a 10 itens</b> (Equipamento ou Artefato). Ela vai para o <b>Inventário</b>; abra lá.</p>
     <div class="adv-box-row">${ADV_BOX_CHANCES.map((c, i) => `<span title="Tier ${i + 1}: ${c}% · ${ADV_BOX_ITEMS[i]} item(ns)">${lootBoxImg(i + 1)}T${i + 1}</span>`).join('')}</div>
     <p>Inimigos: ${essenceIcon()} 1 a 5 Essências cada.</p>
     <p class="muted">Fases concluídas: ${game.adventure.cleared || 0}</p>`);
@@ -237,7 +237,7 @@ function advFloorLayer(map) {
 
 function advDrawMover(ctx, sprite, m, scale = 1) {
   const s = ADV_TS * scale;
-  const cx = (m.px + 0.5) * ADV_TS, by = (m.py + 1) * ADV_TS;
+  const cx = Math.round((m.px + 0.5) * ADV_TS), by = Math.round((m.py + 1) * ADV_TS);
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath(); ctx.ellipse(cx, by - 3, s * 0.3, s * 0.09, 0, 0, Math.PI * 2); ctx.fill();
   ctx.save();
@@ -343,20 +343,18 @@ function endAdventureRun() {
   advKeys.length = 0;
   const ov = $('adv-overlay');
   ov.hidden = false;
+  // 1.0.0: na vitória só avisa da caixa; ela vai fechada para o Inventário.
   if (res.won) {
-    const tier = res.box.tier;
-    const items = res.box.items.map((it, i) => `<span class="adv-item${i === res.box.guaranteed ? ' guaranteed' : ''}" style="--rc:${rarityColor(it.rarity)}" title="${i === res.box.guaranteed ? 'Raridade garantida' : ''}">${itemSpriteHTML(it)}<span>${itemName(it)}</span></span>`).join('');
+    const tier = res.tier;
     ov.innerHTML = `<h2>Fase ${advPhaseLabel(run.phase)} concluída!</h2>
       <div class="adv-box-stage" style="--glow:${LOOT_BOX_GLOW[tier - 1]}">${lootBoxImg(tier)}</div>
-      <div>Caixa Tier ${tier} · ${res.box.items.length} item(ns)${res.box.guaranteed >= 0 ? ' · com raridade garantida (contorno dourado)' : ''}</div>
-      <div class="adv-items">${items}</div>
-      <div>${essenceIcon()} +${fmtEssence(res.essence)} Essências · ${res.kills} inimigo(s) derrotado(s)</div>
-      ${res.recycled.length ? `<div class="muted">Inventário cheio: ${res.recycled.length} item(ns) reciclado(s) em Essência.</div>` : ''}
-      <div class="adv-actions"><button class="primary" id="adv-continue">Continuar · ${advPhaseLabel(game.adventure.phase)}</button></div>`;
+      <div>Você ganhou uma <b>Caixa Tier ${tier}</b>! Ela foi para o Inventário.</div>
+      <div class="adv-actions"><button class="primary" id="adv-continue">Continuar · ${advPhaseLabel(game.adventure.phase)}</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
   } else {
     ov.innerHTML = `<h2>Derrota</h2><p>Fase ${advPhaseLabel(run.phase)} · a chave foi gasta.</p>
       <div>${essenceIcon()} +${fmtEssence(res.essence)} Essências · ${res.kills} inimigo(s) derrotado(s)</div>
-      <div class="adv-actions"><button class="primary" id="adv-continue">Voltar</button></div>`;
+      <div class="adv-actions"><button class="primary" id="adv-continue">Continuar</button><button class="secondary" id="adv-to-modes">Voltar a Modos</button></div>`;
   }
   $('adv-continue').onclick = () => { advRun = null; showAdventureHub(); };
+  $('adv-to-modes').onclick = () => { closeAdventure(); setModeScreen(true); };
 }

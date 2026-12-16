@@ -1,7 +1,7 @@
 // Sprites dos itens (0.9.67), 16x16 com contorno colorido, luz e sombra.
 // - Colar, Anel, Livro e Pergaminho: pixel art do jogador (a imagem veio
 //   ampliada 3x; aqui estão os pixels reais).
-// - Chapéu de Mago, Peitoral de ferro, Luva, Bota de metal e Poção:
+// - Chapéu de Mago, Peitoral de ferro, Luva e Poção:
 //   redesenhados no mesmo estilo.
 // `tint`: letras que recebem a cor da raridade (gema, capa, fita, líquido),
 // mantendo a luz e a sombra originais.
@@ -72,29 +72,6 @@ const ITEM_SPRITE_GRIDS = {
       '..ACCCCCCCBA....',
       '..ABBBBBBBBA....',
       '...AAAAAAAA.....',
-      '................',
-      '................',
-    ],
-  },
-  // Bota de metal
-  bota: {
-    palette: { A: '#4a2c08', B: '#c07a10', C: '#1c2228', D: '#a8b4bd', E: '#e4ecf2', F: '#4a5660', G: '#76848f' },
-    tint: [],
-    rows: [
-      '....AAAAAA......',
-      '...ABBBBBBA.....',
-      '...CDEDDDFC.....',
-      '...CDEGGFFC.....',
-      '...CDEGGFFC.....',
-      '...CDEGGFFC.....',
-      '...CDEGGGFFC....',
-      '...CDEGGGGFFCC..',
-      '...CDEDGGGGFDFC.',
-      '...CDDDGGGGGFFFC',
-      '...CFFFFFFFFFFFC',
-      '..ABBBBBBBBBBBBA',
-      '...AAAAAAAAAAAA.',
-      '................',
       '................',
       '................',
     ],
@@ -399,10 +376,14 @@ function itemSpriteKey(item) {
   return art;
 }
 
+// Desenhos em arquivo (1.0.2): a Bota (Pés) é a pixel art 32x32 enviada pelo jogador.
+const ITEM_IMAGE_FILES = { bota: 'assets/items/bota.png' };
+
 const itemSpriteCache = new Map();
 // URL do desenho de um item (cacheado por tipo e raridade).
 function itemSpriteURL(item) {
   const key = itemSpriteKey(item);
+  if (ITEM_IMAGE_FILES[key]) return ITEM_IMAGE_FILES[key];
   const cacheKey = `${key}|${item.rarity}`;
   if (itemSpriteCache.has(cacheKey)) return itemSpriteCache.get(cacheKey);
   const grid = ITEM_SPRITE_GRIDS[key];

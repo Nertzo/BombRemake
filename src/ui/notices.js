@@ -174,6 +174,62 @@ function finishSummon(results, sorted, win) {
   $('summon-ok').hidden = false;
 }
 
+// ---------- Abrir caixas do Modo Aventura (1.0.0) ----------
+// A mesma roleta da compra de heróis, com cartas de item. Para na carta do
+// item mais raro aberto (abrindo 1 caixa ou todas de uma vez).
+
+function itemCardTile(item, { cls = '', delay = 0, guaranteed = false } = {}) {
+  const kind = item.kind === ItemKind.ARTEFATO ? 'Artefato' : ITEM_SLOT_LABELS[item.slot];
+  return `
+    <div class="hcard icard ${cls}${guaranteed ? ' guaranteed' : ''}" style="--rc:${rarityColor(item.rarity)};animation-delay:${delay}ms">
+      <div class="hcard-name">${itemName(item).toUpperCase()}</div>
+      <div class="hcard-art">${itemSpriteHTML(item, 'hcard-img item-sprite')}<div class="hcard-rarity">${rarityIcon(item.rarity)}${item.rarity}</div></div>
+      <div class="hcard-abilities icard-kind">${kind}</div>
+    </div>`;
+}
+
+function playLootBoxRoll(res) {
+  const sorted = [...res.items].sort((a, b) => Rarity.indexOf(b.rarity) - Rarity.indexOf(a.rarity));
+  const winner = sorted[0];
+  const cards = [];
+  for (let i = 0; i < SUMMON_CARDS; i++) {
+    if (i === SUMMON_WIN_INDEX) cards.push(itemCardTile(winner));
+    else cards.push(itemCardTile(advRandomItem(advRollItemRarity(Math.random), Math.random)));
+  }
+  const track = $('summon-track');
+  track.innerHTML = cards.join('');
+  const nBoxes = res.boxes.length;
+  $('summon-title').textContent = nBoxes === 1 ? 'Abrindo caixa...' : `Abrindo ${nBoxes} caixas...`;
+  $('summon-grid').innerHTML = '';
+  $('summon-note').textContent = '';
+  $('summon-skip').hidden = false;
+  $('summon-ok').hidden = true;
+  $('summon-modal').classList.add('open');
+  const win = track.children[SUMMON_WIN_INDEX];
+  const view = $('summon-window').clientWidth;
+  const center = win.offsetLeft + win.offsetWidth / 2;
+  const jitter = (Math.random() - 0.5) * win.offsetWidth * 0.5;
+  summonAnim = track.animate([
+    { transform: `translateX(${view}px)` },
+    { transform: `translateX(${view / 2 - center + jitter}px)` },
+  ], { duration: SUMMON_SECONDS * 1000, easing: 'cubic-bezier(0.1, 0.7, 0.15, 1)', fill: 'forwards' });
+  summonAnim.onfinish = () => {
+    summonAnim = null;
+    win.classList.add('win');
+    $('summon-title').textContent = `${res.items.length} item(ns) de ${nBoxes} caixa(s)!`;
+    const notes = [`${res.stored.length} no Inventário`];
+    if (res.recycled.length) notes.push(`Inventário cheio: ${res.recycled.length} reciclado(s) em +${fmtN(res.essence)} Essências`);
+    if (res.guaranteed.size) notes.push('contorno dourado = raridade garantida');
+    $('summon-note').textContent = `${notes.join(' · ')}.`;
+    if (res.items.length > 1) {
+      $('summon-grid').innerHTML = sorted.map((it, i) =>
+        itemCardTile(it, { cls: 'small reveal', delay: Math.min(i, 40) * 40, guaranteed: res.guaranteed.has(it) })).join('');
+    }
+    $('summon-skip').hidden = true;
+    $('summon-ok').hidden = false;
+  };
+}
+
 $('summon-skip').addEventListener('click', () => { if (summonAnim) summonAnim.finish(); });
 $('summon-ok').addEventListener('click', () => $('summon-modal').classList.remove('open'));
 

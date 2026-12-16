@@ -210,7 +210,9 @@ function restoreGame(data) {
   game.redKeys = Math.max(0, Math.floor(Number(data.redKeys) || 0));
   if (data.adventure && Number(data.adventure.phase) >= 1) {
     game.adventure = { phase: Math.floor(data.adventure.phase), cleared: Math.max(0, Math.floor(Number(data.adventure.cleared) || 0)),
-      boxes: Array.isArray(data.adventure.boxes) && data.adventure.boxes.length === 5 ? data.adventure.boxes.map((v) => Math.max(0, Number(v) || 0)) : [0, 0, 0, 0, 0] };
+      boxes: Array.isArray(data.adventure.boxes) && data.adventure.boxes.length === 5 ? data.adventure.boxes.map((v) => Math.max(0, Number(v) || 0)) : [0, 0, 0, 0, 0],
+      // 1.0.0: caixas guardadas no Inventário, ainda fechadas
+      unopened: Array.isArray(data.adventure.unopened) && data.adventure.unopened.length === 5 ? data.adventure.unopened.map((v) => Math.max(0, Math.floor(Number(v) || 0))) : [0, 0, 0, 0, 0] };
   }
   game.rateLog = Array.isArray(data.rateLog) ? data.rateLog.map(unpackIncomeMinute).filter(Boolean).slice(-RATE_LOG_MINUTES) : [];
   // Saves antigos tinham Missões Diárias: a semana começa do zero.

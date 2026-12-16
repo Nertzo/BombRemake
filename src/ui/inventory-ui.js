@@ -28,7 +28,7 @@ function itemBonusHTML(item) {
 }
 
 function inventoryKey() {
-  return `${inventoryBox}|${game.inventory.boxes}|${recycleMode}|${[...recycleSelected].join(',')}|`
+  return `${inventoryBox}|${game.inventory.boxes}|${recycleMode}|${[...recycleSelected].join(',')}|${game.adventure.unopened.join(',')}|`
     + game.inventory.slots.map((it) => (it ? it.id : '')).join(',');
 }
 
@@ -63,7 +63,22 @@ function renderInventoryPage(force = false) {
       </div>`
     : `<div class="bag-recycle-bar"><button class="danger" id="inv-recycle">Reciclar</button></div>`;
 
+  // Caixas do Modo Aventura ainda fechadas (1.0.0).
+  const unopened = game.adventure.unopened;
+  const totalBoxes = unopened.reduce((s, n) => s + n, 0);
+  const boxRow = totalBoxes ? `
+    <div class="bag-loot">
+      <b>Caixas</b>
+      ${unopened.map((n, i) => n ? `<div class="bag-loot-box" style="--glow:${LOOT_BOX_GLOW[i]}">
+        ${lootBoxImg(i + 1)}<span>Tier ${i + 1} · ×${fmtN(n)}</span>
+        <button class="primary" data-open-box="${i + 1}" data-open-count="1">Abrir caixa</button>
+        ${n > 1 ? `<button class="secondary" data-open-box="${i + 1}">Abrir ${fmtN(n)}</button>` : ''}
+      </div>` : '').join('')}
+      ${totalBoxes > 1 && unopened.filter((n) => n).length > 1 ? `<button class="primary" data-open-box="all">Abrir todas · ${fmtN(totalBoxes)}</button>` : ''}
+    </div>` : '';
+
   setHTML('inventory-body', `
+    ${boxRow}
     <div class="bag-top">
       <div class="bag-box-tabs">${tabs}</div>
       <span class="muted">${game.inventoryCount}/${game.inventoryCapacity} itens</span>
@@ -71,7 +86,7 @@ function renderInventoryPage(force = false) {
     </div>
     <div class="bag-grid" style="--cols:${INVENTORY_COLS}">${cells}</div>
     ${recycleBar}
-    <div class="muted bag-help">Ainda não há como ganhar itens: eles chegam com o modo Aventura. Equipe pelo botão <b>Equipamento</b> no Banco de Heróis ou no Depósito.</div>`);
+    <div class="muted bag-help">Itens saem das caixas do Modo Aventura. Equipe pelo botão <b>Equipamento</b> no Banco de Heróis ou no Depósito.</div>`);
 }
 
 function inventoryItemPopup(i) {
@@ -86,6 +101,18 @@ function inventoryItemPopup(i) {
 
 $('page-inventario').addEventListener('click', (e) => {
   const t = e.target;
+  const openBtn = t.closest('[data-open-box]');
+  if (openBtn) {
+    const which = openBtn.dataset.openBox;
+    const r = game.openLootBoxes(which === 'all' ? null : Number(which), openBtn.dataset.openCount ? Number(openBtn.dataset.openCount) : null);
+    if (r && r.error === 'inventory_full') { showMessage('Inventário cheio', 'Libere espaço (Reciclar) ou compre mais uma Box para abrir caixas.'); return; }
+    if (!r) return;
+    saveGame(game);
+    renderInventoryPage(true);
+    renderPanels();
+    playLootBoxRoll(r);
+    return;
+  }
   const boxBtn = t.closest('[data-inv-box]');
   if (boxBtn) { inventoryBox = Number(boxBtn.dataset.invBox); renderInventoryPage(); return; }
   if (t.closest('#inv-buy-box')) {
