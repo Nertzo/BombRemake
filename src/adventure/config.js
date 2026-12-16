@@ -15,6 +15,13 @@ const ADV_SPAWN_SAFE = 3;          // células livres em volta do início do jog
 
 // ---------- Fases ----------
 
+// Escudo (0.9.96): 1 ponto de Estamina = 20 de Escudo. Só segura o dano das
+// bombas do PRÓPRIO herói (bombas de inimigos, quando existirem, não).
+const ADV_SHIELD_PER_STAMINA = 20;
+function advHeroShield(hero) {
+  return Math.max(0, Math.round(heroStat(hero, 'estamina') * ADV_SHIELD_PER_STAMINA));
+}
+
 // Velocidade do herói (0.9.95): de 1 a 300 de Velocidade, sobe em linha reta
 // de 1 até o teto de 7 células por segundo; de 300 em diante fica no teto.
 const ADV_SPEED_MIN = 1;

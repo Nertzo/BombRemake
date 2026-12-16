@@ -33,6 +33,7 @@ class AdventureRun {
       x: 0, y: 0, px: 0, py: 0, move: null, dir: 'down', walk: 0,
       // Vida = Estamina do herói; as bombas dele tiram o Poder inteiro dela.
       hp: Math.max(1, Math.round(heroStat(hero, 'estamina'))), maxHp: Math.max(1, Math.round(heroStat(hero, 'estamina'))), invul: 0,
+      shield: advHeroShield(hero), maxShield: advHeroShield(hero), // 0.9.96: só contra as próprias bombas
       // 0.9.95: Velocidade 1 a 300 → 1 a 7 células/s, em linha reta; 300+ = teto.
       speed: advHeroSpeed(heroStat(hero, 'velocidade')),
       // Dano de cada explosão = Poder do herói (mais Poder, mais dano).
@@ -224,7 +225,7 @@ class AdventureRun {
         }
       }
     }
-    this.explosions.push({ cells, timer: EXPLOSION_VISUAL_SECONDS, power: bomb.power, hit: new Set() });
+    this.explosions.push({ cells, timer: EXPLOSION_VISUAL_SECONDS, power: bomb.power, owner: bomb.owner, hit: new Set() });
     // Penalidade: explosão no portal já revelado = o dobro de inimigos da fase, perseguindo.
     // 0.9.93: o portal destruído reaparece em outro lugar (já à vista) e fica
     // indestrutível: a penalidade acontece uma vez só.
@@ -261,7 +262,7 @@ class AdventureRun {
       const inFire = (px, py) => ex.cells.some((c) => c.x === Math.round(px) && c.y === Math.round(py));
       if (!ex.hit.has('player') && inFire(p.px, p.py)) {
         ex.hit.add('player');
-        this.hurtPlayer(ex.power); // a explosão tira o dano inteiro (Poder) da vida
+        this.hurtPlayer(ex.power, ex.owner === 'player'); // dano inteiro; a própria bomba bate antes no Escudo
       }
       for (const e of this.enemies) {
         if (ex.hit.has(e.id) || !inFire(e.px, e.py)) continue;
@@ -282,9 +283,17 @@ class AdventureRun {
     this.popups.push({ x: e.px, y: e.py, text: `+${got.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, color: ESSENCE_COLOR, timer: 1.2 });
   }
 
-  hurtPlayer(damage = 1) {
+  // ownBomb: dano da bomba do próprio herói, que o Escudo segura primeiro.
+  hurtPlayer(damage = 1, ownBomb = false) {
     const p = this.player;
     if (p.invul > 0 || this.state !== 'playing') return;
+    if (ownBomb && p.shield > 0) {
+      const absorbed = Math.min(p.shield, damage);
+      p.shield -= absorbed;
+      damage -= absorbed;
+      this.popups.push({ x: p.px, y: p.py - 0.8, text: `Escudo -${Math.round(absorbed).toLocaleString('pt-BR')}`, color: '#7fd0ff', timer: 1 });
+      if (damage <= 0) { p.invul = ADV_HIT_INVULNERABLE; return; }
+    }
     p.hp = Math.max(0, p.hp - damage);
     p.invul = ADV_HIT_INVULNERABLE;
     this.popups.push({ x: p.px, y: p.py - 0.5, text: `-${Math.round(damage).toLocaleString('pt-BR')}`, color: '#ff5a5a', timer: 1 });
