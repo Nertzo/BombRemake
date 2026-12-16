@@ -66,23 +66,32 @@ function showBuyResults(results, discarded = 0, title = null) {
 // ---------- Mensagem / confirmação genérica ----------
 
 let messageOnOk = null;
+let messageOnCancel = null;
 
 // Sem onOk: só mensagem (botão OK). Com onOk: confirmação (Cancelar / okLabel).
-function showMessage(title, text, { onOk = null, okLabel = 'OK' } = {}) {
+// 1.0.10: cancelLabel/onCancel para escolhas entre duas opções (save na nuvem).
+function showMessage(title, text, { onOk = null, okLabel = 'OK', cancelLabel = 'Cancelar', onCancel = null } = {}) {
   $('message-title').textContent = title;
   $('message-text').textContent = text;
   $('message-ok').textContent = okLabel;
+  $('message-cancel').textContent = cancelLabel;
   $('message-cancel').hidden = !onOk;
   messageOnOk = onOk;
+  messageOnCancel = onCancel;
   $('message-modal').classList.add('open');
 }
 
 function closeMessage() {
   $('message-modal').classList.remove('open');
   messageOnOk = null;
+  messageOnCancel = null;
 }
 
-$('message-cancel').addEventListener('click', closeMessage);
+$('message-cancel').addEventListener('click', () => {
+  const fn = messageOnCancel;
+  closeMessage();
+  if (fn) fn();
+});
 $('message-ok').addEventListener('click', () => {
   const fn = messageOnOk;
   closeMessage();

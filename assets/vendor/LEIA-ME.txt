@@ -1,0 +1,3 @@
+supabase.js: @supabase/supabase-js 2.120.1 (build UMD, sem alterações).
+Licença MIT: https://github.com/supabase/supabase-js/blob/master/LICENSE
+Carregado só quando o login na nuvem está configurado (src/ui/cloud.js).
