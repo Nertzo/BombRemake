@@ -40,6 +40,13 @@ class AdventureRun {
       speed: advHeroSpeed(heroStat(hero, 'velocidade')),
       // Dano de cada explosão = Poder do herói (mais Poder, mais dano).
       bombs: heroBombCount(hero), range: heroBombRange(hero), power: Math.max(1, heroStat(hero, 'poder')),
+      // Habilidades do Caça ao Tesouro que valem na Aventura (1.0.6).
+      pierce: hero.abilities.has(Ability.EXPLOSAO_ATRAVESSAVEL),
+      passBlocks: hero.abilities.has(Ability.ATRAVESSAR_BLOCO),
+      ghost: hero.abilities.has(Ability.BOMBA_FANTASMA),
+      // Artefatos (1.0.6): +% de dano em criaturas (inimigos comuns) e em chefões.
+      creatureBonus: heroArtifactValue(hero, ArtifactPower.DANO_CRIATURA) / 100,
+      bossBonus: heroArtifactValue(hero, ArtifactPower.DANO_CHEFAO) / 100,
     };
     if (carry) { // a vida e o Escudo continuam da fase anterior
       this.player.hp = Math.max(1, Math.min(this.player.maxHp, Math.ceil(carry.hp)));
@@ -78,10 +85,19 @@ class AdventureRun {
   }
 
   // Célula bloqueada para andar: parede, bloco ou bomba (fora do mapa também).
+  // Bombas Fantasma não bloqueiam ninguém (1.0.6).
   blocked(x, y) {
     if (!this.map.inBounds(x, y)) return true;
     if (this.map.getObject(x, y)) return true;
-    return this.bombs.some((b) => b.x === x && b.y === y);
+    return this.bombs.some((b) => b.x === x && b.y === y && !b.ghost);
+  }
+
+  // Para o jogador: com Atravessar Bloco (1.0.6), só a parede e a borda bloqueiam.
+  playerBlocked(x, y) {
+    if (!this.player.passBlocks) return this.blocked(x, y);
+    if (!this.map.inBounds(x, y)) return true;
+    const obj = this.map.getObject(x, y);
+    return !!(obj && obj.type === ObjectType.PAREDE);
   }
 
   // ---------- Inimigos ----------
@@ -215,7 +231,7 @@ class AdventureRun {
       if (!p.move) {
         if (!dir) break;
         const [dx, dy] = ADV_DIRS[dir];
-        if (this.blocked(p.x + dx, p.y + dy)) break;
+        if (this.playerBlocked(p.x + dx, p.y + dy)) break;
         this.startMove(p, p.x + dx, p.y + dy);
       }
       budget = this.stepMover(p, budget, p.speed);
@@ -234,8 +250,10 @@ class AdventureRun {
     const p = this.player;
     const cx = Math.round(p.px), cy = Math.round(p.py);
     if (this.bombs.filter((b) => b.owner === 'player').length >= p.bombs) return false;
-    if (this.bombs.some((b) => b.x === cx && b.y === cy) || this.map.getObject(cx, cy)) return false;
-    this.bombs.push({ x: cx, y: cy, timer: ADV_FUSE_SECONDS, owner: 'player', range: p.range, power: p.power });
+    if (this.map.getObject(cx, cy)) return false;
+    // Bomba Fantasma (1.0.6): pode ir numa célula que já tem bomba.
+    if (!p.ghost && this.bombs.some((b) => b.x === cx && b.y === cy)) return false;
+    this.bombs.push({ x: cx, y: cy, timer: ADV_FUSE_SECONDS, owner: 'player', range: p.range, power: p.power, pierce: p.pierce, ghost: p.ghost });
     return true;
   }
 
@@ -253,13 +271,16 @@ class AdventureRun {
         if (obj && obj.type === ObjectType.PAREDE) break;
         cells.push({ x, y });
         if (portalWasOpen && x === this.portal.x && y === this.portal.y) portalHit = true;
-        const other = this.bombs.find((b) => b.x === x && b.y === y);
-        if (other) { other.timer = Math.min(other.timer, 0.05); break; } // reação em cadeia
+        // Reação em cadeia: as bombas da célula explodem junto. Bomba Fantasma
+        // não segura a explosão; Explosão Atravessável (1.0.6) segue até o fim do Range.
+        const others = this.bombs.filter((b) => b.x === x && b.y === y);
+        for (const other of others) other.timer = Math.min(other.timer, 0.05);
+        const solidBomb = others.some((b) => !b.ghost);
         if (obj) {
           this.map.cells[this.map.index(x, y)] = null; // qualquer explosão destrói o bloco
           if (x === this.portal.x && y === this.portal.y) this.portal.revealed = true;
-          break;
         }
+        if ((obj || solidBomb) && !bomb.pierce) break;
       }
     }
     this.explosions.push({ cells, timer: EXPLOSION_VISUAL_SECONDS, power: bomb.power, owner: bomb.owner, hit: new Set() });
@@ -304,8 +325,11 @@ class AdventureRun {
       for (const e of this.enemies) {
         if (ex.hit.has(e.id) || !inFire(e.px, e.py)) continue;
         ex.hit.add(e.id);
-        e.hp -= ex.power;
-        this.popups.push({ x: e.px, y: e.py - 0.4, text: `-${Math.round(ex.power).toLocaleString('pt-BR')}`, color: '#fff', timer: 0.7 });
+        // Artefatos (1.0.6): +% de dano em criaturas ou em chefões.
+        const bonus = ex.owner === 'player' ? (e.boss ? p.bossBonus : p.creatureBonus) : 0;
+        const dmg = ex.power * (1 + bonus);
+        e.hp -= dmg;
+        this.popups.push({ x: e.px, y: e.py - 0.4, text: `-${Math.round(dmg).toLocaleString('pt-BR')}`, color: '#fff', timer: 0.7 });
       }
     }
     for (const e of this.enemies.filter((x) => x.hp <= 0)) this.killEnemy(e);

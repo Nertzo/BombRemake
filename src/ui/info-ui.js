@@ -12,11 +12,11 @@ const pctN = (v, digits = 3) => `${fmtN(v * 100, digits)}%`;
 const ABILITY_GLOSSARY = {
   [Ability.DANO_BAU]: `As bombas do herói causam +${fmtN(ABILITY_VALUES.danoBauBonus * 100)}% de dano em baús.`,
   [Ability.DANO_JAULA]: `As bombas do herói causam +${fmtN(ABILITY_VALUES.danoJaulaBonus * 100)}% de dano em jaulas.`,
-  [Ability.EXPLOSAO_ATRAVESSAVEL]: 'A explosão não para no primeiro bloco, baú ou jaula: atravessa e atinge tudo até o fim do Range. Só a parede indestrutível segura a explosão.',
+  [Ability.EXPLOSAO_ATRAVESSAVEL]: 'A explosão não para no primeiro bloco, baú ou jaula: atravessa e atinge tudo até o fim do Range. Só a parede indestrutível segura a explosão. Vale também no Modo Aventura.',
   [Ability.GUARDAR_ENERGIA]: 'Cada bomba custa 20% menos Energia (0,8 em vez de 1).',
   [Ability.RESTAURACAO]: '+0,5 de Energia por minuto, em qualquer lugar (mapa, Descanso ou Casa).',
   [Ability.ARREMESSAR_BOMBA]: `O herói chuta bombas: ao andar contra uma bomba, ela desliza (${KICK_TILES_PER_SECOND} células por segundo) até bater em algo.`,
-  [Ability.ATRAVESSAR_BLOCO]: 'O herói anda através de blocos, baús, jaulas e bombas. Só a parede indestrutível o bloqueia.',
+  [Ability.ATRAVESSAR_BLOCO]: 'O herói anda através de blocos, baús, jaulas e bombas. Só a parede indestrutível o bloqueia. Vale também no Modo Aventura.',
   [Ability.REGEN_ACELERADA]: 'Multiplica por 1,5 toda recarga da Bateria: Descanso, Casa e as outras habilidades de recarga (inclusive a Regeneração Explosiva).',
   [Ability.REGEN_APRIMORADA]: '+1,5 de Energia por minuto, em qualquer lugar.',
   [Ability.REGEN_MASTER]: '+5 de Energia por minuto, em qualquer lugar.',
@@ -28,7 +28,7 @@ const ABILITY_GLOSSARY = {
   [Ability.VIDA_EXTRA]: `Só no Modo Aventura: a vida do herói (a Estamina) fica ${fmtN(ABILITY_VALUES.vidaExtraBonus * 100)}% maior.`,
   [Ability.ESCUDO_REFORCADO]: `Só no Modo Aventura: o dano que bate no Escudo cai ${fmtN(ABILITY_VALUES.escudoReforcadoReducao * 100)}%, então o Escudo dura mais.`,
   [Ability.REGENERACAO]: `Só no Modo Aventura: ao concluir uma fase, o herói recupera ${fmtN(ABILITY_VALUES.regeneracaoPorFase * 100)}% da vida máxima (a vida continua de uma fase para a outra na jornada).`,
-  [Ability.BOMBA_FANTASMA]: 'As bombas do herói são fantasmas: ele pode colocá-las numa célula que já tem bomba, qualquer herói atravessa elas e elas não podem ser chutadas (Arremessar Bomba). A explosão é normal e não é segurada por outras Bombas Fantasma.',
+  [Ability.BOMBA_FANTASMA]: 'As bombas do herói são fantasmas: ele pode colocá-las numa célula que já tem bomba, qualquer herói atravessa elas e elas não podem ser chutadas (Arremessar Bomba). A explosão é normal e não é segurada por outras Bombas Fantasma. Vale também no Modo Aventura.',
 };
 
 const ATTRIBUTE_GLOSSARY = {

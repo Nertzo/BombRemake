@@ -77,11 +77,13 @@ class GameCombatPart {
       }
       // Baú Vermelho (0.9.92): dá 1 Chave Vermelha (Modo Aventura).
       if (def.redKey) {
-        this.redKeys = (this.redKeys || 0) + 1;
-        this.stats.redKeys++;
-        this.recordIncome('keys');
-        this.popups.push({ x, y: y - 0.7, text: '+1 Chave!', color: '#ff6a6a', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
-        this.pushEvent('Baú Vermelho: +1 Chave Vermelha para o Modo Aventura!');
+        // Artefato com Chave Rubi (1.0.6): chance de +1 chave extra.
+        const keys = 1 + (art(ArtifactPower.CHAVE_RUBI) > 0 && this.rng() < art(ArtifactPower.CHAVE_RUBI) ? 1 : 0);
+        this.redKeys = (this.redKeys || 0) + keys;
+        this.stats.redKeys += keys;
+        for (let k = 0; k < keys; k++) this.recordIncome('keys');
+        this.popups.push({ x, y: y - 0.7, text: `+${keys} Chave${keys > 1 ? 's' : ''}!`, color: '#ff6a6a', timer: COIN_POPUP_SECONDS * 2, duration: COIN_POPUP_SECONDS * 2 });
+        this.pushEvent(keys > 1 ? `Baú Vermelho: +2 Chaves Vermelhas (Artefato de ${owner.name})!` : 'Baú Vermelho: +1 Chave Vermelha para o Modo Aventura!');
       }
       if (def.category === Category.BAU) {
         this.trackMission(MissionCounter.BAUS);

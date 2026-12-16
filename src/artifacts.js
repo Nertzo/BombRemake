@@ -78,8 +78,9 @@ const ARTIFACT_POWER_TEXT = Object.freeze({
   [ArtifactPower.CHAVE_RUBI]: '+{v}% de chance de Chave em Baús Vermelhos (Aventura)',
   [ArtifactPower.CHAVE_SAFIRA]: '+{v}% de chance de Chave em Baús Azuis (Aventura)',
 });
-// Poderes ainda sem efeito no jogo (aparecem como "Aventura").
-const ARTIFACT_FUTURE_POWERS = Object.freeze([ArtifactPower.DANO_CRIATURA, ArtifactPower.DANO_CHEFAO, ArtifactPower.CHAVE_RUBI, ArtifactPower.CHAVE_SAFIRA]);
+// Poderes ainda sem efeito no jogo (aparecem como "Aventura"). 1.0.6: Dano em
+// Criaturas, Dano em Chefões e Chave Rubi já funcionam; o Baú Azul ainda não existe.
+const ARTIFACT_FUTURE_POWERS = Object.freeze([ArtifactPower.CHAVE_SAFIRA]);
 
 // Quantos poderes um Artefato tem, pela raridade.
 const ARTIFACT_POWER_COUNT = Object.freeze([1, 1, 1, 3, 3, 3, 5, 5, 5, 7]);

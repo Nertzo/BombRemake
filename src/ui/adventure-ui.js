@@ -136,7 +136,7 @@ function renderAdventureHub() {
     <div class="stats" style="margin-top:8px">${statsLine(h)}</div>
     ${jHere ? `<div style="margin-top:6px">Em jornada · Vida <b>${Math.ceil(journey.hp).toLocaleString('pt-BR')}</b>/${advHeroMaxHp(h).toLocaleString('pt-BR')} · Escudo <b>${Math.ceil(journey.shield).toLocaleString('pt-BR')}</b></div>` : ''}
     <div class="adv-abilities"><b>Habilidades</b>${[...h.abilities].map((a) => `<span>${abilityIcon(a)} ${a}</span>`).join('') || '<span class="muted">Sem habilidades</span>'}</div>
-    <div class="muted" style="margin-top:6px">Na Aventura, por enquanto, só +Vida, Escudo Reforçado e Regeneração têm efeito.</div>` : '<div class="muted">Escolha um herói.</div>');
+    <div class="muted" style="margin-top:6px">Na Aventura valem: +Vida, Escudo Reforçado, Regeneração, Explosão Atravessável, Atravessar Bloco e Bomba Fantasma. Artefatos: Bombas, Range, Dano em Criaturas e Dano em Chefões.</div>` : '<div class="muted">Escolha um herói.</div>');
 
   setHTML('adv-reward-info', `<p>Ao concluir a fase: <b>1 caixa</b> (Tier 1 a 5) com <b>1 a 10 itens</b> (Equipamento ou Artefato). Ela vai para o <b>Inventário</b>; abra lá.</p>
     <div class="adv-box-row">${ADV_BOX_CHANCES.map((c, i) => `<span title="Tier ${i + 1}: ${c}% · ${ADV_BOX_ITEMS[i]} item(ns)">${lootBoxImg(i + 1)}T${i + 1}</span>`).join('')}</div>
