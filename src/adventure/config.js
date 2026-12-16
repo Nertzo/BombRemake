@@ -22,12 +22,21 @@ function advHeroShield(hero) {
   return Math.max(0, Math.round(heroStat(hero, 'estamina') * ADV_SHIELD_PER_STAMINA));
 }
 
-// Velocidade do herói (1.0.0): sem teto, a mesma conta do Caça ao Tesouro
-// (tilesPerSecond, em src/game.js: 0,8 + 0,2 por ponto de Velocidade).
-// O teto antigo (0.9.95: 1 a 7 células/s entre 1 e 300) foi tirado para teste.
+// Velocidade do herói (0.9.95; de volta na 1.0.3): de 1 a 300 de Velocidade,
+// sobe em linha reta de 1 até o teto de 7 células por segundo; de 300 em
+// diante fica no teto.
+const ADV_SPEED_MIN = 1;
+const ADV_SPEED_MAX = 7;
+const ADV_SPEED_CAP_AT = 300;
 function advHeroSpeed(velocidade) {
-  return tilesPerSecond(Math.max(1, velocidade));
+  const v = Math.max(1, Math.min(ADV_SPEED_CAP_AT, velocidade));
+  return ADV_SPEED_MIN + ((ADV_SPEED_MAX - ADV_SPEED_MIN) * (v - 1)) / (ADV_SPEED_CAP_AT - 1);
 }
+
+// Jornada (1.0.3): o herói escolhido segue de fase em fase com a vida e o
+// Escudo que sobraram, e só dá para trocar de herói quando ele morre.
+// Herói morto fica fora da Aventura por 24 horas.
+const ADV_DEATH_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 function advWorld(phase) { return Math.floor((phase - 1) / ADV_PHASES_PER_WORLD) + 1; }
 function advStage(phase) { return ((phase - 1) % ADV_PHASES_PER_WORLD) + 1; }

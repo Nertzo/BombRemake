@@ -17,7 +17,8 @@ const ADV_BLOCK_FACTOR = 0.8; // 1.0.0: 20% menos blocos que o Caça ao Tesouro
 const ADV_DIRS = Object.freeze({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] });
 
 class AdventureRun {
-  constructor({ hero, phase, rng = Math.random }) {
+  // carry: { hp, shield } da fase anterior da jornada (1.0.3), ou null.
+  constructor({ hero, phase, rng = Math.random, carry = null }) {
     this.rng = rng;
     this.hero = hero;
     this.phase = phase;
@@ -35,11 +36,15 @@ class AdventureRun {
       // Vida = Estamina do herói; as bombas dele tiram o Poder inteiro dela.
       hp: Math.max(1, Math.round(heroStat(hero, 'estamina'))), maxHp: Math.max(1, Math.round(heroStat(hero, 'estamina'))), invul: 0,
       shield: advHeroShield(hero), maxShield: advHeroShield(hero), // 0.9.96: só contra as próprias bombas
-      // 1.0.0: sem teto, igual ao Caça ao Tesouro (tilesPerSecond).
+      // 0.9.95: Velocidade 1 a 300 → 1 a 7 células/s, em linha reta; 300+ = teto.
       speed: advHeroSpeed(heroStat(hero, 'velocidade')),
       // Dano de cada explosão = Poder do herói (mais Poder, mais dano).
       bombs: heroBombCount(hero), range: heroBombRange(hero), power: Math.max(1, heroStat(hero, 'poder')),
     };
+    if (carry) { // a vida e o Escudo continuam da fase anterior
+      this.player.hp = Math.max(1, Math.min(this.player.maxHp, Math.ceil(carry.hp)));
+      this.player.shield = Math.max(0, Math.min(this.player.maxShield, carry.shield));
+    }
     this.enemyType = ENEMY_DEFS[Math.floor(rng() * ENEMY_DEFS.length)].id; // 1 tipo por fase
     this.enemies = [];
     this.spawnPhaseEnemies();
