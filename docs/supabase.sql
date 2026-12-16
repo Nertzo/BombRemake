@@ -20,6 +20,12 @@ create table if not exists public.saves (
 
 alter table public.saves enable row level security;
 
+-- Acesso pela API: só para quem está logado (nunca para visitantes sem conta).
+-- Necessário quando o projeto foi criado sem "conceder acesso à API para
+-- novas tabelas automaticamente"; com a opção ligada, não faz mal repetir.
+revoke all on public.saves from anon;
+grant select, insert, update, delete on public.saves to authenticated;
+
 drop policy if exists "ler o proprio save" on public.saves;
 drop policy if exists "criar o proprio save" on public.saves;
 drop policy if exists "atualizar o proprio save" on public.saves;
