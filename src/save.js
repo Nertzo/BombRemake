@@ -1,4 +1,5 @@
-// Salvamento do progresso no navegador (localStorage).
+// Salvamento do progresso no navegador: IndexedDB (1.0.9, via saveStore de
+// src/ui/boot-loader.js), com uma cópia de reserva no localStorage.
 //
 // Guarda: carteira, casa, loja, heróis (atributos, bônus de fusão, Energia da Bateria,
 // onde estão), Depósito, compra pendente da Loja, heróis presos em jaula,
@@ -316,31 +317,69 @@ function restoreGame(data) {
   return game;
 }
 
-function saveGame(game) {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(serializeGame(game)));
-    return true;
-  } catch (err) {
-    console.warn('Não foi possível salvar o jogo:', err);
-    return false;
+// Cópia de reserva no localStorage só até este tamanho (o limite do
+// navegador é ~5 MB e é dividido com outros dados do site). Acima disso o
+// save fica só no IndexedDB.
+const LOCAL_SAVE_MAX_CHARS = 1500000;
+const hasSaveStore = () => typeof saveStore !== 'undefined' && saveStore.available;
+let pendingSaveWrite = Promise.resolve();
+let onSaveError = null; // a interface avisa o jogador (src/ui/session.js)
+
+// Grava o texto do save. Retorna true se pelo menos um lugar aceitou na hora
+// (o IndexedDB termina depois; falha nele chama onSaveError).
+function writeSaveText(text) {
+  let ok = false;
+  if (hasSaveStore()) {
+    ok = true;
+    pendingSaveWrite = saveStore.put('save', text).then(() => { saveStore.lastError = null; }, (err) => {
+      saveStore.lastError = err;
+      console.warn('Não foi possível salvar no IndexedDB:', err);
+      if (onSaveError) onSaveError(err);
+    });
   }
+  if (text.length <= LOCAL_SAVE_MAX_CHARS || !hasSaveStore()) {
+    try {
+      localStorage.setItem(SAVE_KEY, text);
+      ok = true;
+    } catch (err) {
+      console.warn('Não foi possível salvar no localStorage:', err);
+    }
+  } else {
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* nada */ }
+  }
+  return ok;
+}
+
+function saveGame(game) {
+  return writeSaveText(JSON.stringify(serializeGame(game)));
+}
+
+// Espera a gravação no IndexedDB terminar (antes de recarregar a página).
+function flushSave() {
+  return pendingSaveWrite.catch(() => {});
+}
+
+// Hora do save, lida do começo do texto (sem precisar ler tudo).
+function savedAtOf(text) {
+  const m = /"savedAt":(\d+)/.exec(text.slice(0, 400));
+  return m ? Number(m[1]) : 0;
 }
 
 // Retorna o jogo salvo, ou null se não houver save (ou se ele estiver corrompido).
+// Com save nos dois lugares, vale o mais novo; se ele estiver corrompido, tenta o outro.
 function loadGame() {
-  let raw = null;
-  try {
-    raw = localStorage.getItem(SAVE_KEY);
-  } catch {
-    return null;
+  let local = null;
+  try { local = localStorage.getItem(SAVE_KEY); } catch { /* sem localStorage */ }
+  const idb = typeof saveStore !== 'undefined' ? saveStore.preloaded : null;
+  const options = [idb, local].filter(Boolean).sort((a, b) => savedAtOf(b) - savedAtOf(a));
+  for (const raw of options) {
+    try {
+      return restoreGame(JSON.parse(raw));
+    } catch (err) {
+      console.warn('Save inválido:', err);
+    }
   }
-  if (!raw) return null;
-  try {
-    return restoreGame(JSON.parse(raw));
-  } catch (err) {
-    console.warn('Save inválido, começando um jogo novo:', err);
-    return null;
-  }
+  return null;
 }
 
 // ---------- Progresso offline ----------
@@ -431,6 +470,9 @@ function simulateOffline(game, seconds, onProgress, onDone) {
   return () => { cancelled = true; };
 }
 
+// Apaga o save dos dois lugares. Retorna uma promessa (espere antes de recarregar).
 function deleteSave() {
   try { localStorage.removeItem(SAVE_KEY); } catch { /* nada a apagar */ }
+  if (typeof saveStore !== 'undefined') saveStore.preloaded = null;
+  return hasSaveStore() ? saveStore.del('save').catch(() => {}) : Promise.resolve();
 }

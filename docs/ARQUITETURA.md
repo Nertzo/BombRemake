@@ -75,6 +75,7 @@ O antigo `main.js` (2.000+ linhas) foi dividido na 0.9.29:
 | `settings.js` | Configurações |
 | `session.js` | Salvamento automático, sair/voltar da aba, progresso offline |
 | `backup.js` | Exportar/importar o save em arquivo `.bidle` (JSON compactado com gzip) |
+| `boot-loader.js` | (1.0.9) Carrega primeiro: lê o save do IndexedDB (`saveStore`), depois carrega os scripts do `<template id="game-scripts">` na ordem; pede armazenamento persistente e registra o service worker (`sw.js`, PWA) |
 | `house-art.js` → `house-scenes.js` → `house-ui.js` | Aba Casa: pixel art (paredes, pisos, móveis) → cenas de cada tier → heróis andando e a aba |
 | `inventory-ui.js` / `equipment-ui.js` | Aba Inventário e janela de Equipamento do herói (regras dos itens em `src/items.js`) |
 | `stats-ui.js` | Tela de Estatísticas (os contadores ficam em `src/stats.js`, dentro de `game.stats`) |
@@ -110,3 +111,11 @@ node tools/version.js 0.9.30b --scripts-only   # update "ainda": só o ?v=
 
 O `smoke` precisa do Playwright (`npm i -D playwright` e
 `npx playwright install chromium`).
+
+
+## Save (1.0.9)
+
+- O save fica no **IndexedDB** (`saveStore`, em `src/ui/boot-loader.js`) e, quando cabe (até 1,5 milhão de caracteres), também no **localStorage** como reserva. Ao abrir, vale o mais novo (`savedAt`).
+- Scripts novos do jogo entram **dentro** do `<template id="game-scripts">` no `index.html` (o carregador os executa depois de ler o save). O `tools/version.js` e o `tools/check.js` continuam lendo as tags normalmente.
+- Antes de recarregar a página depois de salvar, use `flushSave().then(() => location.reload())`: a gravação no IndexedDB é assíncrona.
+- `sw.js` + `manifest.webmanifest` deixam o jogo instalável e abrindo sem internet (rede primeiro, cópia guardada só quando estiver offline).

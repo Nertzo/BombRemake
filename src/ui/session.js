@@ -11,6 +11,7 @@ function autosave() {
   // apagaria o tempo fora (que é calculado ao voltar ou ao reabrir).
   if (!autosaveBlocked && !offlineRunning && hiddenAt === null && !saveGame(game)) warnSaveFailed();
 }
+onSaveError = () => { if (!autosaveBlocked) warnSaveFailed(); };
 
 // 1.0.8: o save falhava em silêncio (só no console). Agora o jogador é avisado,
 // no máximo uma vez por minuto, para exportar um backup.
@@ -58,8 +59,7 @@ document.addEventListener('visibilitychange', () => {
 $('reset-save').addEventListener('click', () => {
   if (!confirm('Apagar todo o progresso salvo e começar do zero? Isso não pode ser desfeito.')) return;
   autosaveBlocked = true; // impede salvar de novo enquanto recarrega
-  deleteSave();
-  location.reload();
+  deleteSave().then(() => location.reload());
 });
 
 // ---------- Progresso offline ----------

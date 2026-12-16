@@ -113,7 +113,7 @@ function doRebirth() {
   autosaveBlocked = true;
   saveGame(next);
   try { localStorage.setItem(REBORN_FLAG_KEY, String(hero.id)); } catch { /* só não mostra o aviso */ }
-  location.reload();
+  flushSave().then(() => location.reload()); // 1.0.9: espera o IndexedDB gravar
 }
 
 // Depois de recarregar: aviso do Renascer com o herói inicial.
