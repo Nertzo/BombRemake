@@ -18,17 +18,19 @@ const Rarity = Object.freeze([
 // 0.9.8v: Além, Celestial, Divino e Cósmico saíram do sorteio (chance
 // 0): só se chega a eles pela Evolução no Laboratório.
 const RARITY_CHANCES = Object.freeze([
-  // 0.9.43: o Comum fica com o resto para a soma dar 100%.
-  { rarity: 'Comum', chance: 95.5879 },
-  { rarity: 'Incomum', chance: 2.6667 },
-  { rarity: 'Raro', chance: 1.3333 },
-  { rarity: 'Lendário', chance: 0.2679 },
-  { rarity: 'Imortal', chance: 0.1339 },
-  { rarity: 'Arcano', chance: 0.0103 },
-  { rarity: 'Além', chance: 0 },
-  { rarity: 'Celestial', chance: 0 },
-  { rarity: 'Divino', chance: 0 },
-  { rarity: 'Cósmico', chance: 0 },
+  // 1.0.5: Comum 95% e as 10 raridades de volta. Os 5% restantes mantêm a
+  // proporção da tabela anterior (Incomum a Arcano) e, de Além a Cósmico, a
+  // proporção antiga do topo (a mesma dos itens da Aventura).
+  { rarity: 'Comum', chance: 95 },
+  { rarity: 'Incomum', chance: 3.017274 },
+  { rarity: 'Raro', chance: 1.508581 },
+  { rarity: 'Lendário', chance: 0.303119 },
+  { rarity: 'Imortal', chance: 0.151503 },
+  { rarity: 'Arcano', chance: 0.011654 },
+  { rarity: 'Além', chance: 0.004371 },
+  { rarity: 'Celestial', chance: 0.00204 },
+  { rarity: 'Divino', chance: 0.000875 },
+  { rarity: 'Cósmico', chance: 0.000583 },
 ]);
 
 // Limite de Poder, Velocidade e Estamina (valor total: base + fusão +

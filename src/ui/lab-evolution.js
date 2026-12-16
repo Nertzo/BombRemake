@@ -54,9 +54,10 @@ function renderEvolution() {
 
   // Um botão por raridade (menos Comum): quantos heróis dela dá para criar agora.
   const plans = {};
-  for (const r of Rarity.slice(1)) plans[r] = game.planRarityFusion(r, useBank);
+  const targets = Rarity.slice(1, Rarity.indexOf(RARITY_FUSION_MAX) + 1); // 1.0.5: até Além
+  for (const r of targets) plans[r] = game.planRarityFusion(r, useBank);
   if (rfusionTarget && !(plans[rfusionTarget] && plans[rfusionTarget].final)) rfusionTarget = null;
-  setHTML('rfusion-targets', Rarity.slice(1).map((r) => {
+  setHTML('rfusion-targets', targets.map((r) => {
     const n = plans[r].final;
     return `<button class="secondary${rfusionTarget === r ? ' active' : ''}" data-rfusion="${r}" ${n ? '' : 'disabled'}>
       <span>${rarityIcon(r)}${r}</span><span class="rf-count">${n ? `×${fmtCost(n)}` : '—'}</span></button>`;

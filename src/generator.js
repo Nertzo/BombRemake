@@ -93,9 +93,9 @@ function placeRedChest(map, rng = Math.random, redKeys = 0) {
   map.cells[spots[Math.floor(rng() * spots.length)]] = createObject(AdventureChestType.VERMELHO);
 }
 
-// Vida dos objetos cresce com os mapas concluídos (0.9.81): +1% por mapa,
-// sem juros (100 mapas = 2x). Vale para blocos, baús e jaulas.
-const MAP_HP_GROWTH_PER_MAP = 0.01;
+// Vida dos objetos cresce com os mapas concluídos (0.9.81; 0,5% na 1.0.5): +0,5% por mapa,
+// sem juros (200 mapas = 2x). Vale para blocos, baús e jaulas.
+const MAP_HP_GROWTH_PER_MAP = 0.005; // 1.0.5: +0,5% por mapa (era 1%)
 function mapHpMultiplier(mapsCompleted) {
   return 1 + MAP_HP_GROWTH_PER_MAP * Math.max(0, mapsCompleted || 0);
 }

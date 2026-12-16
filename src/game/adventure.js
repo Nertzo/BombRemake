@@ -20,19 +20,21 @@ class GameAdventurePart {
     return until - now;
   }
 
-  // Herói do Banco, fora do descanso de 24 h, o mesmo da jornada (se houver)
-  // e 1 Chave Vermelha.
+  // Herói do Banco, fora do descanso de 24 h e o mesmo da jornada (se houver).
+  // A Chave Vermelha (1.0.5) vale para a jornada inteira: só uma jornada nova
+  // gasta chave; as fases seguintes são grátis até o herói morrer.
   canStartAdventure(hero) {
-    if (!hero || !this.heroes.includes(hero) || (this.redKeys || 0) <= 0) return false;
+    if (!hero || !this.heroes.includes(hero)) return false;
     const j = this.adventureJourney;
     if (j && j.heroId !== hero.id) return false;
+    if (!j && (this.redKeys || 0) <= 0) return false;
     return this.adventureCooldownLeft(hero) === 0;
   }
 
-  // Gasta 1 Chave Vermelha e começa a fase atual. Retorna a partida ou null.
+  // Começa a fase atual (uma jornada nova gasta 1 Chave). Retorna a partida ou null.
   startAdventure(hero) {
     if (!this.canStartAdventure(hero)) return null;
-    this.redKeys--;
+    if (!this.adventureJourney) this.redKeys--;
     this.stats.adventureRuns = (this.stats.adventureRuns || 0) + 1;
     const j = this.adventureJourney;
     const carry = j ? { hp: j.hp, shield: j.shield } : null;

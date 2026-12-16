@@ -1,6 +1,10 @@
 // Parte da classe Game (src/game.js): Laboratório e melhorias: Fusão, Evolução, Upgrade, Elevação, Re-Roll e Ascensão.
 // Os métodos entram em Game.prototype via mixIntoGame (mesma ordem de carregamento do index.html).
 
+// Fusão de raridade (1.0.5): só até Além. Celestial, Divino e Cósmico saem da
+// Loja (garantia e sorte), não da Fusão.
+const RARITY_FUSION_MAX = 'Além';
+
 class GameLabPart {
   canFuse(left, right) {
     return !!left && !!right && left !== right && this.ownsHero(left) && this.ownsHero(right);
@@ -71,7 +75,7 @@ class GameLabPart {
   // coins, essence, stop, final } — final = heróis `target` criados.
   planRarityFusion(target, useBank = false) {
     const ti = Rarity.indexOf(target);
-    if (ti <= 0) return null;
+    if (ti <= 0 || ti > Rarity.indexOf(RARITY_FUSION_MAX)) return null;
     const pool = this.rarityFusionPool(useBank);
     let coins = this.wallet.coins + 1e-9;
     let ess = this.essence.coins + 1e-9;

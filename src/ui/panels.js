@@ -98,6 +98,11 @@ function renderPanels() {
       ? `Você tem ${totalCoupons} cupom(ns). Um cupom por compra (x1 a x100).`
         + (discount ? ` Com o cupom de ${discount}%, você economiza ${(shop.basePrice - shop.price).toLocaleString('pt-BR')} moeda(s).` : '')
       : 'Nenhum cupom. Blocos destruídos têm 0,1% de chance de deixar um cupom de desconto.';
+    // Garantia (1.0.5): Arcano a Cósmico a cada 1000 heróis comprados.
+    const pityLeft = SHOP_PITY_ROLLS - shop.pity;
+    setHTML('shop-pity', `<b>Garantia:</b> ${shop.pity.toLocaleString('pt-BR')}/${SHOP_PITY_ROLLS.toLocaleString('pt-BR')}`
+      + ` <span class="shop-pity-bar"><span style="width:${(100 * shop.pity) / SHOP_PITY_ROLLS}%"></span></span>`
+      + ` <span class="muted">${pityLeft > 0 ? `faltam ${pityLeft.toLocaleString('pt-BR')} para` : 'a próxima compra é'} um herói garantido de Arcano a Cósmico.</span>`);
 
     const owned = house.current;
     $('house-shop-note').textContent = owned

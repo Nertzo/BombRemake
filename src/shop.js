@@ -32,9 +32,26 @@ function rollCoupon(rng = Math.random) {
   return COUPONS[0].discount;
 }
 
+// Garantia da Loja (1.0.5): a cada 1000 heróis comprados, o 1001º sai
+// garantido entre Arcano e Cósmico (Arcano o mais provável).
+const SHOP_PITY_ROLLS = 1000;
+const SHOP_PITY_TABLE = Object.freeze([
+  { rarity: 'Arcano', chance: 80 },
+  { rarity: 'Além', chance: 12 },
+  { rarity: 'Celestial', chance: 5 },
+  { rarity: 'Divino', chance: 2 },
+  { rarity: 'Cósmico', chance: 1 },
+]);
+function rollShopPityRarity(rng = Math.random) {
+  let r = rng() * SHOP_PITY_TABLE.reduce((s, e) => s + e.chance, 0);
+  for (const e of SHOP_PITY_TABLE) { if (r < e.chance) return e.rarity; r -= e.chance; }
+  return SHOP_PITY_TABLE[0].rarity;
+}
+
 class Shop {
   constructor(rng = Math.random) {
     this.rng = rng;
+    this.pity = 0; // heróis comprados desde a última garantia
     this.quantity = SHOP_QUANTITIES[0];
     this.coupons = emptyCoupons(); // { 5: qtd, 10: qtd, 15: qtd, 50: qtd }
     this.selectedCoupon = 0;       // desconto escolhido para a próxima compra (0 = nenhum)
@@ -78,6 +95,15 @@ class Shop {
       this.coupons[discount]--;
       if (this.coupons[discount] <= 0) this.selectedCoupon = 0;
     }
-    return Array.from({ length: quantity }, () => randomHeroData(this.rng));
+    return Array.from({ length: quantity }, () => {
+      if (this.pity >= SHOP_PITY_ROLLS) {
+        this.pity = 0;
+        const data = randomHeroData(this.rng, rollShopPityRarity(this.rng));
+        data.pity = true;
+        return data;
+      }
+      this.pity++;
+      return randomHeroData(this.rng);
+    });
   }
 }
