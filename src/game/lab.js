@@ -216,6 +216,7 @@ class GameLabPart {
     stripArtifactAbilities(hero); // as extras dos Artefatos são sorteadas de novo depois
     hero.abilities = new Set(fillAbilities([], RARITY_DEFS[hero.rarity].abilityCount, this.rng));
     syncArtifactAbilities(hero, this.rng);
+    this.unstickHero(hero); // perdeu Atravessar Bloco dentro de um bloco
     hero.rerolls = (hero.rerolls || 0) + 1;
     this.stats.rerolls++;
     return old;

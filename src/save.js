@@ -1,4 +1,5 @@
-// Salvamento do progresso no navegador (localStorage).
+// Salvamento do progresso no navegador: IndexedDB (1.0.9, via saveStore de
+// src/ui/boot-loader.js), com uma cópia de reserva no localStorage.
 //
 // Guarda: carteira, casa, loja, heróis (atributos, bônus de fusão, Energia da Bateria,
 // onde estão), Depósito, compra pendente da Loja, heróis presos em jaula,
@@ -44,7 +45,25 @@ function renameSavedRarities(value) {
   return value;
 }
 
+// 1.0.8: o save guarda só o que difere do padrão de um herói novo (zeros,
+// itens vazios, flags desligadas...). Com 10.000 heróis no Depósito o save
+// passava de 5,8 MB e o navegador (limite de ~5 MB) parava de salvar sem
+// avisar. restoreHero já preenche o que falta com os padrões.
+const allZero = (o) => !o || Object.values(o).every((v) => !v);
 function serializeHero(h) {
+  const out = fullHeroData(h);
+  if (allZero(out.fusionBonus)) delete out.fusionBonus;
+  if (allZero(out.upgradeBonus)) delete out.upgradeBonus;
+  for (const k of ['fusionCostExtra', 'fusionCount', 'keepInDepot', 'stars', 'ascensions', 'rerolls', 'autoRest', 'houseFavorite']) if (!out[k]) delete out[k];
+  if (!out.equipment || Object.values(out.equipment).every((v) => !v)) delete out.equipment;
+  if (!out.artifacts || out.artifacts.every((v) => !v)) delete out.artifacts;
+  if (!out.artifactAbilities.length) delete out.artifactAbilities;
+  if (out.state === 'trabalhando') delete out.state;
+  if (out.location === HeroLocation.DEPOSITO) { delete out.location; delete out.x; delete out.y; }
+  return out;
+}
+
+function fullHeroData(h) {
   return {
     id: h.id,
     name: h.name,
@@ -93,7 +112,7 @@ function restoreHero(d) {
     if (st > 0) energy = (energy / (st * 2)) * staminaToEnergy(st);
   }
   // 0.8v: Quantidade de Bombas e Range da Bomba vêm da raridade (createHero).
-  Object.assign(h, { id: d.id, energy, location: d.location, state: d.state, autoRest: !!d.autoRest, houseFavorite: !!d.houseFavorite, x: d.x, y: d.y, fusionCostExtra: Math.max(0, Number(d.fusionCostExtra) || 0), fusionCount: Math.max(0, Math.floor(Number(d.fusionCount) || 0)), keepInDepot: !!d.keepInDepot,
+  Object.assign(h, { id: d.id, energy, location: d.location || HeroLocation.DEPOSITO, state: d.state || 'trabalhando', autoRest: !!d.autoRest, houseFavorite: !!d.houseFavorite, x: d.x ?? 0, y: d.y ?? 0, fusionCostExtra: Math.max(0, Number(d.fusionCostExtra) || 0), fusionCount: Math.max(0, Math.floor(Number(d.fusionCount) || 0)), keepInDepot: !!d.keepInDepot,
     stars: Math.max(0, Math.min(HERO_MAX_STARS, Math.floor(Number(d.stars) || 0))),
     ascensions: Math.max(0, Math.floor(Number(d.ascensions) || 0)),
     rerolls: Math.max(0, Math.floor(Number(d.rerolls) || 0)) });
@@ -209,6 +228,10 @@ function restoreGame(data) {
   game.shop.pity = Math.max(0, Math.min(SHOP_PITY_ROLLS, Math.floor(Number(data.shopPity) || 0)));
   game.mapsCompleted = data.mapsCompleted || 0;
   game.stats = restoreStats(data.stats, { maps: game.mapsCompleted }); // 0.9.34
+  // 1.0.7: saves de antes das Estatísticas (0.9.34) começaram a contar do zero,
+  // com moedas já ganhas fora da conta. O total da conta nunca é menor que o
+  // desta run nem que o maior saldo que você já teve.
+  game.stats.coinsEarned = Math.max(game.stats.coinsEarned, game.coinsSinceRebirth, game.stats.bestCoins);
   game.redKeys = Math.max(0, Math.floor(Number(data.redKeys) || 0));
   if (data.adventure && Number(data.adventure.phase) >= 1) {
     game.adventure = { phase: Math.floor(data.adventure.phase), cleared: Math.max(0, Math.floor(Number(data.adventure.cleared) || 0)),
@@ -245,7 +268,10 @@ function restoreGame(data) {
     if (type === ObjectType.DESTRUTIVO) return { type, hp: c.hp || 1, maxHp: c.mh || 1 };
     return { type, hp: c.hp, maxHp: c.mh };
   });
-  ensurePriorityObject(game.map); // save antigo sem baús/jaulas: não trava o reset
+  // 1.0.8: mapa já concluído (salvo durante a espera do próximo mapa) ou save
+  // antigo sem baús/jaulas: gera um mapa novo depois de carregar os heróis.
+  // Antes, um bloco virava um baú grátis e o mapa concluído era jogado de novo.
+  const mapDone = !game.map.hasPriorityLeft();
   game.bombs = [];
   game.explosions = [];
   game.popups = [];
@@ -281,39 +307,79 @@ function restoreGame(data) {
   nextItemId = Math.max(nextItemId, Math.floor(Number(data.nextItemId) || 1));
   game.lastSavedAt = data.savedAt || null; // usado para o progresso offline
 
-  // Se algum herói do mapa ficou numa posição inválida, reposiciona
+  if (mapDone) game.newMap();
+  // Se algum herói do mapa ficou numa posição inválida, reposiciona. 1.0.8:
+  // quem tem Atravessar Bloco pode estar dentro de um bloco (antes era teleportado).
   for (const h of game.mapHeroes) {
-    if (!game.map.inBounds(h.x, h.y) || !game.map.isEmpty(h.x, h.y)) game.placeHeroRandomly(h);
+    if (!game.map.inBounds(h.x, h.y) || !game.canHeroEnter(h, h.x, h.y)) game.placeHeroRandomly(h);
   }
   game.resolveInterruptedAdventure(); // 1.0.4: fase da Aventura aberta quando o jogo fechou
   return game;
 }
 
-function saveGame(game) {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(serializeGame(game)));
-    return true;
-  } catch (err) {
-    console.warn('Não foi possível salvar o jogo:', err);
-    return false;
+// Cópia de reserva no localStorage só até este tamanho (o limite do
+// navegador é ~5 MB e é dividido com outros dados do site). Acima disso o
+// save fica só no IndexedDB.
+const LOCAL_SAVE_MAX_CHARS = 1500000;
+const hasSaveStore = () => typeof saveStore !== 'undefined' && saveStore.available;
+let pendingSaveWrite = Promise.resolve();
+let onSaveError = null; // a interface avisa o jogador (src/ui/session.js)
+
+// Grava o texto do save. Retorna true se pelo menos um lugar aceitou na hora
+// (o IndexedDB termina depois; falha nele chama onSaveError).
+function writeSaveText(text) {
+  let ok = false;
+  if (hasSaveStore()) {
+    ok = true;
+    pendingSaveWrite = saveStore.put('save', text).then(() => { saveStore.lastError = null; }, (err) => {
+      saveStore.lastError = err;
+      console.warn('Não foi possível salvar no IndexedDB:', err);
+      if (onSaveError) onSaveError(err);
+    });
   }
+  if (text.length <= LOCAL_SAVE_MAX_CHARS || !hasSaveStore()) {
+    try {
+      localStorage.setItem(SAVE_KEY, text);
+      ok = true;
+    } catch (err) {
+      console.warn('Não foi possível salvar no localStorage:', err);
+    }
+  } else {
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* nada */ }
+  }
+  return ok;
+}
+
+function saveGame(game) {
+  return writeSaveText(JSON.stringify(serializeGame(game)));
+}
+
+// Espera a gravação no IndexedDB terminar (antes de recarregar a página).
+function flushSave() {
+  return pendingSaveWrite.catch(() => {});
+}
+
+// Hora do save, lida do começo do texto (sem precisar ler tudo).
+function savedAtOf(text) {
+  const m = /"savedAt":(\d+)/.exec(text.slice(0, 400));
+  return m ? Number(m[1]) : 0;
 }
 
 // Retorna o jogo salvo, ou null se não houver save (ou se ele estiver corrompido).
+// Com save nos dois lugares, vale o mais novo; se ele estiver corrompido, tenta o outro.
 function loadGame() {
-  let raw = null;
-  try {
-    raw = localStorage.getItem(SAVE_KEY);
-  } catch {
-    return null;
+  let local = null;
+  try { local = localStorage.getItem(SAVE_KEY); } catch { /* sem localStorage */ }
+  const idb = typeof saveStore !== 'undefined' ? saveStore.preloaded : null;
+  const options = [idb, local].filter(Boolean).sort((a, b) => savedAtOf(b) - savedAtOf(a));
+  for (const raw of options) {
+    try {
+      return restoreGame(JSON.parse(raw));
+    } catch (err) {
+      console.warn('Save inválido:', err);
+    }
   }
-  if (!raw) return null;
-  try {
-    return restoreGame(JSON.parse(raw));
-  } catch (err) {
-    console.warn('Save inválido, começando um jogo novo:', err);
-    return null;
-  }
+  return null;
 }
 
 // ---------- Progresso offline ----------
@@ -404,6 +470,9 @@ function simulateOffline(game, seconds, onProgress, onDone) {
   return () => { cancelled = true; };
 }
 
+// Apaga o save dos dois lugares. Retorna uma promessa (espere antes de recarregar).
 function deleteSave() {
   try { localStorage.removeItem(SAVE_KEY); } catch { /* nada a apagar */ }
+  if (typeof saveStore !== 'undefined') saveStore.preloaded = null;
+  return hasSaveStore() ? saveStore.del('save').catch(() => {}) : Promise.resolve();
 }

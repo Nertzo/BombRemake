@@ -38,7 +38,7 @@ class GameRewardsPart {
 
   // Ainda existe algum baú ou jaula no mapa? Sem eles, o mapa reseta.
   hasPriorityLeft() {
-    return this.map.cells.some((o) => o && isPriorityObject(o));
+    return this.map.hasPriorityLeft();
   }
 
   pushEvent(text) {

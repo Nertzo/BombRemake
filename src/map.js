@@ -69,14 +69,34 @@ class GameMap {
     if (obj.type === ObjectType.PAREDE) return false;
     if (!this.isEmpty(x, y)) return false;
     this.cells[this.index(x, y)] = obj;
+    this.prioDirty = true;
     return true;
+  }
+
+  // Troca direta de uma célula (gerador do mapa: Baú Vermelho, baú garantido).
+  setCellIndex(i, obj) {
+    this.cells[i] = obj;
+    this.prioDirty = true;
   }
 
   removeObject(x, y) {
     const obj = this.getObject(x, y);
     if (!obj || !getObjectDef(obj.type).destructible) return null;
     this.cells[this.index(x, y)] = null;
+    this.prioDirty = true;
     return obj;
+  }
+
+  // Ainda há baú ou jaula? (1.0.8) Era uma varredura do mapa inteiro a cada
+  // herói em cada quadro; agora fica guardado e só é refeito quando uma
+  // célula muda (ou quando o save troca a lista de células).
+  hasPriorityLeft() {
+    if (this.prioDirty !== false || this.prioCells !== this.cells) {
+      this.prioCells = this.cells;
+      this.prioDirty = false;
+      this.prioLeft = this.cells.some((o) => o && isPriorityObject(o));
+    }
+    return this.prioLeft;
   }
 
   // Aplica dano ao objeto da célula.
@@ -90,6 +110,7 @@ class GameMap {
     obj.hp = Math.max(0, obj.hp - amount);
     if (obj.hp === 0) {
       this.cells[this.index(x, y)] = null;
+      this.prioDirty = true;
       return { hit: true, destroyed: true, object: obj };
     }
     return { hit: true, destroyed: false, object: obj };

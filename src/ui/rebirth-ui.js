@@ -104,6 +104,8 @@ function doRebirth() {
   next.adventure = game.adventure;
   next.adventure.journey = null;     // 1.0.3: os heróis recomeçam, a jornada e o descanso também
   next.adventure.cooldowns = {};
+  next.adventure.inRun = null;
+  next.shop.pity = game.shop.pity; // 1.0.8: a Garantia da Loja continua depois do Renascer
   next.applyRebirthGlobals();
   next.mapNumber = 0;
   next.newMap(); // o 1º mapa já com o bônus de baús raros
@@ -111,7 +113,7 @@ function doRebirth() {
   autosaveBlocked = true;
   saveGame(next);
   try { localStorage.setItem(REBORN_FLAG_KEY, String(hero.id)); } catch { /* só não mostra o aviso */ }
-  location.reload();
+  flushSave().then(() => location.reload()); // 1.0.9: espera o IndexedDB gravar
 }
 
 // Depois de recarregar: aviso do Renascer com o herói inicial.

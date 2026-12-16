@@ -150,6 +150,15 @@ class GameCombatPart {
     hero.lastActivity = this.time;
   }
 
+  // 1.0.8: herói no mapa dentro de um bloco/baú sem poder atravessar (perdeu
+  // Atravessar Bloco por Re-Roll ou ao tirar um Artefato) vai para uma célula
+  // livre. Antes ele ficava preso até o vigia de herói travado agir.
+  unstickHero(hero) {
+    if (hero.location !== HeroLocation.MAPA || hero.abilities.has(Ability.ATRAVESSAR_BLOCO)) return;
+    const blocked = (x, y) => !!this.map.getObject(x, y);
+    if (blocked(hero.x, hero.y) || (hero.moveTo && blocked(hero.moveTo.x, hero.moveTo.y))) this.placeHeroRandomly(hero);
+  }
+
   // ---------- Vigia de herói travado (0.9.7v) ----------
   // Um herói no mapa, com Energia, que fica HERO_STUCK_SECONDS sem colocar
   // bomba enquanto ainda há baús ou jaulas é destravado: a IA dele

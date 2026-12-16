@@ -45,8 +45,8 @@ function renderBackupStatus() {
 
 async function exportBackup() {
   try {
-    saveGame(game); // garante o estado de agora
-    const save = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const save = serializeGame(game); // o estado de agora (1.0.9: não lê mais o localStorage)
+    saveGame(game);
     const envelope = { app: BACKUP_APP, format: BACKUP_FORMAT, version: GAME_VERSION, exportedAt: Date.now(), save };
     const blob = await gzipText(JSON.stringify(envelope));
     const day = new Date().toISOString().slice(0, 10);
@@ -87,14 +87,12 @@ async function importBackup(file) {
         // O tempo entre o backup e agora não vira progresso offline.
         save.savedAt = Date.now();
         autosaveBlocked = true;
-        try {
-          localStorage.setItem(SAVE_KEY, JSON.stringify(save));
-        } catch (err) {
+        if (!writeSaveText(JSON.stringify(save))) {
           autosaveBlocked = false;
-          showMessage('Não foi possível restaurar', String(err.message || err));
+          showMessage('Não foi possível restaurar', 'O navegador não deixou gravar o save.');
           return;
         }
-        location.reload();
+        flushSave().then(() => location.reload());
       },
     });
 }
@@ -107,3 +105,69 @@ $('backup-file').addEventListener('change', (e) => {
   if (file) importBackup(file);
 });
 renderBackupStatus();
+
+// ---------- Onde o save fica (1.0.9) ----------
+// Mostra nas Configurações: IndexedDB ou localStorage, armazenamento
+// persistente, espaço usado e se o jogo está instalado.
+const isStandaloneApp = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const isAppleMobile = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function formatBytes(b) {
+  const u = [['GB', 2 ** 30], ['MB', 2 ** 20], ['KB', 2 ** 10]].find(([, v]) => b >= v);
+  return u ? `${(b / u[1]).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${u[0]}` : `${b} bytes`;
+}
+
+async function renderStorageStatus() {
+  const box = $('storage-status');
+  if (!box) return;
+  const where = hasSaveStore()
+    ? (saveStore.lastError ? 'IndexedDB do navegador (o último salvamento falhou: exporte um backup)' : 'IndexedDB do navegador, com uma cópia de reserva no localStorage quando cabe')
+    : 'localStorage do navegador (este navegador não liberou o IndexedDB)';
+  const persisted = saveStore && saveStore.persisted;
+  const lines = [`<b>Local:</b> ${where}.`];
+  lines.push(persisted === true
+    ? '<b>Armazenamento persistente:</b> sim, o navegador não apaga o save sozinho para liberar espaço.'
+    : '<b>Armazenamento persistente:</b> ainda não concedido. O navegador pode apagar os dados do site se faltar espaço. Instalar o jogo ajuda.');
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const { usage, quota } = await navigator.storage.estimate();
+      if (quota) lines.push(`<b>Espaço:</b> ${formatBytes(usage || 0)} usados de ${formatBytes(quota)} disponíveis para o site.`);
+    }
+  } catch { /* sem estimativa */ }
+  if (isStandaloneApp()) lines.push('<b>Jogo instalado:</b> sim.');
+  else if (isAppleMobile()) lines.push('<b>iPhone/iPad:</b> no Safari, dados de sites que ficam 7 dias sem uso podem ser apagados. Para evitar, instale: botão Compartilhar → "Adicionar à Tela de Início", e jogue pelo ícone.');
+  box.innerHTML = lines.join('<br>');
+  $('install-help').textContent = !isStandaloneApp() && !installPrompt && !isAppleMobile()
+    ? 'Para instalar: no Chrome ou Edge, use o ícone de instalar na barra de endereço (ou o menu → "Instalar Bomber Idle").' : '';
+}
+
+$('install-app').hidden = !installPrompt;
+$('install-app').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  const { outcome } = await installPrompt.userChoice;
+  installPrompt = null;
+  $('install-app').hidden = true;
+  if (outcome === 'accepted') showToast('Jogo instalado! Abra pelo ícone para jogar como app.');
+  renderStorageStatus();
+});
+$('open-settings').addEventListener('click', () => setTimeout(renderStorageStatus, 0));
+renderStorageStatus();
+
+// ---------- Lembrete de backup (1.0.9) ----------
+// Com mais de 1 hora de jogo e 7 dias (ou nunca) sem exportar, avisa uma vez
+// por dia, 30 s depois de abrir o jogo.
+const BACKUP_REMIND_KEY = 'bomber-idle-backup-reminded';
+const BACKUP_REMIND_DAYS = 7;
+setTimeout(() => {
+  if (game.stats.playSeconds < 3600) return;
+  let last = null;
+  let reminded = 0;
+  try { last = JSON.parse(localStorage.getItem(BACKUP_LAST_KEY)); reminded = Number(localStorage.getItem(BACKUP_REMIND_KEY)) || 0; } catch { /* sem dados */ }
+  const days = last ? (Date.now() - last.at) / 86400000 : Infinity;
+  if (days < BACKUP_REMIND_DAYS || Date.now() - reminded < 86400000) return;
+  try { localStorage.setItem(BACKUP_REMIND_KEY, String(Date.now())); } catch { /* só não lembra */ }
+  showToast(last
+    ? `Faz ${Math.floor(days)} dias desde o seu último backup. Exporte um em Configurações → Backup do progresso.`
+    : 'Você ainda não fez nenhum backup do progresso. Exporte um em Configurações → Backup do progresso.');
+}, 30000);

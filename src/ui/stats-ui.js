@@ -48,7 +48,8 @@ function renderStatsPage() {
   </div>`;
 
   const money = statsBox('Moedas e Essência', `<div class="stats-grid">
-    ${statsRow('<span class="coin"></span> Moedas ganhas', statsMoney(st.coinsEarned))}
+    ${statsRow('<span class="coin"></span> Moedas ganhas (conta)', statsMoney(st.coinsEarned))}
+    ${statsRow('<span class="coin"></span> Moedas ganhas nesta run', statsMoney(game.coinsSinceRebirth))}
     ${statsRow('<span class="coin"></span> Moedas gastas', statsMoney(st.coinsSpent))}
     ${statsRow('<span class="coin"></span> Saldo atual', statsMoney(game.wallet.coins))}
     ${statsRow('<span class="coin"></span> Maior saldo', statsMoney(st.bestCoins))}
@@ -118,6 +119,8 @@ function renderStatsPage() {
     ${statsRow('Caixas ganhas', statsInt(advBoxes))}
     ${statsRow('Caixas abertas', statsInt(st.advBoxesOpened))}
     ${statsRow('Itens das caixas', statsInt(st.advItems))}
+    ${statsRow('Itens obtidos', statsInt(st.itemsObtained))}
+    ${statsRow('Itens reciclados', statsInt(st.itemsRecycled))}
   </div>
   <div class="stats-chests">${adv.boxes.map((n, i) => `<div class="stats-chest" title="Caixa Tier ${i + 1}">${lootBoxImg(i + 1, 'stats-loot')}<b>${statsInt(n)}</b></div>`).join('')}</div>`);
 
