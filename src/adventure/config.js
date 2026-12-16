@@ -12,7 +12,6 @@ const ADV_PHASES_PER_WORLD = 10;
 const ADV_FUSE_SECONDS = 2.5;      // pavio das bombas na Aventura (o jogador joga ao vivo)
 const ADV_HIT_INVULNERABLE = 1.2;  // segundos sem tomar dano depois de um golpe
 const ADV_SPAWN_SAFE = 3;          // células livres em volta do início do jogador
-const ADV_PLAYER_MAX_SPEED = 7;    // teto de células por segundo (controle)
 
 // ---------- Fases ----------
 

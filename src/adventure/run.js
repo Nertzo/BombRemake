@@ -32,7 +32,9 @@ class AdventureRun {
     this.player = {
       x: 0, y: 0, px: 0, py: 0, move: null, dir: 'down', walk: 0,
       lives: ADV_LIVES, invul: 0,
-      speed: Math.min(ADV_PLAYER_MAX_SPEED, Math.max(2.4, tilesPerSecond(heroStat(hero, 'velocidade')))),
+      // 0.9.93: mesma velocidade do Caça ao Tesouro (tilesPerSecond), sem mínimo nem teto.
+      speed: tilesPerSecond(heroStat(hero, 'velocidade')),
+      // Dano de cada explosão = Poder do herói (mais Poder, mais dano).
       bombs: heroBombCount(hero), range: heroBombRange(hero), power: Math.max(1, heroStat(hero, 'poder')),
     };
     this.enemyType = ENEMY_DEFS[Math.floor(rng() * ENEMY_DEFS.length)].id; // 1 tipo por fase
@@ -60,7 +62,7 @@ class AdventureRun {
     }
     const spot = blocks[Math.floor(this.rng() * blocks.length)] || { x: map.cols - 1, y: map.rows - 1 };
     if (!map.getObject(spot.x, spot.y)) map.placeObject(spot.x, spot.y, createObject(ObjectType.DESTRUTIVO));
-    this.portal = { x: spot.x, y: spot.y, revealed: false, penalties: 0 };
+    this.portal = { x: spot.x, y: spot.y, revealed: false, penalties: 0, indestructible: false };
   }
 
   get portalActive() {
@@ -201,7 +203,8 @@ class AdventureRun {
   explode(bomb) {
     this.bombs = this.bombs.filter((b) => b !== bomb);
     const cells = [{ x: bomb.x, y: bomb.y }];
-    const portalWasOpen = this.portal.revealed;
+    // Portal já indestrutível (0.9.93) não conta mais como acertado.
+    const portalWasOpen = this.portal.revealed && !this.portal.indestructible;
     let portalHit = portalWasOpen && bomb.x === this.portal.x && bomb.y === this.portal.y;
     for (const [dx, dy] of Object.values(ADV_DIRS)) {
       for (let i = 1; i <= bomb.range; i++) {
@@ -222,11 +225,31 @@ class AdventureRun {
     }
     this.explosions.push({ cells, timer: EXPLOSION_VISUAL_SECONDS, power: bomb.power, hit: new Set() });
     // Penalidade: explosão no portal já revelado = o dobro de inimigos da fase, perseguindo.
+    // 0.9.93: o portal destruído reaparece em outro lugar (já à vista) e fica
+    // indestrutível: a penalidade acontece uma vez só.
     if (portalHit) {
       this.portal.penalties++;
       for (let i = 0; i < this.baseCount * 2; i++) this.spawnEnemy({ x: this.portal.x, y: this.portal.y }, { chase: true });
       this.popups.push({ x: this.portal.x, y: this.portal.y, text: `+${this.baseCount * 2} inimigos!`, color: '#ff6a6a', timer: 1.6 });
+      const spot = this.newPortalSpot();
+      Object.assign(this.portal, { x: spot.x, y: spot.y, revealed: true, indestructible: true });
+      this.popups.push({ x: spot.x, y: spot.y, text: 'Portal!', color: '#7ff0ff', timer: 1.6 });
     }
+  }
+
+  // Lugar novo do portal: célula livre (sem bloco, parede ou bomba), longe
+  // do lugar antigo e do jogador quando possível.
+  newPortalSpot() {
+    const p = this.player, old = this.portal;
+    const cells = [];
+    for (let y = 0; y < this.map.rows; y++) for (let x = 0; x < this.map.cols; x++) {
+      if (this.map.getObject(x, y) || this.bombs.some((b) => b.x === x && b.y === y)) continue;
+      if (x === old.x && y === old.y) continue;
+      cells.push({ x, y, d: Math.abs(x - old.x) + Math.abs(y - old.y) + Math.abs(x - Math.round(p.px)) + Math.abs(y - Math.round(p.py)) });
+    }
+    const far = cells.filter((c) => c.d >= 10);
+    const pool = far.length ? far : cells;
+    return pool.length ? pool[Math.floor(this.rng() * pool.length)] : { x: old.x, y: old.y };
   }
 
   // Dano das explosões ativas em quem estiver nas células (uma vez por explosão).

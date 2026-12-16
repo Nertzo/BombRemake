@@ -121,7 +121,7 @@ function renderAdventureHub() {
   setHTML('adv-detail', h ? `
     <div class="bd-head">${heroPortrait(h)}<div><b>${h.name}</b><br><span style="color:${rarityColor(h.rarity)}">${rarityIcon(h.rarity)}${h.rarity}</span> · Nv. ${h.level}</div></div>
     <div class="stats" style="margin-top:8px">${statsLine(h)}</div>
-    <div class="muted" style="margin-top:6px">Poder = dano nos inimigos · Velocidade = passo · Bombas e Range iguais ao do Caça ao Tesouro · ${ADV_LIVES} vidas.</div>
+    <div class="muted" style="margin-top:6px">Poder = dano de cada explosão · Velocidade = rapidez do herói (igual ao Caça ao Tesouro) · Bombas e Range iguais ao do Caça ao Tesouro · ${ADV_LIVES} vidas.</div>
     <div class="adv-abilities"><b>Habilidades</b>${[...h.abilities].map((a) => `<span>${abilityIcon(a)} ${a}</span>`).join('') || '<span class="muted">Sem habilidades</span>'}</div>
     <div class="muted" style="margin-top:6px">As habilidades ainda não têm efeito na Aventura.</div>` : '<div class="muted">Escolha um herói.</div>');
 
@@ -321,7 +321,7 @@ function renderAdventureHud() {
   const hearts = Array.from({ length: ADV_LIVES }, (_, i) => `<img src="${i < p.lives ? ADV_HEART_URL : ADV_HEART_EMPTY_URL}" alt="">`).join('');
   const portal = run.portalActive ? '<b style="color:#7ff0ff">Portal ativo!</b>'
     : run.enemies.length === 0 ? '<b style="color:#7ff0ff">Ache o portal: o bloco dele pisca</b>'
-    : run.portal.revealed ? 'Portal achado (desativado)' : 'Portal escondido';
+    : run.portal.revealed ? `Portal achado (desativado)${run.portal.indestructible ? ' · indestrutível' : ''}` : 'Portal escondido';
   setHTML('adv-hud', `<span class="adv-hud-phase">${advPhaseLabel(run.phase)}</span>
     <span class="adv-hearts">${hearts}</span>
     <span>Inimigos: <b>${run.enemies.length}</b></span>
