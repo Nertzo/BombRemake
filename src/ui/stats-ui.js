@@ -48,7 +48,8 @@ function renderStatsPage() {
   </div>`;
 
   const money = statsBox('Moedas e Essência', `<div class="stats-grid">
-    ${statsRow('<span class="coin"></span> Moedas ganhas', statsMoney(st.coinsEarned))}
+    ${statsRow('<span class="coin"></span> Moedas ganhas (conta)', statsMoney(st.coinsEarned))}
+    ${statsRow('<span class="coin"></span> Moedas ganhas nesta run', statsMoney(game.coinsSinceRebirth))}
     ${statsRow('<span class="coin"></span> Moedas gastas', statsMoney(st.coinsSpent))}
     ${statsRow('<span class="coin"></span> Saldo atual', statsMoney(game.wallet.coins))}
     ${statsRow('<span class="coin"></span> Maior saldo', statsMoney(st.bestCoins))}

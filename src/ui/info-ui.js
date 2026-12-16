@@ -194,7 +194,7 @@ function buildGlossary() {
       [infoSprite(DUNGEON_SPRITES.block), 'Bloco', '1', `${pctN(COUPON_DROP_CHANCE, 1)} de chance de cupom · ${pctN(BLOCK_DROP_CHANCE, 0)} de chance de 0,01 moeda + ${essenceIcon()} 0,01 Essência`, pctN(spawnChance(ObjectType.DESTRUTIVO))],
       [infoSprite(DUNGEON_SPRITES.wall), 'Parede', 'Indestrutível', '—', 'Fixa'],
     ],
-  ) + `<p>${essenceIcon()} <b>Essência:</b> moeda azul nova. Todo baú dá um valor sorteado entre 0,01 e 1,00 (também sai na Roleta). Ela paga a Elevação (50 Essências na 1ª Estrela e +50 a cada uma), a Ascensão e a Fusão para Além, Celestial, Divino e Cósmico.</p>
+  ) + `<p>${essenceIcon()} <b>Essência:</b> moeda azul nova. Todo baú dá um valor sorteado entre 0,01 e 1,00 (também sai na Roleta). Ela paga a Elevação (50 Essências na 1ª Estrela e +50 a cada uma), a Ascensão e a Fusão para Além.</p>
     <p><b>Cupons de desconto</b> (só para comprar heróis na Loja): ${COUPONS.map((c) => `${c.discount}% (${fmtN(c.chance)}% dos cupons)`).join(' · ')}.</p>
     <p><b>Vida cresce com os mapas:</b> a cada mapa concluído, a vida de blocos, baús e jaulas sobe ${pctN(MAP_HP_GROWTH_PER_MAP, 1)} (sem juros: ${fmtN(1 / MAP_HP_GROWTH_PER_MAP, 0)} mapas = 2x). Agora: ${pctN(mapHpMultiplier(game.mapsCompleted) - 1, 0)} a mais. A tabela mostra a vida do mapa nº 1.</p>
     <p class="muted">"Chance por célula": de cada célula livre do mapa. As habilidades Raridade de Baú, Chance de Baú e Chance de Jaula mudam essas chances no próximo mapa.</p>`));

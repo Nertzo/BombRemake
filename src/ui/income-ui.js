@@ -42,7 +42,7 @@ function bestTeam() {
 // Chave para reaproveitar um cálculo enquanto nada mudou.
 function incomeKey(heroes) {
   return heroes.map((h) => `${h.id}:${h.level}:${heroPowerScore(h)}:${h.abilities.size}`).join('|')
-    + `#${game.house.tier}:${game.house.upgradeLevel}`;
+    + `#${game.house.tier}:${game.house.upgradeLevel}:${Math.floor(game.mapsCompleted / 25)}`;
 }
 
 // Fração do tempo que o herói consegue trabalhar, pelo balanço de Energia.
@@ -77,6 +77,10 @@ function runIncomeSim(heroes, onProgress, onDone) {
   sim.rebirths = game.rebirths; // bônus do Renascer valem na estimativa (o debuff não: saldo zerado)
   sim.trackMission = () => {};                      // sem missões
   sim.completeMap = function () { this.mapsCompleted++; }; // sem recompensas de mapa
+  // 1.0.7: a vida dos objetos é a do jogo de agora (antes a estimativa usava a
+  // do mapa nº 1 e saía alta demais para quem já tinha muitos mapas).
+  sim.mapsCompleted = game.mapsCompleted;
+  const startMaps = sim.mapsCompleted;
   const stats = new Map(clones.map((c) => [c, { bombs: 0, coins: 0 }]));
   const place = sim.placeBomb.bind(sim);
   sim.placeBomb = (hero) => {
@@ -120,7 +124,7 @@ function runIncomeSim(heroes, onProgress, onDone) {
     });
     const perHour = rows.reduce((sum, r) => sum + r.perHour, 0);
     const activePerHour = rows.reduce((sum, r) => sum + r.activePerHour, 0);
-    onDone({ rows, perHour, activePerHour, maps: sim.mapsCompleted / hours });
+    onDone({ rows, perHour, activePerHour, maps: (sim.mapsCompleted - startMaps) / hours });
   }
   setTimeout(slice, 0);
 }
@@ -138,7 +142,7 @@ function incomeResultHTML(r, single) {
   return `
     <div class="income-total">
       <div class="income-big"><span class="coin"></span> ${fmtCoins(r.perHour)} <small>moedas/hora</small></div>
-      <div class="muted">≈ ${fmtCoins(r.perHour * 24)} por dia · ${fmtCoins(r.perHour * 24 * 7)} por semana</div>
+      <div class="muted">≈ ${fmtCoins(r.perHour * 24)} por dia · ${fmtCoins(r.perHour * 24 * 7)} por semana, <b>se a vida dos objetos não subisse</b>. Ela cresce ${pctN(MAP_HP_GROWTH_PER_MAP, 1)} por mapa (agora ${fmtN(mapHpMultiplier(game.mapsCompleted), 2)}x), então a renda real vai caindo aos poucos.</div>
       <div class="muted">Trabalhando sem parar: ${fmtCoins(r.activePerHour)}/hora · ${single ? 'trabalha' : 'em média trabalha'} ${pct(avgWork)} do tempo (no resto recarrega a Bateria${game.house.owned ? ` na casa ${game.house.current.name}` : ' no Descanso'})</div>
     </div>
     ${single ? '' : `<div class="result-list income-rows">${[...r.rows].sort((a, b) => b.perHour - a.perHour).map((row) => `

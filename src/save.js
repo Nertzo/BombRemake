@@ -209,6 +209,10 @@ function restoreGame(data) {
   game.shop.pity = Math.max(0, Math.min(SHOP_PITY_ROLLS, Math.floor(Number(data.shopPity) || 0)));
   game.mapsCompleted = data.mapsCompleted || 0;
   game.stats = restoreStats(data.stats, { maps: game.mapsCompleted }); // 0.9.34
+  // 1.0.7: saves de antes das Estatísticas (0.9.34) começaram a contar do zero,
+  // com moedas já ganhas fora da conta. O total da conta nunca é menor que o
+  // desta run nem que o maior saldo que você já teve.
+  game.stats.coinsEarned = Math.max(game.stats.coinsEarned, game.coinsSinceRebirth, game.stats.bestCoins);
   game.redKeys = Math.max(0, Math.floor(Number(data.redKeys) || 0));
   if (data.adventure && Number(data.adventure.phase) >= 1) {
     game.adventure = { phase: Math.floor(data.adventure.phase), cleared: Math.max(0, Math.floor(Number(data.adventure.cleared) || 0)),
