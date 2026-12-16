@@ -6,6 +6,6 @@
 // (docs/supabase.sql) só deixam cada jogador ler e gravar o próprio save.
 // Vazio = sem login (o jogo salva só no aparelho, como antes).
 const CLOUD_CONFIG = window.CLOUD_CONFIG_OVERRIDE || {
-  url: '',
-  anonKey: '',
+  url: 'https://euylwjzdapvzyyqrxkxw.supabase.co',
+  anonKey: 'sb_publishable_vqKFtyYqB9ivier6l6Cntg_PIrpJRae',
 };
