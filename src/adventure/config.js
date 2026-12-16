@@ -54,7 +54,7 @@ const ADV_BOX_ITEMS = Object.freeze([1, 3, 5, 7, 10]);
 // Garantia de alta raridade: 50% de chance; raridade mínima de cada tier.
 const ADV_BOX_GUARANTEE_CHANCE = 0.5;
 const ADV_BOX_GUARANTEE_MIN = Object.freeze([null, 'Lendário', 'Imortal', 'Arcano', 'Além']);
-const ADV_BOX_SPRITES = Object.freeze(['BauTier01', 'BauTier02', 'BauTier03', 'BauTier04', 'BauTier05']);
+// Sprites das caixas: src/sprites/loot-boxes.js (próprios, não os baús; 0.9.94).
 
 // Raridade dos itens: a tabela dos heróis (RARITY_CHANCES) de Comum a Arcano
 // e, de Além a Cósmico, a distribuição antiga que o projeto já tinha para

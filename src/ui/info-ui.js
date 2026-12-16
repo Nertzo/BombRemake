@@ -223,7 +223,7 @@ function buildGlossary() {
     <p><b>Fases:</b> Mundo-Fase (1-1 a 1-10, depois 2-1...). Mapa de ${ADV_COLS} x ${ADV_ROWS} (a câmera mostra ${ADV_VIEW_COLS} x ${ADV_ROWS}). ${ADV_ENEMY.minCount} a ${ADV_ENEMY.maxCount} inimigos do mesmo tipo, com ${ADV_ENEMY.baseHp} de vida (+10% por fase) e velocidade +0,1% por fase; andam à toa e perseguem quando veem você em linha reta. Cada um deixa 1 a 5 Essências. A fase 10 de cada mundo tem um chefão.</p>
     <p><b>Portal:</b> escondido num bloco. Só funciona quando todos os inimigos morrem; se você ainda não achou, o bloco dele pisca. Explodir o portal já revelado chama o dobro de inimigos da fase, que perseguem você, e o portal reaparece em outro lugar, indestrutível.</p>
     <p><b>Caixa da fase</b> (itens: Equipamento ou Artefato, com a mesma chance):</p>
-    ${infoTable(['Caixa', 'Chance', 'Itens', 'Garantia (50%)'], ADV_BOX_CHANCES.map((c, i) => [`Tier ${i + 1}`, `${fmtN(c, 6)}%`, ADV_BOX_ITEMS[i], ADV_BOX_GUARANTEE_MIN[i] ? `1 item de ${ADV_BOX_GUARANTEE_MIN[i]} a Cósmico` : '—']))}
+    ${infoTable(['Caixa', 'Chance', 'Itens', 'Garantia (50%)'], ADV_BOX_CHANCES.map((c, i) => [`${lootBoxImg(i + 1, 'info-loot')} Tier ${i + 1}`, `${fmtN(c, 6)}%`, ADV_BOX_ITEMS[i], ADV_BOX_GUARANTEE_MIN[i] ? `1 item de ${ADV_BOX_GUARANTEE_MIN[i]} a Cósmico` : '—']))}
     <p class="muted">Raridade dos itens: ${ADV_ITEM_RARITY_CHANCES.map((r) => `${r.rarity} ${fmtN(r.chance, 6)}%`).join(' · ')}.</p>`));
 
   sections.push(infoSection(infoTitle('renascer', 'Renascer'), `

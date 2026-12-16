@@ -126,6 +126,7 @@ function renderAdventureHub() {
     <div class="muted" style="margin-top:6px">As habilidades ainda não têm efeito na Aventura.</div>` : '<div class="muted">Escolha um herói.</div>');
 
   setHTML('adv-reward-info', `<p>Ao concluir a fase: <b>1 caixa</b> (Tier 1 a 5) com <b>1 a 10 itens</b> (Equipamento ou Artefato).</p>
+    <div class="adv-box-row">${ADV_BOX_CHANCES.map((c, i) => `<span title="Tier ${i + 1}: ${c}% · ${ADV_BOX_ITEMS[i]} item(ns)">${lootBoxImg(i + 1)}T${i + 1}</span>`).join('')}</div>
     <p>Inimigos: ${essenceIcon()} 1 a 5 Essências cada.</p>
     <p class="muted">Fases concluídas: ${game.adventure.cleared || 0}</p>`);
   const btn = $('adv-play');
@@ -343,7 +344,7 @@ function endAdventureRun() {
     const tier = res.box.tier;
     const items = res.box.items.map((it, i) => `<span class="adv-item${i === res.box.guaranteed ? ' guaranteed' : ''}" style="--rc:${rarityColor(it.rarity)}" title="${i === res.box.guaranteed ? 'Raridade garantida' : ''}">${itemSpriteHTML(it)}<span>${itemName(it)}</span></span>`).join('');
     ov.innerHTML = `<h2>Fase ${advPhaseLabel(run.phase)} concluída!</h2>
-      <img class="adv-box-img" src="${SPRITES[ADV_BOX_SPRITES[tier - 1]].toDataURL()}" alt="">
+      <div class="adv-box-stage" style="--glow:${LOOT_BOX_GLOW[tier - 1]}">${lootBoxImg(tier)}</div>
       <div>Caixa Tier ${tier} · ${res.box.items.length} item(ns)${res.box.guaranteed >= 0 ? ' · com raridade garantida (contorno dourado)' : ''}</div>
       <div class="adv-items">${items}</div>
       <div>${essenceIcon()} +${fmtEssence(res.essence)} Essências · ${res.kills} inimigo(s) derrotado(s)</div>
