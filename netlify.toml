@@ -1,0 +1,37 @@
+# Configuração do Netlify (1.0.10): o jogo é um site estático, sem build.
+# O Netlify publica a pasta raiz do repositório como está.
+
+[build]
+  publish = "."
+  command = ""
+
+# Sempre conferir se há versão nova destes arquivos (o resto já é baixado
+# de novo a cada versão pelo ?v= dos scripts).
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Service-Worker-Allowed = "/"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json; charset=utf-8"
+    Cache-Control = "no-cache"
+
+# Segurança básica (não muda nada no jogo).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
