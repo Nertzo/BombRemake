@@ -90,7 +90,7 @@ function placeRedChest(map, rng = Math.random, redKeys = 0) {
   const spots = [];
   map.cells.forEach((o, i) => { if (o && o.type === ObjectType.DESTRUTIVO) spots.push(i); });
   if (!spots.length) return;
-  map.cells[spots[Math.floor(rng() * spots.length)]] = createObject(AdventureChestType.VERMELHO);
+  map.setCellIndex(spots[Math.floor(rng() * spots.length)], createObject(AdventureChestType.VERMELHO));
 }
 
 // Vida dos objetos cresce com os mapas concluídos (0.9.81; 0,5% na 1.0.5): +0,5% por mapa,
@@ -117,5 +117,5 @@ function ensurePriorityObject(map, rng = Math.random) {
     for (let x = 0; x < map.cols; x++) if (!map.isWallPosition(x, y)) spots.push({ x, y });
   }
   const { x, y } = spots[Math.floor(rng() * spots.length)];
-  map.cells[map.index(x, y)] = createObject(ObjectType.BAU_TIER01);
+  map.setCellIndex(map.index(x, y), createObject(ObjectType.BAU_TIER01));
 }

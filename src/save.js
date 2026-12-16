@@ -44,7 +44,25 @@ function renameSavedRarities(value) {
   return value;
 }
 
+// 1.0.8: o save guarda só o que difere do padrão de um herói novo (zeros,
+// itens vazios, flags desligadas...). Com 10.000 heróis no Depósito o save
+// passava de 5,8 MB e o navegador (limite de ~5 MB) parava de salvar sem
+// avisar. restoreHero já preenche o que falta com os padrões.
+const allZero = (o) => !o || Object.values(o).every((v) => !v);
 function serializeHero(h) {
+  const out = fullHeroData(h);
+  if (allZero(out.fusionBonus)) delete out.fusionBonus;
+  if (allZero(out.upgradeBonus)) delete out.upgradeBonus;
+  for (const k of ['fusionCostExtra', 'fusionCount', 'keepInDepot', 'stars', 'ascensions', 'rerolls', 'autoRest', 'houseFavorite']) if (!out[k]) delete out[k];
+  if (!out.equipment || Object.values(out.equipment).every((v) => !v)) delete out.equipment;
+  if (!out.artifacts || out.artifacts.every((v) => !v)) delete out.artifacts;
+  if (!out.artifactAbilities.length) delete out.artifactAbilities;
+  if (out.state === 'trabalhando') delete out.state;
+  if (out.location === HeroLocation.DEPOSITO) { delete out.location; delete out.x; delete out.y; }
+  return out;
+}
+
+function fullHeroData(h) {
   return {
     id: h.id,
     name: h.name,
@@ -93,7 +111,7 @@ function restoreHero(d) {
     if (st > 0) energy = (energy / (st * 2)) * staminaToEnergy(st);
   }
   // 0.8v: Quantidade de Bombas e Range da Bomba vêm da raridade (createHero).
-  Object.assign(h, { id: d.id, energy, location: d.location, state: d.state, autoRest: !!d.autoRest, houseFavorite: !!d.houseFavorite, x: d.x, y: d.y, fusionCostExtra: Math.max(0, Number(d.fusionCostExtra) || 0), fusionCount: Math.max(0, Math.floor(Number(d.fusionCount) || 0)), keepInDepot: !!d.keepInDepot,
+  Object.assign(h, { id: d.id, energy, location: d.location || HeroLocation.DEPOSITO, state: d.state || 'trabalhando', autoRest: !!d.autoRest, houseFavorite: !!d.houseFavorite, x: d.x ?? 0, y: d.y ?? 0, fusionCostExtra: Math.max(0, Number(d.fusionCostExtra) || 0), fusionCount: Math.max(0, Math.floor(Number(d.fusionCount) || 0)), keepInDepot: !!d.keepInDepot,
     stars: Math.max(0, Math.min(HERO_MAX_STARS, Math.floor(Number(d.stars) || 0))),
     ascensions: Math.max(0, Math.floor(Number(d.ascensions) || 0)),
     rerolls: Math.max(0, Math.floor(Number(d.rerolls) || 0)) });
@@ -249,7 +267,10 @@ function restoreGame(data) {
     if (type === ObjectType.DESTRUTIVO) return { type, hp: c.hp || 1, maxHp: c.mh || 1 };
     return { type, hp: c.hp, maxHp: c.mh };
   });
-  ensurePriorityObject(game.map); // save antigo sem baús/jaulas: não trava o reset
+  // 1.0.8: mapa já concluído (salvo durante a espera do próximo mapa) ou save
+  // antigo sem baús/jaulas: gera um mapa novo depois de carregar os heróis.
+  // Antes, um bloco virava um baú grátis e o mapa concluído era jogado de novo.
+  const mapDone = !game.map.hasPriorityLeft();
   game.bombs = [];
   game.explosions = [];
   game.popups = [];
@@ -285,9 +306,11 @@ function restoreGame(data) {
   nextItemId = Math.max(nextItemId, Math.floor(Number(data.nextItemId) || 1));
   game.lastSavedAt = data.savedAt || null; // usado para o progresso offline
 
-  // Se algum herói do mapa ficou numa posição inválida, reposiciona
+  if (mapDone) game.newMap();
+  // Se algum herói do mapa ficou numa posição inválida, reposiciona. 1.0.8:
+  // quem tem Atravessar Bloco pode estar dentro de um bloco (antes era teleportado).
   for (const h of game.mapHeroes) {
-    if (!game.map.inBounds(h.x, h.y) || !game.map.isEmpty(h.x, h.y)) game.placeHeroRandomly(h);
+    if (!game.map.inBounds(h.x, h.y) || !game.canHeroEnter(h, h.x, h.y)) game.placeHeroRandomly(h);
   }
   game.resolveInterruptedAdventure(); // 1.0.4: fase da Aventura aberta quando o jogo fechou
   return game;

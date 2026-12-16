@@ -119,6 +119,8 @@ function renderStatsPage() {
     ${statsRow('Caixas ganhas', statsInt(advBoxes))}
     ${statsRow('Caixas abertas', statsInt(st.advBoxesOpened))}
     ${statsRow('Itens das caixas', statsInt(st.advItems))}
+    ${statsRow('Itens obtidos', statsInt(st.itemsObtained))}
+    ${statsRow('Itens reciclados', statsInt(st.itemsRecycled))}
   </div>
   <div class="stats-chests">${adv.boxes.map((n, i) => `<div class="stats-chest" title="Caixa Tier ${i + 1}">${lootBoxImg(i + 1, 'stats-loot')}<b>${statsInt(n)}</b></div>`).join('')}</div>`);
 

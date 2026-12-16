@@ -111,10 +111,12 @@ function bankRow(h) {
 }
 
 // Só troca o HTML quando o conteúdo mudou (evita recriar botões à toa).
+// 1.0.8: o último HTML fica numa propriedade JS do elemento (antes ia para o
+// atributo data-html: com centenas de cartas eram centenas de KB gravados no DOM).
 function setHTML(id, html) {
   const el = $(id);
-  if (el.dataset.html !== html) {
+  if (el.lastHTML !== html) {
     el.innerHTML = html;
-    el.dataset.html = html;
+    el.lastHTML = html;
   }
 }

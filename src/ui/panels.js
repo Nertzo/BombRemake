@@ -89,9 +89,9 @@ function renderPanels() {
     const couponSelect = $('shop-coupon');
     const options = `<option value="0">Sem cupom</option>` + COUPONS.map((c) =>
       `<option value="${c.discount}" ${shop.coupons[c.discount] ? '' : 'disabled'}>Cupom ${c.discount}% (${shop.coupons[c.discount]})</option>`).join('');
-    if (couponSelect.dataset.html !== options) {
+    if (couponSelect.lastHTML !== options) {
       couponSelect.innerHTML = options;
-      couponSelect.dataset.html = options;
+      couponSelect.lastHTML = options;
     }
     if (Number(couponSelect.value) !== discount) couponSelect.value = String(discount);
     $('shop-coupon-note').textContent = totalCoupons

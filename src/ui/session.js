@@ -9,7 +9,16 @@ function autosave() {
   // o save antigo continua valendo e o cálculo é refeito na próxima vez.
   // Com a aba escondida também não: o jogo está congelado, e salvar de novo
   // apagaria o tempo fora (que é calculado ao voltar ou ao reabrir).
-  if (!autosaveBlocked && !offlineRunning && hiddenAt === null) saveGame(game);
+  if (!autosaveBlocked && !offlineRunning && hiddenAt === null && !saveGame(game)) warnSaveFailed();
+}
+
+// 1.0.8: o save falhava em silêncio (só no console). Agora o jogador é avisado,
+// no máximo uma vez por minuto, para exportar um backup.
+let lastSaveWarning = 0;
+function warnSaveFailed() {
+  if (Date.now() - lastSaveWarning < 60000) return;
+  lastSaveWarning = Date.now();
+  showToast('Não foi possível salvar o jogo (armazenamento do navegador cheio?). Exporte um backup em Configurações.');
 }
 
 // ---------- Saiu da tela e voltou ----------

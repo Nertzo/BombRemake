@@ -116,9 +116,10 @@ function hasSpareBomb(hero) {
 function knownTargets(game, hero, { includeClaimed = false } = {}) {
   const { map } = game;
   const targets = [];
+  const { cells, cols } = map;
   for (let y = 0; y < map.rows; y++) {
-    for (let x = 0; x < map.cols; x++) {
-      const obj = map.getObject(x, y);
+    for (let x = 0; x < cols; x++) {
+      const obj = cells[y * cols + x]; // 1.0.8: direto na lista (era getObject por célula)
       if (!obj || !isPriorityObject(obj) || !needsDamage(obj)) continue;
       if (!hero.seeThroughWalls && Math.abs(x - hero.x) + Math.abs(y - hero.y) > NO_SIGHT_RADIUS) continue;
       if (!includeClaimed && claimedByOther(obj, hero)) continue;
@@ -191,7 +192,9 @@ const prevBuf = new Int32Array(MAX_CELLS);
 // noWait: sem nada que obrigue a esperar (bomba no caminho, bloco que já vai
 // explodir, células em `avoid`); blocos que ainda precisam de dano valem,
 // porque o herói gasta uma bomba neles.
-function stepCost(game, hero, k, bombs, passBlocks, bombStepCost, walkOnly, noWait, avoid) {
+// poder: Poder do herói, calculado uma vez por busca (1.0.8; antes era
+// heroStat a cada célula visitada).
+function stepCost(game, poder, k, bombs, passBlocks, bombStepCost, walkOnly, noWait, avoid) {
   if (avoid && avoid.has(k)) return Infinity;
   const obj = game.map.cells[k];
   if (obj) {
@@ -201,7 +204,7 @@ function stepCost(game, hero, k, bombs, passBlocks, bombStepCost, walkOnly, noWa
     if (walkOnly) return Infinity;
     const remaining = obj.hp - (obj.pending || 0);
     if (remaining <= 0) return noWait ? Infinity : 1 + RESERVED_BLOCK_COST;
-    return 1 + Math.ceil(remaining / heroStat(hero, 'poder')) * bombStepCost;
+    return 1 + Math.ceil(remaining / poder) * bombStepCost;
   }
   if (bombs.has(k) && !passBlocks) return noWait ? Infinity : 1 + BOMB_IN_PATH_COST;
   return 1;
@@ -220,6 +223,7 @@ function findPlan(game, hero, targets = knownTargets(game, hero), { walkOnly = f
   // Tempo do pavio convertido em passos: quantas células o herói andaria
   // enquanto espera uma bomba explodir.
   const bombStepCost = BOMB_FUSE_SECONDS * tilesPerSecond(heroStat(hero, 'velocidade'));
+  const poder = heroStat(hero, 'poder');
   const n = map.cols * map.rows;
   const dist = distBuf;
   const prev = prevBuf;
@@ -281,7 +285,7 @@ function findPlan(game, hero, targets = knownTargets(game, hero), { walkOnly = f
       const ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= map.cols || ny >= map.rows) continue;
       const nk = ny * map.cols + nx;
-      const nc = cost + stepCost(game, hero, nk, bombs, passBlocks, bombStepCost, walkOnly, noWait, avoid);
+      const nc = cost + stepCost(game, poder, nk, bombs, passBlocks, bombStepCost, walkOnly, noWait, avoid);
       if (nc < dist[nk]) {
         dist[nk] = nc;
         prev[nk] = k;

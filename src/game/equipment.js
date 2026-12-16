@@ -119,6 +119,7 @@ class GameEquipmentPart {
     const after = heroMaxEnergy(hero);
     if (after > maxBefore) hero.energy += after - maxBefore;
     hero.energy = Math.max(0, Math.min(hero.energy, after));
+    this.unstickHero(hero); // perdeu Atravessar Bloco de um Artefato dentro de um bloco
   }
 
   // Herói que sai do jogo (Fusão, Evolução, exclusão): os itens dele voltam

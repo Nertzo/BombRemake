@@ -15,6 +15,7 @@ function createStats() {
     fusions: 0, heroesFused: 0, evolutions: 0, upgrades: 0,
     elevations: 0, ascensions: 0, rerolls: 0,
     spins: 0, coupons: 0, perks: 0,
+    itemsObtained: 0, itemsRecycled: 0, // 1.0.8: já eram contados, mas sumiam ao carregar o save
     // Modo Aventura (1.0.4)
     adventureRuns: 0, advBestPhase: 0, advDeaths: 0, advGiveUps: 0, advKills: 0,
     advEssence: 0, advBosses: 0, advBoxesOpened: 0, advItems: 0, redKeys: 0,
