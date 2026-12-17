@@ -86,11 +86,22 @@ async function cloudUpload() {
   setCloudKnown(save.savedAt);
 }
 
-async function cloudDownloadAndApply() {
+// silent: troca sem perguntar (outro aparelho jogou e este não). 1.0.13: se o
+// save da nuvem tiver MENOS Renascer ou menos moedas ganhas na conta que o
+// deste aparelho, não troca sozinho: pergunta (retorna false).
+async function cloudDownloadAndApply({ silent = false, meta = null } = {}) {
   const { data, error } = await cloud.client.from('saves').select('saved_at, format, data').eq('user_id', cloud.user.id).single();
   if (error) throw error;
   const text = await cloudUnpack(data);
   const parsed = JSON.parse(text);
+  if (silent) {
+    const cloudRebirths = Number(parsed.rebirths) || 0;
+    const cloudEarned = Number(parsed.stats && parsed.stats.coinsEarned) || 0;
+    if (cloudRebirths < game.rebirths || cloudEarned + 1 < game.stats.coinsEarned) {
+      cloudAskConflict(meta || { saved_at: data.saved_at }, { rebirths: cloudRebirths });
+      return false;
+    }
+  }
   restoreGame(parsed); // valida: lança erro se o save estiver corrompido
   autosaveBlocked = true;
   if (!writeSaveText(text)) { autosaveBlocked = false; throw new Error('O navegador não deixou gravar o save.'); }
@@ -114,6 +125,15 @@ function cloudErrorText(err) {
 
 const fmtCloudDate = (ms) => new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
+// Uma comparação com a nuvem por conta e por abertura do jogo (o evento do
+// Supabase e o getSession podem avisar a mesma entrada duas vezes).
+let cloudSyncedUser = null;
+function cloudSyncFor(userId) {
+  if (cloudSyncedUser === userId) return;
+  cloudSyncedUser = userId;
+  setTimeout(async () => { await cloudSyncOnLogin(); closeAuthScreen(); }, 0);
+}
+
 // Decide o que fazer ao entrar ou ao abrir o jogo já logado.
 async function cloudSyncOnLogin() {
   if (!cloud.user || cloud.busy) return;
@@ -127,8 +147,7 @@ async function cloudSyncOnLogin() {
       await cloudUpload(); // a nuvem não tem nada mais novo: envia o deste aparelho
     } else if (known ? !cloudLocalChanged(known) : game.stats.playSeconds < 300) {
       // Outro aparelho jogou e este não (ou é um aparelho novo, sem progresso): baixa a da nuvem.
-      await cloudDownloadAndApply();
-      return;
+      if (await cloudDownloadAndApply({ silent: true, meta }) !== false) return;
     } else {
       cloudAskConflict(meta);
     }
@@ -157,11 +176,13 @@ async function cloudPeriodicSync() {
   }
 }
 
-function cloudAskConflict(meta) {
+// extra.rebirths: Renascer do save da nuvem, quando já se sabe (1.0.13).
+function cloudAskConflict(meta, extra = {}) {
   if (cloud.conflictOpen) return;
   cloud.conflictOpen = true;
-  const cloudText = `Nuvem: salvo em ${fmtCloudDate(meta.saved_at)}${meta.device ? ` (${meta.device})` : ''} · ${Math.round(meta.coins_earned || 0).toLocaleString('pt-BR')} moedas ganhas · ${(meta.maps || 0).toLocaleString('pt-BR')} mapas.`;
-  const localText = `Este aparelho: agora · ${Math.round(game.stats.coinsEarned).toLocaleString('pt-BR')} moedas ganhas · ${game.mapsCompleted.toLocaleString('pt-BR')} mapas.`;
+  const reb = (n) => (n === undefined ? '' : ` · ${n} ponto(s) de Renascer`);
+  const cloudText = `Nuvem: salvo em ${fmtCloudDate(meta.saved_at)}${meta.device ? ` (${meta.device})` : ''}${meta.coins_earned !== undefined ? ` · ${Math.round(meta.coins_earned || 0).toLocaleString('pt-BR')} moedas ganhas` : ''}${meta.maps !== undefined ? ` · ${(meta.maps || 0).toLocaleString('pt-BR')} mapas` : ''}${reb(extra.rebirths)}.`;
+  const localText = `Este aparelho: agora · ${Math.round(game.stats.coinsEarned).toLocaleString('pt-BR')} moedas ganhas · ${game.mapsCompleted.toLocaleString('pt-BR')} mapas${reb(game.rebirths)}.`;
   showMessage('Qual save você quer usar?',
     `Há dois saves diferentes nesta conta.\n\n${cloudText}\n${localText}\n\nO save que você não escolher será substituído. Se tiver dúvida, exporte um backup antes (Configurações).`,
     {
@@ -205,6 +226,7 @@ async function cloudSignOut() {
   // Envia o progresso antes de sair (sem internet, sai assim mesmo).
   try { await cloudUpload(); } catch { /* sem internet */ }
   await cloud.client.auth.signOut();
+  cloudSyncedUser = null;
   openAuthScreen(); // 1.0.11: volta para a tela de conta (o jogo continua por trás)
 }
 
@@ -306,13 +328,17 @@ async function initCloud() {
         if (event === 'PASSWORD_RECOVERY') cloudAskNewPassword();
         // Entrou (ou trocou de conta): compara os saves (pode baixar o da nuvem e
         // recarregar) e depois fecha a tela de conta. Fora do callback (regra do Supabase).
-        if (cloud.user && cloud.user.id !== before) setTimeout(async () => { await cloudSyncOnLogin(); closeAuthScreen(); }, 0);
+        if (cloud.user && cloud.user.id !== before) cloudSyncFor(cloud.user.id);
         renderCloud();
       });
     }
     const { data } = await cloud.client.auth.getSession();
     cloud.user = data.session ? data.session.user : null;
     cloud.state = 'ready';
+    // 1.0.13: já logado ao abrir: compara com a nuvem agora. Antes isso
+    // dependia da ordem dos eventos do Supabase e às vezes não rodava (a nuvem
+    // ficava com o save antigo, por ex. de antes de um Renascer, por até 3 min).
+    if (cloud.user) cloudSyncFor(cloud.user.id);
     // Sessão guardada que expirou: pede o login de novo.
     if (!cloud.user && !authGuestChosen()) openAuthScreen();
     renderCloud();

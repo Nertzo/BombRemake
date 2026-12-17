@@ -59,14 +59,56 @@ const saveStore = (() => {
     saveStore.available = false;
     saveStore.lastError = err;
   }
-  const tpl = document.getElementById('game-scripts');
-  for (const s of tpl.content.querySelectorAll('script')) {
-    const el = document.createElement('script');
-    el.src = s.getAttribute('src');
-    el.async = false; // mantém a ordem
-    document.body.appendChild(el);
-  }
+  await loadGameScripts();
 })();
+
+// 1.0.13: baixa TODOS os scripts do jogo (em paralelo, até 3 tentativas cada)
+// e só então executa, na ordem. Antes, se um arquivo falhasse (rede instável,
+// site no meio de uma publicação), o jogo abria incompleto: erros como
+// "heroThink is not defined" e, no pior caso, um jogo novo salvando por cima
+// do save. Agora, sem todos os arquivos, nada roda e aparece "Tentar de novo".
+async function fetchScriptText(src) {
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(src, { cache: attempt ? 'reload' : 'default' });
+      if (!res.ok) throw new Error(`${src}: HTTP ${res.status}`);
+      return await res.text();
+    } catch (err) {
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+async function loadGameScripts() {
+  const srcs = [...document.getElementById('game-scripts').content.querySelectorAll('script')].map((s) => s.getAttribute('src'));
+  let texts;
+  try {
+    texts = await Promise.all(srcs.map(fetchScriptText));
+  } catch (err) {
+    showBootError(err);
+    return;
+  }
+  srcs.forEach((src, i) => {
+    const el = document.createElement('script');
+    // sourceURL: os erros continuam mostrando o nome do arquivo (ex.: src/ai.js).
+    el.textContent = `${texts[i]}\n//# sourceURL=${new URL(src, location.href).href}`;
+    document.body.appendChild(el); // script inline roda na hora, na ordem
+  });
+}
+
+function showBootError(err) {
+  const box = document.createElement('div');
+  box.className = 'boot-error';
+  box.innerHTML = '<div class="boot-error-box"><b>Não foi possível carregar o jogo</b>'
+    + '<p>A conexão falhou enquanto os arquivos do jogo eram baixados. Seu progresso está salvo e não foi alterado.</p>'
+    + '<button type="button">Tentar de novo</button><small></small></div>';
+  box.querySelector('small').textContent = String((err && err.message) || err);
+  box.querySelector('button').addEventListener('click', () => location.reload());
+  document.body.appendChild(box);
+}
 
 // Armazenamento persistente: o navegador promete não apagar os dados do site
 // para liberar espaço (Chrome decide pelo uso; Firefox pode perguntar).

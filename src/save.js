@@ -172,7 +172,7 @@ function serializeGame(game) {
     },
     upgradePerks: game.upgradePerks,
     upgradeQuantity: game.upgradeQuantity,
-    trainer: { owned: game.trainer.owned, active: game.trainer.active, swaps: game.trainer.swaps, arrivals: game.trainer.arrivals, batch: game.trainer.batch, filters: game.trainer.filters },
+    trainer: { owned: game.trainer.owned, active: game.trainer.active, swaps: game.trainer.swaps, arrivals: game.trainer.arrivals, batch: game.trainer.batch, filters: game.trainer.filters, autoEquip: game.trainer.autoEquip !== false },
     cagedHeroes: game.cagedHeroes,
     redKeys: game.redKeys || 0,       // 0.9.92
     adventure: game.adventure,        // 0.9.92
@@ -208,6 +208,7 @@ function restoreGame(data) {
       owned: !!d.owned, active: d.active !== false, swaps: Math.max(0, Number(d.swaps) || 0),
       arrivals: Math.max(0, Number(d.arrivals) || 0),
       batch: TRAINER_BATCH_OPTIONS.includes(d.batch) ? d.batch : TRAINER_DEFAULT_BATCH,
+      autoEquip: d.autoEquip !== false, // 1.0.14: equipar os melhores itens (ligado por padrão)
       // Saves antigos (sem filtros): tudo marcado.
       filters: {
         rarities: Array.isArray(f.rarities) ? f.rarities.filter((r) => Rarity.includes(r)) : [...Rarity],

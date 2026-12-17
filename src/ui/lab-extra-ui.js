@@ -179,6 +179,9 @@ function renderTrainer() {
     <label class="tf-batch">Validar o Depósito a cada
       <select id="trainer-batch">${TRAINER_BATCH_OPTIONS.map((n) => `<option value="${n}"${n === t.batch ? ' selected' : ''}>${n}</option>`).join('')}</select>
       herói(s) novo(s) no Depósito</label>
+    <label class="tf-check"><input type="checkbox" id="trainer-autoequip"${t.autoEquip !== false ? ' checked' : ''}>
+      Equipar sempre os melhores itens nos melhores heróis do Banco</label>
+    <p class="muted">Usa os itens do Inventário e os que os heróis do Banco já têm: em cada slot (Cabeça, Peito, Mãos, Pés), o melhor item vai para o herói mais forte, o segundo melhor para o segundo e assim por diante; os Artefatos vão de 4 em 4 (maior raridade primeiro). Itens de heróis no Depósito não são mexidos.</p>
     <p class="muted">Os filtros valem só para o Depósito de Heróis: o Treinador só considera os heróis com uma raridade marcada <b>e</b> pelo menos uma habilidade marcada. O que não está marcado ele ignora.</p>
     <div class="tf-head"><b>Raridades</b>
       <span><button class="secondary" data-tf-all="rarities">Todas</button><button class="secondary" data-tf-none="rarities">Nenhuma</button></span></div>
@@ -202,6 +205,12 @@ function trainerFiltersChanged() {
 
 $('trainer-body').addEventListener('change', (e) => {
   const t = game.trainer;
+  if (e.target.id === 'trainer-autoequip') {
+    t.autoEquip = e.target.checked;
+    t.equipKey = null;
+    saveGame(game);
+    return;
+  }
   if (e.target.id === 'trainer-batch') {
     t.batch = Number(e.target.value) || TRAINER_DEFAULT_BATCH;
     trainerFiltersChanged();

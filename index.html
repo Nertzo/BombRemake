@@ -826,6 +826,8 @@
     .trainer-dot.off { background: #888; }
     /* Configuração do Treinador (0.9.16) */
     .trainer-modal h4 { margin: 12px 0 6px; }
+    .trainer-modal .tf-check { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; font-weight: 700; cursor: pointer; }
+    .trainer-modal .tf-check input { width: 18px; height: 18px; flex: none; }
     .tf-batch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 16px; }
     .tf-head { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 4px; }
     .tf-head button { padding: 3px 10px; font-size: 14px; margin-left: 4px; }
@@ -1615,6 +1617,11 @@
     .cloud-box .link-btn { background: none; border: none; color: inherit; text-decoration: underline; cursor: pointer; padding: 0; justify-self: start; align-self: flex-start; font: inherit; font-size: 14px; }
     .cloud-privacy { font-size: 13px; }
     #message-text { white-space: pre-line; }
+    /* Falha ao carregar os arquivos do jogo (1.0.13) */
+    .boot-error { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #16203a; padding: 16px; }
+    .boot-error-box { max-width: 420px; background: #e0c199; color: #2a1a0e; border: 3px solid #2a1a0e; padding: 18px; text-align: center; display: flex; flex-direction: column; gap: 10px; font-size: 17px; }
+    .boot-error-box button { font: inherit; padding: 8px 14px; cursor: pointer; background: #e07a2a; color: #fff; border: 3px solid #2a1a0e; }
+    .boot-error-box small { color: #6a4a2a; word-break: break-all; }
     /* Aviso de versão nova (1.0.12) */
     .update-banner { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
       padding: 8px 12px; background: #e0c199; color: #2a1a0e; border: 3px solid #2a1a0e; box-shadow: 0 4px 0 rgba(0,0,0,0.35); max-width: calc(96 * var(--vw, 1vw)); font-size: 16px; }
@@ -2452,7 +2459,7 @@
   </main>
 
   <!-- Versão do jogo: atualizar a cada nova versão (junto com o ?v= dos scripts) -->
-  <footer>Bomber Idle · Versão <span id="game-version">1.0.12</span></footer>
+  <footer>Bomber Idle · Versão <span id="game-version">1.0.14</span></footer>
 
   <!-- Progresso offline: aparece ao reabrir o jogo -->
   <div class="modal-backdrop" id="offline-modal">
@@ -2736,93 +2743,93 @@
        para o navegador (e o cache do GitHub Pages) não usar um script antigo. -->
   <!-- 1.0.9: o carregador lê o save do IndexedDB e só então carrega os
        scripts do jogo abaixo (o <template> não executa nada sozinho). -->
-  <script src="src/ui/boot-loader.js?v=1.0.12"></script>
+  <script src="src/ui/boot-loader.js?v=1.0.14"></script>
   <template id="game-scripts">
-  <script src="src/objects.js?v=1.0.12"></script>
-  <script src="src/map.js?v=1.0.12"></script>
-  <script src="src/generator.js?v=1.0.12"></script>
-  <script src="src/heroes.js?v=1.0.12"></script>
-  <script src="src/items.js?v=1.0.12"></script>
-  <script src="src/artifacts.js?v=1.0.12"></script>
-  <script src="src/enemies.js?v=1.0.12"></script>
-  <script src="src/adventure/config.js?v=1.0.12"></script>
-  <script src="src/adventure/run.js?v=1.0.12"></script>
-  <script src="src/wallet.js?v=1.0.12"></script>
-  <script src="src/stats.js?v=1.0.12"></script>
-  <script src="src/rebirth.js?v=1.0.12"></script>
-  <script src="src/house.js?v=1.0.12"></script>
-  <script src="src/shop.js?v=1.0.12"></script>
-  <script src="src/wheel.js?v=1.0.12"></script>
-  <script src="src/missions.js?v=1.0.12"></script>
-  <script src="src/ai.js?v=1.0.12"></script>
-  <script src="src/game.js?v=1.0.12"></script>
-  <script src="src/game/economy.js?v=1.0.12"></script>
-  <script src="src/game/roster.js?v=1.0.12"></script>
-  <script src="src/game/trainer.js?v=1.0.12"></script>
-  <script src="src/game/lab.js?v=1.0.12"></script>
-  <script src="src/game/house.js?v=1.0.12"></script>
-  <script src="src/game/rewards.js?v=1.0.12"></script>
-  <script src="src/game/combat.js?v=1.0.12"></script>
-  <script src="src/game/equipment.js?v=1.0.12"></script>
-  <script src="src/game/offline.js?v=1.0.12"></script>
-  <script src="src/game/adventure.js?v=1.0.12"></script>
-  <script src="src/sprites/chests.js?v=1.0.12"></script>
-  <script src="src/sprites.js?v=1.0.12"></script>
-  <script src="src/sprites/stars.js?v=1.0.12"></script>
-  <script src="src/sprites/where-icons.js?v=1.0.12"></script>
-  <script src="src/sprites/items.js?v=1.0.12"></script>
-  <script src="src/sprites/enemies.js?v=1.0.12"></script>
-  <script src="src/sprites/hero-front.js?v=1.0.12"></script>
-  <script src="src/sprites/hero-side-back.js?v=1.0.12"></script>
-  <script src="src/sprites/heroes.js?v=1.0.12"></script>
-  <script src="src/sprites/enemy-chibi.js?v=1.0.12"></script>
-  <script src="src/sprites/coins.js?v=1.0.12"></script>
-  <script src="src/sprites/dungeon.js?v=1.0.12"></script>
-  <script src="src/sprites/armazem.js?v=1.0.12"></script>
-  <script src="src/sprites/loot-boxes.js?v=1.0.12"></script>
-  <script src="src/sprites/santuario.js?v=1.0.12"></script>
-  <script src="src/menu-icons.js?v=1.0.12"></script>
-  <script src="src/ability-icons.js?v=1.0.12"></script>
-  <script src="src/render.js?v=1.0.12"></script>
-  <script src="src/sprites/rarity.js?v=1.0.12"></script>
-  <script src="src/save.js?v=1.0.12"></script>
+  <script src="src/objects.js?v=1.0.14"></script>
+  <script src="src/map.js?v=1.0.14"></script>
+  <script src="src/generator.js?v=1.0.14"></script>
+  <script src="src/heroes.js?v=1.0.14"></script>
+  <script src="src/items.js?v=1.0.14"></script>
+  <script src="src/artifacts.js?v=1.0.14"></script>
+  <script src="src/enemies.js?v=1.0.14"></script>
+  <script src="src/adventure/config.js?v=1.0.14"></script>
+  <script src="src/adventure/run.js?v=1.0.14"></script>
+  <script src="src/wallet.js?v=1.0.14"></script>
+  <script src="src/stats.js?v=1.0.14"></script>
+  <script src="src/rebirth.js?v=1.0.14"></script>
+  <script src="src/house.js?v=1.0.14"></script>
+  <script src="src/shop.js?v=1.0.14"></script>
+  <script src="src/wheel.js?v=1.0.14"></script>
+  <script src="src/missions.js?v=1.0.14"></script>
+  <script src="src/ai.js?v=1.0.14"></script>
+  <script src="src/game.js?v=1.0.14"></script>
+  <script src="src/game/economy.js?v=1.0.14"></script>
+  <script src="src/game/roster.js?v=1.0.14"></script>
+  <script src="src/game/trainer.js?v=1.0.14"></script>
+  <script src="src/game/lab.js?v=1.0.14"></script>
+  <script src="src/game/house.js?v=1.0.14"></script>
+  <script src="src/game/rewards.js?v=1.0.14"></script>
+  <script src="src/game/combat.js?v=1.0.14"></script>
+  <script src="src/game/equipment.js?v=1.0.14"></script>
+  <script src="src/game/offline.js?v=1.0.14"></script>
+  <script src="src/game/adventure.js?v=1.0.14"></script>
+  <script src="src/sprites/chests.js?v=1.0.14"></script>
+  <script src="src/sprites.js?v=1.0.14"></script>
+  <script src="src/sprites/stars.js?v=1.0.14"></script>
+  <script src="src/sprites/where-icons.js?v=1.0.14"></script>
+  <script src="src/sprites/items.js?v=1.0.14"></script>
+  <script src="src/sprites/enemies.js?v=1.0.14"></script>
+  <script src="src/sprites/hero-front.js?v=1.0.14"></script>
+  <script src="src/sprites/hero-side-back.js?v=1.0.14"></script>
+  <script src="src/sprites/heroes.js?v=1.0.14"></script>
+  <script src="src/sprites/enemy-chibi.js?v=1.0.14"></script>
+  <script src="src/sprites/coins.js?v=1.0.14"></script>
+  <script src="src/sprites/dungeon.js?v=1.0.14"></script>
+  <script src="src/sprites/armazem.js?v=1.0.14"></script>
+  <script src="src/sprites/loot-boxes.js?v=1.0.14"></script>
+  <script src="src/sprites/santuario.js?v=1.0.14"></script>
+  <script src="src/menu-icons.js?v=1.0.14"></script>
+  <script src="src/ability-icons.js?v=1.0.14"></script>
+  <script src="src/render.js?v=1.0.14"></script>
+  <script src="src/sprites/rarity.js?v=1.0.14"></script>
+  <script src="src/save.js?v=1.0.14"></script>
   <!-- Interface (src/ui). Ordem importa: veja docs/ARQUITETURA.md. boot.js sempre por último. -->
-  <script src="src/ui/app.js?v=1.0.12"></script>
-  <script src="src/ui/format.js?v=1.0.12"></script>
-  <script src="src/ui/hero-bank.js?v=1.0.12"></script>
-  <script src="src/ui/panels.js?v=1.0.12"></script>
-  <script src="src/ui/loop.js?v=1.0.12"></script>
-  <script src="src/ui/map-input.js?v=1.0.12"></script>
-  <script src="src/ui/shop-buy.js?v=1.0.12"></script>
-  <script src="src/ui/depot.js?v=1.0.12"></script>
-  <script src="src/ui/lab-fusion.js?v=1.0.12"></script>
-  <script src="src/ui/lab-evolution.js?v=1.0.12"></script>
-  <script src="src/ui/missions-ui.js?v=1.0.12"></script>
-  <script src="src/ui/notices.js?v=1.0.12"></script>
-  <script src="src/ui/settings.js?v=1.0.12"></script>
-  <script src="src/ui/session.js?v=1.0.12"></script>
-  <script src="src/ui/mode-screen.js?v=1.0.12"></script>
-  <script src="src/ui/wheel-ui.js?v=1.0.12"></script>
-  <script src="src/ui/house-art.js?v=1.0.12"></script>
-  <script src="src/ui/house-scenes.js?v=1.0.12"></script>
-  <script src="src/ui/house-ui.js?v=1.0.12"></script>
-  <script src="src/ui/enemies-preview.js?v=1.0.12"></script>
-  <script src="src/ui/shop-ui.js?v=1.0.12"></script>
-  <script src="src/ui/income-ui.js?v=1.0.12"></script>
-  <script src="src/ui/info-ui.js?v=1.0.12"></script>
-  <script src="src/ui/income-export.js?v=1.0.12"></script>
-  <script src="src/ui/rebirth-ui.js?v=1.0.12"></script>
-  <script src="src/ui/stats-ui.js?v=1.0.12"></script>
-  <script src="src/ui/inventory-ui.js?v=1.0.12"></script>
-  <script src="src/ui/equipment-ui.js?v=1.0.12"></script>
-  <script src="src/ui/lab-extra-ui.js?v=1.0.12"></script>
-  <script src="src/ui/card-picker.js?v=1.0.12"></script>
-  <script src="src/ui/backup.js?v=1.0.12"></script>
-  <script src="src/ui/cloud-config.js?v=1.0.12"></script>
-  <script src="src/ui/cloud.js?v=1.0.12"></script>
-  <script src="src/ui/update-check.js?v=1.0.12"></script>
-  <script src="src/ui/adventure-ui.js?v=1.0.12"></script>
-  <script src="src/ui/boot.js?v=1.0.12"></script>
+  <script src="src/ui/app.js?v=1.0.14"></script>
+  <script src="src/ui/format.js?v=1.0.14"></script>
+  <script src="src/ui/hero-bank.js?v=1.0.14"></script>
+  <script src="src/ui/panels.js?v=1.0.14"></script>
+  <script src="src/ui/loop.js?v=1.0.14"></script>
+  <script src="src/ui/map-input.js?v=1.0.14"></script>
+  <script src="src/ui/shop-buy.js?v=1.0.14"></script>
+  <script src="src/ui/depot.js?v=1.0.14"></script>
+  <script src="src/ui/lab-fusion.js?v=1.0.14"></script>
+  <script src="src/ui/lab-evolution.js?v=1.0.14"></script>
+  <script src="src/ui/missions-ui.js?v=1.0.14"></script>
+  <script src="src/ui/notices.js?v=1.0.14"></script>
+  <script src="src/ui/settings.js?v=1.0.14"></script>
+  <script src="src/ui/session.js?v=1.0.14"></script>
+  <script src="src/ui/mode-screen.js?v=1.0.14"></script>
+  <script src="src/ui/wheel-ui.js?v=1.0.14"></script>
+  <script src="src/ui/house-art.js?v=1.0.14"></script>
+  <script src="src/ui/house-scenes.js?v=1.0.14"></script>
+  <script src="src/ui/house-ui.js?v=1.0.14"></script>
+  <script src="src/ui/enemies-preview.js?v=1.0.14"></script>
+  <script src="src/ui/shop-ui.js?v=1.0.14"></script>
+  <script src="src/ui/income-ui.js?v=1.0.14"></script>
+  <script src="src/ui/info-ui.js?v=1.0.14"></script>
+  <script src="src/ui/income-export.js?v=1.0.14"></script>
+  <script src="src/ui/rebirth-ui.js?v=1.0.14"></script>
+  <script src="src/ui/stats-ui.js?v=1.0.14"></script>
+  <script src="src/ui/inventory-ui.js?v=1.0.14"></script>
+  <script src="src/ui/equipment-ui.js?v=1.0.14"></script>
+  <script src="src/ui/lab-extra-ui.js?v=1.0.14"></script>
+  <script src="src/ui/card-picker.js?v=1.0.14"></script>
+  <script src="src/ui/backup.js?v=1.0.14"></script>
+  <script src="src/ui/cloud-config.js?v=1.0.14"></script>
+  <script src="src/ui/cloud.js?v=1.0.14"></script>
+  <script src="src/ui/update-check.js?v=1.0.14"></script>
+  <script src="src/ui/adventure-ui.js?v=1.0.14"></script>
+  <script src="src/ui/boot.js?v=1.0.14"></script>
   </template>
 </body>
 </html>
