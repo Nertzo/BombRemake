@@ -111,7 +111,7 @@ class Game {
     // Treinador (0.9.14): owned = comprado; active = ligado.
     // 0.9.16: arrivals = heróis que chegaram ao Depósito desde a última
     // validação; batch = quantos disparam a validação; filters = o que ele olha.
-    this.trainer = { owned: false, active: true, swaps: 0, arrivals: 0, batch: TRAINER_DEFAULT_BATCH, filters: defaultTrainerFilters(), pending: false };
+    this.trainer = { owned: false, active: true, swaps: 0, arrivals: 0, batch: TRAINER_DEFAULT_BATCH, filters: defaultTrainerFilters(), pending: false, autoEquip: true };
     // Essência (0.9.10): moeda nova. Todo baú dá entre 0,01 e 1,00.
     this.essence = new Wallet();
     this.house = new House();
