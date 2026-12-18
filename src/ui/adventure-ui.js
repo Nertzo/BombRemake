@@ -99,7 +99,21 @@ function advSelectedHero() {
   return game.heroes.find((h) => h.id === advSelectedHeroId) || null;
 }
 
+// 1.0.15: um erro no desenho do Hub não deixa mais a tela pela metade: ele
+// aparece na própria tela (e no registro de erros) e o botão Modos continua.
 function renderAdventureHub() {
+  try {
+    renderAdventureHubInner();
+    $('adv-hub-error').hidden = true;
+  } catch (err) {
+    logError('Hub do Modo Aventura', err);
+    const box = $('adv-hub-error');
+    box.hidden = false;
+    box.textContent = `Erro ao montar a tela da Aventura: ${String((err && err.message) || err)} — mande esta mensagem para o suporte.`;
+  }
+}
+
+function renderAdventureHubInner() {
   const phase = game.adventure.phase;
   const world = advWorld(phase);
   const stage = advStage(phase);
